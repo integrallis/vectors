@@ -4,6 +4,19 @@ All notable changes to java-vectors are documented here.
 
 ## [Unreleased]
 
+### Fixed
+
+- **Q5_0 by Q8_0 kernels no longer run through the Vector API's Java fallback on 128-bit hosts.**
+  `ggufQ5_0Q8_0BatchDotProduct` and `ggufQ5_0Q8_0BatchedMatmul` accumulated in
+  `IntVector.SPECIES_256` regardless of the host. On ARM NEON and other hosts with 128-bit vectors,
+  that species cannot be intrinsified, so every lane operation was emulated: 4,702,248 bytes
+  allocated per warmed 64x896 GEMV call, and in a GitHub Actions screen on Neoverse-N2 about 16-19x
+  slower than integer block sums. Hosts narrower than 256 bits now use exact scalar integer block
+  sums, with the same quantizer, the same float scale and FMA order, and the same parallel row
+  split. Outputs are bit-identical to the scalar reference. Hosts at 256 bits or wider keep the
+  vector kernel unchanged. `Q5_0NarrowHostTest` reproduces a 128-bit host with
+  `-XX:MaxVectorSize=16`; it fails on the previous code and passes with 40 and 0 bytes per call.
+
 ## [0.1.45] - 2026-11-20
 
 Corrects the Spring AI 2.1 support published in 0.1.44, and makes a supplied content hash survive

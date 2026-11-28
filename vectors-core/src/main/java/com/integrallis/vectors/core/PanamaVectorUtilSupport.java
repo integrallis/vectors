@@ -5048,6 +5048,11 @@ final class PanamaVectorUtilSupport implements VectorUtilSupport {
       float[] out,
       byte[] q8Quants,
       float[] q8Scales) {
+    if (VECTOR_BITSIZE < 256) {
+      q5_0Q8_0NarrowMatmul(query, qWeight, 1, rows, cols, out, q8Quants, q8Scales);
+      return;
+    }
+
     GgufQuantizationSupport.quantizeQ8_0(query, cols, q8Quants, q8Scales);
     long rowBytes = (long) (cols / GGUF_Q_BLOCK_SIZE) * GGUF_Q5_0_BLOCK_BYTES;
     int blocks = cols / GGUF_Q_BLOCK_SIZE;
@@ -5087,6 +5092,11 @@ final class PanamaVectorUtilSupport implements VectorUtilSupport {
       float[] out,
       byte[] q8Quants,
       float[] q8Scales) {
+    if (VECTOR_BITSIZE < 256) {
+      q5_0Q8_0NarrowMatmul(queries, qWeight, batchSize, rows, cols, out, q8Quants, q8Scales);
+      return;
+    }
+
     if (batchSize == 1) {
       ggufQ5_0Q8_0MatVecDot(queries, qWeight, rows, cols, out, q8Quants, q8Scales);
       return;
@@ -5128,6 +5138,72 @@ final class PanamaVectorUtilSupport implements VectorUtilSupport {
               int outputIndex = batch * rows + row;
               float scale = weightScale * q8Scales[batch * blocks + block];
               out[outputIndex] = MathUtil.fma(scale, integerSum, out[outputIndex]);
+            }
+          }
+        });
+  }
+
+  /** Exact integer block sums avoid unsupported 256-bit vectors on narrow hosts. */
+  private static void q5_0Q8_0NarrowMatmul(
+      float[] queries,
+      MemorySegment weight,
+      int batchSize,
+      int rows,
+      int cols,
+      float[] out,
+      byte[] quants,
+      float[] scales) {
+    int blocks = cols / GGUF_Q_BLOCK_SIZE;
+    for (int batch = 0; batch < batchSize; batch++) {
+      GgufQuantizationSupport.quantizeQ8_0(
+          queries, batch * cols, cols, quants, batch * cols, scales, batch * blocks);
+    }
+    long rowBytes = (long) blocks * GGUF_Q5_0_BLOCK_BYTES;
+    GgufParallelSupport.forEachRow(
+        weight,
+        rows,
+        Math.multiplyExact(cols, batchSize),
+        row -> {
+          if (batchSize == 1) {
+            float accumulated = 0.0f;
+            for (int block = 0; block < blocks; block++) {
+              long offset = row * rowBytes + (long) block * GGUF_Q5_0_BLOCK_BYTES;
+              float scale = Float.float16ToFloat(weight.get(GGUF_LE_SHORT, offset)) * scales[block];
+              int highBits = weight.get(GGUF_LE_INT, offset + Short.BYTES);
+              long packedOffset = offset + Short.BYTES + Integer.BYTES;
+              int base = block * GGUF_Q_BLOCK_SIZE;
+              int sum = 0;
+              for (int index = 0; index < 16; index++) {
+                int packed = weight.get(ValueLayout.JAVA_BYTE, packedOffset + index) & 0xff;
+                int low = ((packed & 15) | (((highBits >>> index) & 1) << 4)) - 16;
+                int high = ((packed >>> 4) | (((highBits >>> (index + 16)) & 1) << 4)) - 16;
+                sum += low * quants[base + index];
+                sum += high * quants[base + index + 16];
+              }
+              accumulated = MathUtil.fma(scale, sum, accumulated);
+            }
+            out[row] = accumulated;
+            return;
+          }
+          for (int batch = 0; batch < batchSize; batch++) out[batch * rows + row] = 0.0f;
+          for (int block = 0; block < blocks; block++) {
+            long offset = row * rowBytes + (long) block * GGUF_Q5_0_BLOCK_BYTES;
+            float weightScale = Float.float16ToFloat(weight.get(GGUF_LE_SHORT, offset));
+            int highBits = weight.get(GGUF_LE_INT, offset + Short.BYTES);
+            long packedOffset = offset + Short.BYTES + Integer.BYTES;
+            for (int batch = 0; batch < batchSize; batch++) {
+              int base = batch * cols + block * GGUF_Q_BLOCK_SIZE;
+              int sum = 0;
+              for (int index = 0; index < 16; index++) {
+                int packed = weight.get(ValueLayout.JAVA_BYTE, packedOffset + index) & 0xff;
+                int low = ((packed & 15) | (((highBits >>> index) & 1) << 4)) - 16;
+                int high = ((packed >>> 4) | (((highBits >>> (index + 16)) & 1) << 4)) - 16;
+                sum += low * quants[base + index];
+                sum += high * quants[base + index + 16];
+              }
+              int output = batch * rows + row;
+              float scale = weightScale * scales[batch * blocks + block];
+              out[output] = MathUtil.fma(scale, sum, out[output]);
             }
           }
         });
