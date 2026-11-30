@@ -4,6 +4,11 @@ All notable changes to java-vectors are documented here.
 
 ## [Unreleased]
 
+## [0.1.46] - 2026-11-29
+
+Fixes the Q5_0 by Q8_0 kernels on hosts with 128-bit vectors, such as Apple Silicon and other ARM
+NEON hosts. Hosts with 256-bit or wider vectors are unchanged.
+
 ### Fixed
 
 - **Q5_0 by Q8_0 kernels no longer run through the Vector API's Java fallback on 128-bit hosts.**
