@@ -59,11 +59,31 @@ class ConcurrentHnswGraphBuilderAppendTest {
         .isGreaterThan(rebuiltRecall - 0.05);
   }
 
+  /**
+   * Search quality of the appended nodes, measured on a single-threaded build so the graph is the
+   * same on every run.
+   *
+   * <p>With more than one worker the insertion interleaving depends on thread scheduling, and an
+   * appended node can end up with no incoming layer-0 edge: its backlinks are pruned away by
+   * neighbours that received closer nodes inserted concurrently, which makes it unreachable and
+   * therefore not its own nearest neighbour. That count varies from run to run (issue #199: 0-2 of
+   * 500 locally, 11 on a 4-vCPU CI runner), so a quality floor over a multi-threaded build is a
+   * flake by construction. The concurrent path is covered by {@link
+   * #concurrentAppendLinksEveryAppendedNode}, which asserts only what concurrency cannot break.
+   */
   @Test
   void appendedNodesAreReachableFromTheGraph() {
     float[][] vectors = randomUnitVectors(1_500, DIM, SEED);
     int carried = 1_000;
-    HnswGraph appended = buildThenAppend(vectors, carried);
+    HnswGraph appended = buildThenAppend(vectors, carried, 1);
+
+    // The premise of this test: a single-threaded build and append is reproducible.
+    HnswGraph again = buildThenAppend(vectors, carried, 1);
+    for (int node = 0; node < appended.size(); node++) {
+      assertThat(ids(again.getNeighbors(node, 0)))
+          .as("single-threaded append is deterministic at node %d", node)
+          .isEqualTo(ids(appended.getNeighbors(node, 0)));
+    }
 
     HnswSearcher searcher = new HnswSearcher(appended, new InMemoryVectors(vectors), METRIC);
     int found = 0;
@@ -74,9 +94,43 @@ class ConcurrentHnswGraphBuilderAppendTest {
       }
     }
     int appendedCount = vectors.length - carried;
+    // Measured 500/500 with the default lane width, -Dvectors.maxBits=128 and
+    // -Dvectors.forceScalar=true. The floor is the original contract, now over a fixed graph.
     assertThat(found)
         .as("appended nodes found as their own nearest neighbour")
         .isGreaterThan((int) (appendedCount * 0.98));
+  }
+
+  /**
+   * What a multi-threaded append guarantees regardless of interleaving: every appended node is in
+   * the graph with at least one valid layer-0 neighbour, no node links to itself, and the
+   * carried-over nodes keep their levels. Reachability of every appended node is not guaranteed
+   * under concurrency and is deliberately not asserted here; see {@link
+   * #appendedNodesAreReachableFromTheGraph}.
+   */
+  @Test
+  void concurrentAppendLinksEveryAppendedNode() {
+    float[][] vectors = randomUnitVectors(1_500, DIM, SEED);
+    int carried = 1_000;
+    HnswGraph old = build(vectors, carried, 4);
+    HnswGraph appended =
+        ConcurrentHnswGraphBuilder.create(M, EF, new InMemoryVectors(vectors), METRIC, SEED)
+            .append(old, carried, 4);
+
+    assertThat(appended.size()).isEqualTo(vectors.length);
+    for (int node = 0; node < carried; node++) {
+      assertThat(appended.nodeLevel(node)).isEqualTo(old.nodeLevel(node));
+    }
+    for (int node = 0; node < appended.size(); node++) {
+      int[] neighbours = ids(appended.getNeighbors(node, 0));
+      if (node >= carried) {
+        assertThat(neighbours).as("appended node %d has layer-0 neighbours", node).isNotEmpty();
+      }
+      assertThat(neighbours).as("node %d links to itself", node).doesNotContain(node);
+      for (int neighbour : neighbours) {
+        assertThat(neighbour).isBetween(0, vectors.length - 1);
+      }
+    }
   }
 
   @Test
@@ -148,15 +202,23 @@ class ConcurrentHnswGraphBuilderAppendTest {
   // -------------------------------------------------------------------------
 
   private static HnswGraph build(float[][] vectors, int count) {
+    return build(vectors, count, 4);
+  }
+
+  private static HnswGraph build(float[][] vectors, int count, int parallelism) {
     float[][] slice = vectors.length == count ? vectors : Arrays.copyOf(vectors, count);
     return ConcurrentHnswGraphBuilder.create(M, EF, new InMemoryVectors(slice), METRIC, SEED)
-        .build(4);
+        .build(parallelism);
   }
 
   private static HnswGraph buildThenAppend(float[][] vectors, int carried) {
-    HnswGraph old = build(vectors, carried);
+    return buildThenAppend(vectors, carried, 4);
+  }
+
+  private static HnswGraph buildThenAppend(float[][] vectors, int carried, int parallelism) {
+    HnswGraph old = build(vectors, carried, parallelism);
     return ConcurrentHnswGraphBuilder.create(M, EF, new InMemoryVectors(vectors), METRIC, SEED)
-        .append(old, carried, 4);
+        .append(old, carried, parallelism);
   }
 
   private static double recallAt10(HnswGraph graph, float[][] vectors, float[][] queries) {
