@@ -118,16 +118,11 @@ public final class EMeans {
     }
 
     // Resolve recipe (batch size and initial EMA step from scaling laws).
-    String batchLaw = dim <= AUTO_QUALITY_MAX_D ? "quality" : "throughput";
-    int batchSize = resolveBatchSize(n, k, nepochs, batchLaw);
-    float alpha0 = resolveAlpha0(n, k, nepochs, batchSize);
-
-    // Total logical updates across all epochs.
-    int[] epochRows = resolveEpochRows(n, nepochs);
-    int totalSteps = 0;
-    for (int rows : epochRows) {
-      totalSteps += (rows + batchSize - 1) / batchSize;
-    }
+    Recipe recipe = resolveRecipe(n, k, nepochs, dim);
+    int batchSize = recipe.batchSize();
+    float alpha0 = recipe.alpha0();
+    int[] epochRows = recipe.epochRows();
+    int totalSteps = recipe.totalSteps();
 
     // Initialize centroids by sampling k distinct rows from the dataset.
     Random rng = new Random(seed);
@@ -229,6 +224,50 @@ public final class EMeans {
   }
 
   // -- Recipe resolution (scaling laws from the paper) --
+
+  /**
+   * The training plan {@link #train} derives from the data shape, mirroring the fields of the FAISS
+   * {@code recipe} dictionary ({@code base.py _resolve_run_recipe}) that this port uses.
+   * Package-private so the FAISS parity test can compare it field by field.
+   *
+   * @param batchLaw {@code "quality"} or {@code "throughput"}
+   * @param batchSize statistical batch size B
+   * @param alpha0 initial EMA step
+   * @param epochRows rows processed in each epoch, closing pass last
+   * @param epochSteps logical updates in each epoch
+   * @param totalSteps sum of {@code epochSteps}
+   * @param unusedThreshold revival threshold tau; 0 disables revival
+   */
+  record Recipe(
+      String batchLaw,
+      int batchSize,
+      float alpha0,
+      int[] epochRows,
+      int[] epochSteps,
+      int totalSteps,
+      float unusedThreshold) {
+
+    static final double ALPHA_MIN_FACTOR = EMeans.ALPHA_MIN_FACTOR;
+    static final int CHECK_UNUSED_EVERY = EMeans.CHECK_UNUSED_EVERY;
+    static final float SPLIT_EPSILON = EMeans.SPLIT_EPSILON;
+    static final float INIT_USAGE = EMeans.INIT_USAGE;
+  }
+
+  static Recipe resolveRecipe(int n, int k, float nepochs, int dim) {
+    String batchLaw = dim <= AUTO_QUALITY_MAX_D ? "quality" : "throughput";
+    int batchSize = resolveBatchSize(n, k, nepochs, batchLaw);
+    float alpha0 = resolveAlpha0(n, k, nepochs, batchSize);
+    int[] epochRows = resolveEpochRows(n, nepochs);
+    int[] epochSteps = new int[epochRows.length];
+    int totalSteps = 0;
+    for (int i = 0; i < epochRows.length; i++) {
+      epochSteps[i] = (epochRows[i] + batchSize - 1) / batchSize;
+      totalSteps += epochSteps[i];
+    }
+    float unusedThreshold = dim > NO_REVIVAL_MAX_D ? UNUSED_THRESHOLD : 0.0f;
+    return new Recipe(
+        batchLaw, batchSize, alpha0, epochRows, epochSteps, totalSteps, unusedThreshold);
+  }
 
   private static int resolveBatchSize(int n, int k, float nepochs, String batchLaw) {
     double cB = "quality".equals(batchLaw) ? C_B_QUALITY : C_B_THROUGHPUT;
