@@ -86,5 +86,52 @@ Additional graph/quantized qualification exposed a pre-existing producer failure
 upsert, quantization encoded only live rows while the generation manifest retained physical rows.
 That fails before transport runs and is fixed separately by #235 (issue #234). With that fix
 integrated at `355938b0`, all 27 combined transport/mutation tests pass, including FLAT, HNSW,
-VAMANA, SQ4, SQ8 and tombstones; formatting, SpotBugs and Javadoc also pass. The candidate remains
-under qualification pending published fixtures and the broader release checks.
+VAMANA, SQ4, SQ8 and tombstones; formatting, SpotBugs and Javadoc also pass. Subsequent published
+qualification found the top-k underfill in #238, fixed in #239. With that fix integrated at
+`68be433d`, all 36 combined regression tests, formatting and SpotBugs pass.
+
+## Published-vector transport qualification
+
+`PUBLISHED-PROTOCOL.md` pins the two existing ANN-Benchmarks inputs and fixed selections:
+4,096 initial vectors and 64 queries each, with initial publication, append, replacement and
+deletion. Compare the same generation's producer, legacy follower and chunked follower.
+
+The original strict SIMD score-bit run failed at GloVe query 17. `published-initial/` retains
+the failure and identical generation-file hashes. `CosineNormProbe.java` then reproduced two
+score values for one unchanged native-memory vector pair without any collection or transport;
+#237 tracks this numerical behavior. The query norm alone was stable. Do not claim a precise
+JIT cause or ranking degradation from this observation.
+
+`PUBLISHED-SUPPLEMENT.md` prospectively registered exact-file/ranked-ID qualification under
+default SIMD plus a strict scalar control. Its first SIMD run exposed a producer bug on Fashion
+replacement query 44: tombstones consumed top-k slots. The incomplete run remains in
+`published-simd-initial/`; #239 fixes the independently reproduced failure.
+
+At `68be433d`, both final arms complete all eight dataset/states. Each retains 15,360 individual
+ranking rows, per-generation file hashes, input hashes, runtime/source and observations:
+
+- `published-simd/`: every file, document field/vector and ordered top-10 ID list matches.
+  Two follower score rows differ by one ULP from the producer (GloVe initial query 17, doc-2745,
+  both legacy and chunked). Default score-bit equality therefore remains **false**.
+- `published-scalar/`: every file, document, ranked ID and score bit matches exactly.
+
+Recompute both reports without the original datasets or Java runtime:
+
+```sh
+python3 benchmark-results/2026-12-19-incremental-shipping/summarize-published.py
+```
+
+Reproduce the scalar arm with an existing cache and a fresh output directory (use
+`-Pshipping.recordScoreDrift=true` instead of `-Pshipping.forceScalar=true` for the SIMD arm):
+
+```sh
+./gradlew -I benchmark-results/2026-12-19-incremental-shipping/published.init.gradle \
+  :vectors-bench:shippingParity -PshippingData=/absolute/path/to/ann-benchmarks \
+  -PshippingOutput=/absolute/path/to/fresh-output -Pshipping.forceScalar=true \
+  --max-workers=2 --console=plain
+```
+
+This establishes exact transport reconstruction on the pinned subsets and records the separate
+scoring limitation. It does not establish full-dataset recall, default SIMD score determinism,
+latency improvements or downstream Memory integration. Original failures are not reclassified as
+passing runs. The broader release checks and downstream release chain remain required.
