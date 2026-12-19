@@ -161,8 +161,14 @@ class IncrementalShippingContractTest {
       }
       awaitGeneration(backend, producer.generationNumber());
       assertThat(shipper.shipFailureCount()).isZero();
-      ((VectorCollectionImpl) producer).pruneRetiredGenerations();
-      assertThat(root.resolve(FileFormat.generationDirName(first))).doesNotExist();
+      // CURRENT publication precedes the upload's finally/release; wait for actual reclamation.
+      long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
+      Path retired = root.resolve(FileFormat.generationDirName(first));
+      while (Files.exists(retired) && System.nanoTime() < deadline) {
+        ((VectorCollectionImpl) producer).pruneRetiredGenerations();
+        Thread.sleep(10);
+      }
+      assertThat(retired).doesNotExist();
       GenerationSync.pull(backend, "repl", directory.resolve("follower"));
       try (var follower = builder(directory.resolve("follower")).build()) {
         assertEquivalent(producer, follower);
