@@ -207,7 +207,16 @@ class IncrementalShippingContractTest {
     assertThat(expected).isEmpty();
     for (int i = 0; i < 5; i++) {
       var query = SearchRequest.builder(document(i, 0).vector(), 10).build();
-      assertThat(follower.search(query).hits()).isEqualTo(producer.search(query).hits());
+      // Document is a record containing an array; its generated equals compares that array by
+      // identity. Compare document values above and ranked IDs / exact score bits here.
+      assertThat(
+              follower.search(query).hits().stream()
+                  .map(hit -> hit.id() + ":" + Float.floatToIntBits(hit.score()))
+                  .toList())
+          .isEqualTo(
+              producer.search(query).hits().stream()
+                  .map(hit -> hit.id() + ":" + Float.floatToIntBits(hit.score()))
+                  .toList());
     }
   }
 
