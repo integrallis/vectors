@@ -221,7 +221,8 @@ final class ChunkedGenerationTransport {
         throw new IOException("source length differs from manifest: " + path.getFileName());
       }
       List<Long> ends = new ArrayList<>();
-      String name = path.getFileName().toString();
+      String name =
+          java.util.Objects.requireNonNull(path.getFileName(), "payload filename").toString();
       if ((name.equals("idmap.bin") || name.equals("metadata.bin")) && size >= 16) {
         var header = ByteBuffer.allocate(16).order(ByteOrder.LITTLE_ENDIAN);
         readFully(input, header);

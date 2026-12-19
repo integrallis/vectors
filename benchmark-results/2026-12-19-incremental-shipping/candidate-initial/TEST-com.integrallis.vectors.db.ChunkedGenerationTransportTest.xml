@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.integrallis.vectors.db.ChunkedGenerationTransportTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-12-19T20:38:27.007Z" hostname="Brians-MacBook-Pro.local" time="6.388">
+  <properties/>
+  <testcase name="[1] corrupt=false" classname="com.integrallis.vectors.db.ChunkedGenerationTransportTest" time="1.668"/>
+  <testcase name="[2] corrupt=true" classname="com.integrallis.vectors.db.ChunkedGenerationTransportTest" time="0.691"/>
+  <testcase name="failedPointerPublicationIsRetryableAndRestartReusesObjects()" classname="com.integrallis.vectors.db.ChunkedGenerationTransportTest" time="0.406"/>
+  <testcase name="legacyAndIncrementalWritersCannotSilentlyChangeEachOthersFormat()" classname="com.integrallis.vectors.db.ChunkedGenerationTransportTest" time="0.384"/>
+  <testcase name="corruptRecipePreventsPublicationAndRetentionCleanup()" classname="com.integrallis.vectors.db.ChunkedGenerationTransportTest" time="0.369"/>
+  <testcase name="retentionBoundsRecipesAndChunksWithoutBreakingMappedSnapshots()" classname="com.integrallis.vectors.db.ChunkedGenerationTransportTest" time="2.691"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[Dec 19, 2026 1:38:28 PM com.integrallis.vectors.core.PanamaVectorUtilSupportProvider create
+INFO: vectors-core: Using Panama Vector API SIMD provider (vector bits: 256)
+Dec 19, 2026 1:38:28 PM com.integrallis.vectors.core.VectorizationProvider logActiveToggles
+INFO: vectors-core: provider=PanamaVectorUtilSupport panama=true maxBits=256 preferredBits=256 fastVectorFMA=true fastScalarFMA=true sve=false ggufParallel=true ggufParallelThreshold=1048576 ggufExecutor=countdown ggufThreads=6 ggufChunksPerThread=2 mappedKQuantLongOffsets=auto(q4=true,q5=false,q6=false) q4ShortPairwiseSupported=true q4UnsignedPairwiseSupported=true toggles=[(defaults — no -Dvectors.* overrides)]
+Dec 19, 2026 1:38:29 PM com.integrallis.vectors.db.GenerationShippingSubscriber shipQuietly
+WARNING: failed to ship generation 1 to ObservedBackend[repl/]
+java.io.IOException: injected upload failure
+	at com.integrallis.vectors.db.IncrementalShippingContractTest$ObservedBackend.put(IncrementalShippingContractTest.java:365)
+	at com.integrallis.vectors.db.ChunkedGenerationTransport.ship(ChunkedGenerationTransport.java:102)
+	at com.integrallis.vectors.db.GenerationShippingSubscriber.ship(GenerationShippingSubscriber.java:298)
+	at com.integrallis.vectors.db.GenerationShippingSubscriber.shipQuietly(GenerationShippingSubscriber.java:255)
+	at com.integrallis.vectors.db.GenerationShippingSubscriber$Upload.run(GenerationShippingSubscriber.java:244)
+	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1090)
+	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:614)
+	at java.base/java.lang.Thread.run(Thread.java:1474)
+
+Dec 19, 2026 1:38:30 PM com.integrallis.vectors.db.GenerationShippingSubscriber shipQuietly
+WARNING: failed to ship generation 1 to ObservedBackend[legacy/]
+java.io.IOException: incremental shipping requires an empty prefix or a version-1 chunk store
+	at com.integrallis.vectors.db.ChunkedGenerationTransport.pointer(ChunkedGenerationTransport.java:366)
+	at com.integrallis.vectors.db.ChunkedGenerationTransport.ship(ChunkedGenerationTransport.java:69)
+	at com.integrallis.vectors.db.GenerationShippingSubscriber.ship(GenerationShippingSubscriber.java:298)
+	at com.integrallis.vectors.db.GenerationShippingSubscriber.shipQuietly(GenerationShippingSubscriber.java:255)
+	at com.integrallis.vectors.db.GenerationShippingSubscriber$Upload.run(GenerationShippingSubscriber.java:244)
+	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1090)
+	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:614)
+	at java.base/java.lang.Thread.run(Thread.java:1474)
+
+Dec 19, 2026 1:38:30 PM com.integrallis.vectors.db.GenerationShippingSubscriber shipQuietly
+WARNING: failed to ship generation 1 to ObservedBackend[repl/]
+java.io.IOException: cannot overwrite an incremental store with legacy shipping
+	at com.integrallis.vectors.db.GenerationShippingSubscriber.ship(GenerationShippingSubscriber.java:303)
+	at com.integrallis.vectors.db.GenerationShippingSubscriber.shipQuietly(GenerationShippingSubscriber.java:255)
+	at com.integrallis.vectors.db.GenerationShippingSubscriber$Upload.run(GenerationShippingSubscriber.java:244)
+	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1090)
+	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:614)
+	at java.base/java.lang.Thread.run(Thread.java:1474)
+
+Dec 19, 2026 1:38:30 PM com.integrallis.vectors.db.GenerationShippingSubscriber shipQuietly
+WARNING: failed to ship generation 2 to ObservedBackend[repl/]
+java.io.IOException: generation recipe checksum mismatch
+	at com.integrallis.vectors.db.ChunkedGenerationTransport.decode(ChunkedGenerationTransport.java:300)
+	at com.integrallis.vectors.db.ChunkedGenerationTransport.prune(ChunkedGenerationTransport.java:408)
+	at com.integrallis.vectors.db.ChunkedGenerationTransport.ship(ChunkedGenerationTransport.java:105)
+	at com.integrallis.vectors.db.GenerationShippingSubscriber.ship(GenerationShippingSubscriber.java:298)
+	at com.integrallis.vectors.db.GenerationShippingSubscriber.shipQuietly(GenerationShippingSubscriber.java:255)
+	at com.integrallis.vectors.db.GenerationShippingSubscriber$Upload.run(GenerationShippingSubscriber.java:244)
+	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1090)
+	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:614)
+	at java.base/java.lang.Thread.run(Thread.java:1474)
+
+]]></system-err>
+</testsuite>

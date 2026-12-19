@@ -166,7 +166,8 @@ public final class GenerationSync {
     }
 
     private void copy(Path path, long length, long checksum) throws IOException {
-      var name = path.getFileName().toString();
+      var name =
+          java.util.Objects.requireNonNull(path.getFileName(), "payload filename").toString();
       try (var input =
           recipe == null ? backend.open(prefix + name) : recipe.open(backend, storePrefix, name)) {
         if (input == null) {
