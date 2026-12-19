@@ -4,6 +4,12 @@ All notable changes to java-vectors are documented here.
 
 ## [Unreleased]
 
+### Fixed
+
+- Persistent quantized collections preserve physical code ordinals after delete and upsert (#234).
+  Training still uses live vectors, while encoding retains tombstoned slots until compaction.
+  Mutation commits can reopen without a quantized-code/manifest shape mismatch.
+
 ## [0.1.46] - 2026-11-29
 
 Fixes the Q5_0 by Q8_0 kernels on hosts with 128-bit vectors, such as Apple Silicon and other ARM

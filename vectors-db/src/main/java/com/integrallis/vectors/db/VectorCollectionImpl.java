@@ -1431,7 +1431,10 @@ final class VectorCollectionImpl implements VectorCollection {
       float[][] liveVectors = extractLiveVectors(materialized.matrix(), newTombstones);
       if (liveVectors.length > 0) {
         VectorDataset dataset = new ArrayVectorDataset(liveVectors);
-        TrainedQuantization trainedQ = trainQuantizer(dataset, config);
+        // Training ignores tombstone placeholders, but codes must preserve physical ordinals:
+        // idmap, metadata and graph rows are not renumbered until compaction.
+        TrainedQuantization trainedQ =
+            trainQuantizer(dataset, new ArrayVectorDataset(materialized.matrix()), config);
         quantizedBin =
             QuantizedVectorsCodec.encode(
                 trainedQ.compressed(), trainedQ.quantizer(), config.quantizerKind());
@@ -2205,9 +2208,14 @@ final class VectorCollectionImpl implements VectorCollection {
 
   private record TrainedQuantization(Quantizer<?> quantizer, CompressedVectors compressed) {}
 
-  @SuppressWarnings("unchecked")
   private static TrainedQuantization trainQuantizer(
       VectorDataset dataset, VectorCollectionConfig config) {
+    return trainQuantizer(dataset, dataset, config);
+  }
+
+  @SuppressWarnings("unchecked")
+  private static TrainedQuantization trainQuantizer(
+      VectorDataset dataset, VectorDataset encodedDataset, VectorCollectionConfig config) {
     QuantizerParams params = config.quantizerParams();
     Quantizer<?> quantizer =
         switch (config.quantizerKind()) {
@@ -2267,7 +2275,7 @@ final class VectorCollectionImpl implements VectorCollection {
           }
         };
     @SuppressWarnings("rawtypes")
-    CompressedVectors compressed = ((Quantizer) quantizer).encodeAll(dataset);
+    CompressedVectors compressed = ((Quantizer) quantizer).encodeAll(encodedDataset);
     return new TrainedQuantization(quantizer, compressed);
   }
 
