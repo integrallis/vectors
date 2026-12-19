@@ -2394,8 +2394,13 @@ final class VectorCollectionImpl implements VectorCollection {
     float[][] queries = new float[requests.size()][];
     for (int i = 0; i < queries.length; i++) queries[i] = requests.get(i).query();
     var first = requests.getFirst();
+    int candidateK = candidatesIncludingTombstones(gen, first.k());
     var outcomes =
-        gen.spi.searchBatch(queries, first.k(), first.searchListSize(), first.overQueryFactor());
+        gen.spi.searchBatch(
+            queries,
+            candidateK,
+            Math.max(candidateK, first.searchListSize()),
+            first.overQueryFactor());
     List<SearchResult> results = new ArrayList<>(requests.size());
     for (int q = 0; q < outcomes.length; q++) {
       var request = requests.get(q);
@@ -2521,6 +2526,10 @@ final class VectorCollectionImpl implements VectorCollection {
                   Math.max(gen.liveCount(), request.k()));
           candidateSearchListSize = Math.max(candidateK, request.searchListSize());
         }
+        // The SPI's physical top-k may contain deleted/replaced rows. Reserve room for every
+        // possible tombstone before filtering so those rows cannot consume live result slots.
+        candidateK = candidatesIncludingTombstones(gen, candidateK);
+        candidateSearchListSize = Math.max(candidateK, candidateSearchListSize);
         if (request.searchMultiStart() > 1) {
           outcome =
               gen.spi.search(
@@ -2593,6 +2602,12 @@ final class VectorCollectionImpl implements VectorCollection {
     } finally {
       gen.release();
     }
+  }
+
+  private static int candidatesIncludingTombstones(Generation gen, int requested) {
+    int deleted = gen.physicalCount - gen.liveCount;
+    // Cached counts keep this O(1); long addition avoids overflow for large requested k.
+    return (int) Math.min((long) requested + deleted, Math.max(requested, gen.physicalCount));
   }
 
   @Override
