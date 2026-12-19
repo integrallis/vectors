@@ -1,0 +1,289 @@
+/*
+ * Copyright 2025-2026 Integrallis Software, LLC
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     https://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package com.integrallis.vectors.db;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import com.integrallis.vectors.core.Document;
+import com.integrallis.vectors.core.SimilarityFunction;
+import com.integrallis.vectors.db.storage.FileFormat;
+import com.integrallis.vectors.db.storage.GenerationDirectory;
+import com.integrallis.vectors.storage.backend.HeapStorageBackend;
+import com.integrallis.vectors.storage.backend.StorageBackend;
+import java.io.IOException;
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.Duration;
+import java.util.List;
+import java.util.Random;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicLong;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+
+/** Structural byte counts and recovery checks; no latency or retrieval-quality claim. */
+class IncrementalShippingContractTest {
+  private static final int DIM = 256;
+  @TempDir Path directory;
+
+  @ParameterizedTest
+  @ValueSource(ints = {1024, 4096})
+  void recordsBytesForAppendReplacementAndDeletion(int count) throws Exception {
+    var backend = new ObservedBackend();
+    try (var shipper = new GenerationShippingSubscriber(backend, "repl");
+        var producer = builder(directory.resolve("producer")).replicateTo(shipper).build();
+        var follower = builder(directory.resolve("follower")).build()) {
+      for (int i = 0; i < count; i++) {
+        producer.add(document(i, 0));
+      }
+      producer.commit();
+      awaitGeneration(backend, producer.generationNumber());
+      long previousBytes = backend.bytes.get();
+      long previousPuts = backend.puts.get();
+      for (var operation : List.of("append", "replace", "delete")) {
+        switch (operation) {
+          case "append" -> producer.add(document(count, 0));
+          case "replace" -> producer.upsert(document(count / 2, 1));
+          case "delete" -> assertThat(producer.delete("doc-" + count / 3)).isTrue();
+          default -> throw new AssertionError(operation);
+        }
+        producer.commit();
+        awaitGeneration(backend, producer.generationNumber());
+        long bytes = backend.bytes.get() - previousBytes;
+        long puts = backend.puts.get() - previousPuts;
+        previousBytes = backend.bytes.get();
+        previousPuts = backend.puts.get();
+        GenerationSync.pull(backend, "repl", directory.resolve("follower"));
+        assertThat(follower.refresh()).isTrue();
+        assertEquivalent(producer, follower);
+        Path generation =
+            directory
+                .resolve("producer")
+                .resolve(FileFormat.generationDirName(producer.generationNumber()));
+        long localBytes;
+        try (var files = Files.list(generation)) {
+          localBytes =
+              files
+                  .mapToLong(
+                      p -> {
+                        try {
+                          return Files.size(p);
+                        } catch (IOException e) {
+                          throw new java.io.UncheckedIOException(e);
+                        }
+                      })
+                  .sum();
+        }
+        System.out.printf(
+            "SHIPPING_BYTES {\"records\":%d,\"operation\":\"%s\",\"remoteBytes\":%d,\"puts\":%d,\"localGenerationBytes\":%d}%n",
+            count, operation, bytes, puts, localBytes);
+      }
+      assertThat(shipper.shipFailureCount()).isZero();
+    }
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"missing", "corrupt"})
+  void incompleteDownloadDoesNotAdvanceTheFollowersCurrent(String failure) throws Exception {
+    var backend = new ObservedBackend();
+    var root = directory.resolve("follower");
+    try (var shipper = new GenerationShippingSubscriber(backend, "repl");
+        var producer = builder(directory.resolve("producer")).replicateTo(shipper).build();
+        var follower = builder(root).build()) {
+      producer.add(document(0, 0));
+      producer.commit();
+      awaitGeneration(backend, producer.generationNumber());
+      long old = GenerationSync.pull(backend, "repl", root);
+      assertThat(follower.refresh()).isTrue();
+      producer.add(document(1, 0));
+      producer.commit();
+      awaitGeneration(backend, producer.generationNumber());
+      backend.failedGet =
+          "repl/" + FileFormat.generationDirName(producer.generationNumber()) + "/metadata.bin";
+      backend.corrupt = failure.equals("corrupt");
+      assertThatThrownBy(() -> GenerationSync.pull(backend, "repl", root))
+          .isInstanceOf(IOException.class);
+      assertThat(GenerationDirectory.readCurrent(root)).isEqualTo(old);
+      assertThat(follower.size()).isEqualTo(1);
+      backend.failedGet = null;
+      GenerationSync.pull(backend, "repl", root);
+      assertThat(follower.refresh()).isTrue();
+      assertEquivalent(producer, follower);
+    }
+  }
+
+  @Test
+  void delayedShippingKeepsItsGenerationAliveAcrossLocalPruning() throws Exception {
+    var backend = new ObservedBackend();
+    backend.block = true;
+    var root = directory.resolve("producer");
+    try (var shipper = new GenerationShippingSubscriber(backend, "repl");
+        var producer =
+            builder(root)
+                .replicateTo(shipper)
+                .backgroundCompaction(Duration.ofDays(1))
+                .retainGenerations(1)
+                .build()) {
+      producer.add(document(0, 0));
+      producer.commit();
+      assertThat(backend.started.await(10, TimeUnit.SECONDS)).isTrue();
+      long first = producer.generationNumber();
+      try {
+        for (int i = 1; i < 4; i++) {
+          producer.add(document(i, 0));
+          producer.commit();
+        }
+        ((VectorCollectionImpl) producer).pruneRetiredGenerations();
+        assertThat(root.resolve(FileFormat.generationDirName(first)))
+            .as("the queued shipper owns a live generation until its upload finishes")
+            .exists();
+      } finally {
+        backend.resume.countDown();
+      }
+      awaitGeneration(backend, producer.generationNumber());
+      assertThat(shipper.shipFailureCount()).isZero();
+      ((VectorCollectionImpl) producer).pruneRetiredGenerations();
+      assertThat(root.resolve(FileFormat.generationDirName(first))).doesNotExist();
+      GenerationSync.pull(backend, "repl", directory.resolve("follower"));
+      try (var follower = builder(directory.resolve("follower")).build()) {
+        assertEquivalent(producer, follower);
+      }
+    } finally {
+      backend.resume.countDown();
+    }
+  }
+
+  private static VectorCollectionBuilder builder(Path root) {
+    return VectorCollection.builder()
+        .dimension(DIM)
+        .metric(SimilarityFunction.EUCLIDEAN)
+        .indexType(IndexType.FLAT)
+        .storagePath(root);
+  }
+
+  private static Document document(int id, int revision) {
+    var random = new Random(232_000L + id * 31L + revision);
+    var vector = new float[DIM];
+    for (int i = 0; i < DIM; i++) {
+      vector[i] = random.nextFloat();
+    }
+    return Document.of(
+        "doc-" + id,
+        vector,
+        "document " + id + " revision " + revision + " " + "text ".repeat(100));
+  }
+
+  private static void assertEquivalent(VectorCollection producer, VectorCollection follower) {
+    assertThat(follower.size()).isEqualTo(producer.size());
+    var expected =
+        producer.documents().stream()
+            .collect(java.util.stream.Collectors.toMap(Document::id, d -> d));
+    for (var document : follower.documents()) {
+      var original = expected.remove(document.id());
+      assertThat(original).isNotNull();
+      assertThat(document.vector()).containsExactly(original.vector());
+      assertThat(document.text()).isEqualTo(original.text());
+      assertThat(document.metadata()).isEqualTo(original.metadata());
+    }
+    assertThat(expected).isEmpty();
+    for (int i = 0; i < 5; i++) {
+      var query = SearchRequest.builder(document(i, 0).vector(), 10).build();
+      assertThat(follower.search(query).hits()).isEqualTo(producer.search(query).hits());
+    }
+  }
+
+  private static void awaitGeneration(ObservedBackend backend, long generation) throws Exception {
+    long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(30);
+    while (System.nanoTime() < deadline) {
+      var current = backend.delegate.get("repl/CURRENT");
+      if (current != null
+          && ByteBuffer.wrap(current).order(ByteOrder.LITTLE_ENDIAN).getLong() == generation) {
+        return;
+      }
+      Thread.sleep(10);
+    }
+    throw new AssertionError("generation " + generation + " was not shipped");
+  }
+
+  static final class ObservedBackend implements StorageBackend {
+    final HeapStorageBackend delegate = new HeapStorageBackend();
+    final AtomicLong bytes = new AtomicLong();
+    final AtomicLong puts = new AtomicLong();
+    final CountDownLatch started = new CountDownLatch(1);
+    final CountDownLatch resume = new CountDownLatch(1);
+    volatile boolean block;
+    volatile boolean corrupt;
+    volatile String failedGet;
+
+    @Override
+    public void put(String key, byte[] value) throws IOException {
+      if (block) {
+        started.countDown();
+        try {
+          if (!resume.await(20, TimeUnit.SECONDS)) {
+            throw new IOException("test upload was not released");
+          }
+        } catch (InterruptedException e) {
+          Thread.currentThread().interrupt();
+          throw new IOException(e);
+        }
+      }
+      bytes.addAndGet(value.length);
+      puts.incrementAndGet();
+      delegate.put(key, value);
+    }
+
+    @Override
+    public byte[] get(String key) throws IOException {
+      if (key.equals(failedGet)) {
+        return corrupt ? new byte[] {1, 2, 3} : null;
+      }
+      return delegate.get(key);
+    }
+
+    @Override
+    public StoredValue getWithEtag(String key) throws IOException {
+      return delegate.getWithEtag(key);
+    }
+
+    @Override
+    public byte[] getRange(String key, long offset, int length) throws IOException {
+      return delegate.getRange(key, offset, length);
+    }
+
+    @Override
+    public List<String> list(String prefix) throws IOException {
+      return delegate.list(prefix);
+    }
+
+    @Override
+    public void delete(String key) throws IOException {
+      delegate.delete(key);
+    }
+
+    @Override
+    public ConditionalPutResult conditionalPut(String key, byte[] value, String expected)
+        throws IOException {
+      return delegate.conditionalPut(key, value, expected);
+    }
+  }
+}
