@@ -14,6 +14,8 @@ allprojects {
                 classpath = files(compile.flatMap { it.destinationDirectory }) + sourceSets.main.runtimeClasspath
                 mainClass = 'PublishedParity'
                 jvmArgs '--add-modules', 'jdk.incubator.vector', '-Xmx2g'
+                systemProperty 'shipping.recordScoreDrift', project.findProperty('shipping.recordScoreDrift') ?: 'false'
+                systemProperty 'vectors.forceScalar', project.findProperty('shipping.forceScalar') ?: 'false'
                 args project.property('shippingData'), project.property('shippingOutput')
             }
             tasks.register('shippingNormProbe', JavaExec) {

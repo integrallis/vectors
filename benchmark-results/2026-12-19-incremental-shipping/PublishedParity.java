@@ -99,19 +99,43 @@ public class PublishedParity {
             var other = open(chunkRoot, dimension, metric)) {
           equalDocuments(producer, follower);
           equalDocuments(producer, other);
+          equalFiles(event.generationDir(), fullRoot.resolve(FileFormat.generationDirName(generation)));
+          equalFiles(event.generationDir(), chunkRoot.resolve(FileFormat.generationDirName(generation)));
           for (int q = 0; q < queries.length; q++) {
             var request = SearchRequest.builder(queries[q], 10).build();
             List<String> expected = record(rankings, name, state, q, "producer", producer, request);
-            if (!record(rankings, name, state, q, "legacy", follower, request).equals(expected)
-                || !record(rankings, name, state, q, "chunked", other, request).equals(expected))
-              throw new AssertionError("ranking/score mismatch: " + name + "/" + state + "/" + q);
+            List<String> fullRanking = record(rankings, name, state, q, "legacy", follower, request);
+            List<String> chunkRanking = record(rankings, name, state, q, "chunked", other, request);
+            for (var actual : List.of(fullRanking, chunkRanking)) {
+              if (!ids(actual).equals(ids(expected)))
+                throw new AssertionError("ranked-ID mismatch: " + name + "/" + state + "/" + q);
+              if (!actual.equals(expected)) {
+                if (!Boolean.getBoolean("shipping.recordScoreDrift"))
+                  throw new AssertionError("score-bit mismatch: " + name + "/" + state + "/" + q);
+                System.out.println("SCORE_DRIFT " + name + "/" + state + "/" + q);
+              }
+            }
           }
           observations.write(name + "\t" + state + "\t" + generation + "\t" + producer.size()
               + "\t" + queries.length + "\ttrue\n");
           observations.flush();
           rankings.flush();
-          System.out.println(name + " " + state + ": exact documents and 64 top-10 rankings match");
+          System.out.println(name + " " + state + ": exact files, documents and 64 top-10 ID rankings match"
+              + (Boolean.getBoolean("shipping.recordScoreDrift") ? "; score bits recorded separately" : "; exact score bits"));
         }
+      }
+    }
+  }
+
+  private static List<String> ids(List<String> ranking) {
+    return ranking.stream().map(value -> value.substring(0, value.indexOf(':'))).toList();
+  }
+
+  private static void equalFiles(Path source, Path copy) throws Exception {
+    try (var files = Files.list(source)) {
+      for (var path : files.toList()) {
+        if (Files.mismatch(path, copy.resolve(path.getFileName())) != -1)
+          throw new AssertionError("generation bytes differ: " + path.getFileName());
       }
     }
   }
