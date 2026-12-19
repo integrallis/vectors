@@ -1550,9 +1550,21 @@ final class VectorCollectionImpl implements VectorCollection {
     GenerationCommitEvent event =
         new GenerationCommitEvent(generationNumber, generationDir, config.storageRoot());
     for (GenerationSubscriber subscriber : subscribers) {
+      Generation held = this.generation;
+      if (!held.acquire()) {
+        throw new IllegalStateException("committed generation is already released");
+      }
+      var released = new java.util.concurrent.atomic.AtomicBoolean();
+      GenerationSubscriber.Lease lease =
+          () -> {
+            if (released.compareAndSet(false, true)) {
+              held.release();
+            }
+          };
       try {
-        subscriber.onGenerationCommitted(event);
+        subscriber.onGenerationCommitted(event, lease);
       } catch (RuntimeException e) {
+        lease.close();
         LOGGER.log(
             Level.WARNING,
             e,
