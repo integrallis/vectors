@@ -66,6 +66,7 @@ public final class GenerationShippingSubscriber implements GenerationSubscriber,
   private final boolean ownsBackend;
   private final ExecutorService executor;
   private final BiConsumer<Long, Throwable> failureSink;
+  private final int chunkedRetention;
   private final AtomicLong shipFailureCount = new AtomicLong();
   private final AtomicReference<Throwable> lastShipFailure = new AtomicReference<>();
 
@@ -108,10 +109,43 @@ public final class GenerationShippingSubscriber implements GenerationSubscriber,
       String keyPrefix,
       boolean ownsBackend,
       BiConsumer<Long, Throwable> failureSink) {
+    this(backend, keyPrefix, ownsBackend, failureSink, 0);
+  }
+
+  /**
+   * Opts into immutable chunk shipping, retaining at least two complete remote generations.
+   * Requires an empty prefix, one publisher per prefix and strongly consistent backend listing.
+   * Existing constructors retain the legacy full-file format. Updated followers use the same {@link
+   * GenerationSync#pull} API; older followers reject the new pointer format.
+   *
+   * <p>A follower delayed beyond retention retries the latest generation if its source disappears.
+   * Its existing local snapshot remains usable. Local generation construction is unchanged. The
+   * caller owns the backend. Failures remain visible through {@link #shipFailureCount()}.
+   *
+   * @param backend destination store
+   * @param keyPrefix dedicated remote prefix
+   * @param retainGenerations number of complete remote generations to retain, at least two
+   * @return asynchronous ordered shipper
+   */
+  public static GenerationShippingSubscriber incremental(
+      StorageBackend backend, String keyPrefix, int retainGenerations) {
+    if (retainGenerations < 2) {
+      throw new IllegalArgumentException("retainGenerations must be at least two");
+    }
+    return new GenerationShippingSubscriber(backend, keyPrefix, false, null, retainGenerations);
+  }
+
+  private GenerationShippingSubscriber(
+      StorageBackend backend,
+      String keyPrefix,
+      boolean ownsBackend,
+      BiConsumer<Long, Throwable> failureSink,
+      int chunkedRetention) {
     this.backend = backend;
     this.keyPrefix = normalizePrefix(keyPrefix);
     this.ownsBackend = ownsBackend;
     this.failureSink = failureSink;
+    this.chunkedRetention = chunkedRetention;
     this.executor =
         Executors.newSingleThreadExecutor(
             r -> {
@@ -260,6 +294,14 @@ public final class GenerationShippingSubscriber implements GenerationSubscriber,
   }
 
   private void ship(GenerationCommitEvent event) throws IOException {
+    if (chunkedRetention > 0) {
+      ChunkedGenerationTransport.ship(backend, keyPrefix, event, chunkedRetention);
+      return;
+    }
+    byte[] previous = backend.get(keyPrefix + FileFormat.CURRENT_FILE);
+    if (previous != null && previous.length != Long.BYTES) {
+      throw new IOException("cannot overwrite an incremental store with legacy shipping");
+    }
     String genDirName = fileName(event.generationDir());
     List<Path> files = new ArrayList<>();
     try (Stream<Path> s = Files.list(event.generationDir())) {
