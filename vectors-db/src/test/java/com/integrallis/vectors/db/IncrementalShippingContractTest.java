@@ -180,6 +180,86 @@ class IncrementalShippingContractTest {
         .storagePath(root);
   }
 
+  @Test
+  void repeatedPullNeverRewritesAFileHeldByTheFollower() throws Exception {
+    var backend = new ObservedBackend();
+    var root = directory.resolve("follower");
+    try (var shipper = new GenerationShippingSubscriber(backend, "repl");
+        var producer = builder(directory.resolve("producer")).replicateTo(shipper).build()) {
+      producer.add(document(0, 0));
+      producer.commit();
+      awaitGeneration(backend, producer.generationNumber());
+      long number = GenerationSync.pull(backend, "repl", root);
+      var metadata = root.resolve(FileFormat.generationDirName(number)).resolve("metadata.bin");
+      var sentinel = java.nio.file.attribute.FileTime.fromMillis(123_000);
+      Files.setLastModifiedTime(metadata, sentinel);
+      try (var follower = builder(root).build()) {
+        assertThat(GenerationSync.pull(backend, "repl", root)).isEqualTo(number);
+        assertThat(Files.getLastModifiedTime(metadata)).isEqualTo(sentinel);
+        assertEquivalent(producer, follower);
+        var bytes = Files.readAllBytes(metadata);
+        bytes[bytes.length - 1] ^= 1;
+        backend.delegate.put(
+            "repl/" + FileFormat.generationDirName(number) + "/metadata.bin", bytes);
+        // The already-verified local snapshot is authoritative for an idempotent pull. Remote
+        // corruption cannot overwrite its mapped files.
+        GenerationSync.pull(backend, "repl", root);
+        assertThat(Files.getLastModifiedTime(metadata)).isEqualTo(sentinel);
+        assertEquivalent(producer, follower);
+      }
+    }
+  }
+
+  @Test
+  void staleRemotePointerCannotRollBackAnUpdatedFollower() throws Exception {
+    var backend = new ObservedBackend();
+    var root = directory.resolve("follower");
+    try (var shipper = new GenerationShippingSubscriber(backend, "repl");
+        var producer = builder(directory.resolve("producer")).replicateTo(shipper).build()) {
+      producer.add(document(0, 0));
+      producer.commit();
+      awaitGeneration(backend, producer.generationNumber());
+      byte[] first = backend.get("repl/CURRENT");
+      producer.add(document(1, 0));
+      producer.commit();
+      awaitGeneration(backend, producer.generationNumber());
+      long latest = GenerationSync.pull(backend, "repl", root);
+      backend.delegate.put("repl/CURRENT", first);
+      assertThatThrownBy(() -> GenerationSync.pull(backend, "repl", root))
+          .isInstanceOf(IOException.class);
+      assertThat(GenerationDirectory.readCurrent(root)).isEqualTo(latest);
+    }
+  }
+
+  @Test
+  void manifestDrivesTheDownloadEvenWhenObjectListingIsUnavailable() throws Exception {
+    var backend = new ObservedBackend();
+    backend.rejectList = true;
+    try (var shipper = new GenerationShippingSubscriber(backend, "repl");
+        var producer = builder(directory.resolve("producer")).replicateTo(shipper).build()) {
+      producer.add(document(0, 0));
+      producer.commit();
+      awaitGeneration(backend, producer.generationNumber());
+      var root = directory.resolve("follower");
+      GenerationSync.pull(backend, "repl", root);
+      try (var follower = builder(root).build()) {
+        assertEquivalent(producer, follower);
+      }
+    }
+  }
+
+  @Test
+  void aRejectedUploadReleasesItsLease() {
+    var backend = new ObservedBackend();
+    var shipper = new GenerationShippingSubscriber(backend, "repl");
+    shipper.close();
+    var closed = new AtomicLong();
+    var event = new GenerationCommitEvent(1, directory.resolve("generation"), directory);
+    assertThatThrownBy(() -> shipper.onGenerationCommitted(event, closed::incrementAndGet))
+        .isInstanceOf(java.util.concurrent.RejectedExecutionException.class);
+    assertThat(closed.get()).isEqualTo(1);
+  }
+
   private static Document document(int id, int revision) {
     var random = new Random(232_000L + id * 31L + revision);
     var vector = new float[DIM];
@@ -242,6 +322,7 @@ class IncrementalShippingContractTest {
     volatile boolean block;
     volatile boolean corrupt;
     volatile String failedGet;
+    volatile boolean rejectList;
 
     @Override
     public void put(String key, byte[] value) throws IOException {
@@ -281,6 +362,9 @@ class IncrementalShippingContractTest {
 
     @Override
     public List<String> list(String prefix) throws IOException {
+      if (rejectList) {
+        throw new IOException("listing unavailable");
+      }
       return delegate.list(prefix);
     }
 
