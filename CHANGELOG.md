@@ -4,6 +4,13 @@ All notable changes to java-vectors are documented here.
 
 ## [Unreleased]
 
+### Fixed
+
+- Deleted and replaced rows no longer consume unfiltered top-k result slots (#238). Single and
+  shared flat-batch searches account for tombstones before selecting live hits; metadata filters
+  and minimum scores still apply. Collections with many tombstones may scan more candidates until
+  compaction removes those physical rows.
+
 ## [0.1.46] - 2026-11-29
 
 Fixes the Q5_0 by Q8_0 kernels on hosts with 128-bit vectors, such as Apple Silicon and other ARM
