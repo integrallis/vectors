@@ -4,6 +4,15 @@ All notable changes to java-vectors are documented here.
 
 ## [Unreleased]
 
+- Generation replication retains queued source snapshots until uploads finish or are cancelled
+  (#232). Local pruning can no longer remove files from a delayed upload. Asynchronous custom
+  subscribers can override the lease-aware callback; existing synchronous subscribers retain
+  their original callback contract.
+- Follower pulls validate manifest-declared lengths and checksums before publishing a generation.
+  Missing or corrupt downloads preserve the current snapshot, repeated pulls do not overwrite
+  mapped files, and a stale remote pointer cannot roll the follower back. Downloads use the
+  manifest directly rather than depending on object-store listings.
+
 ## [0.1.46] - 2026-11-29
 
 Fixes the Q5_0 by Q8_0 kernels on hosts with 128-bit vectors, such as Apple Silicon and other ARM

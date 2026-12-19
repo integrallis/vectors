@@ -180,8 +180,40 @@ public final class GenerationShippingSubscriber implements GenerationSubscriber,
 
   @Override
   public void onGenerationCommitted(GenerationCommitEvent event) {
-    // Non-blocking: hand the (immutable, finalized) generation directory to the shipping thread.
-    executor.execute(() -> shipQuietly(event));
+    // Manually constructed events have no collection-owned lifetime to retain.
+    onGenerationCommitted(event, () -> {});
+  }
+
+  @Override
+  public void onGenerationCommitted(GenerationCommitEvent event, Lease lease) {
+    var upload = new Upload(event, lease);
+    try {
+      executor.execute(upload);
+    } catch (RuntimeException rejected) {
+      lease.close();
+      throw rejected;
+    }
+  }
+
+  private final class Upload implements Runnable {
+    private final GenerationCommitEvent event;
+    private final Lease lease;
+
+    private Upload(GenerationCommitEvent event, Lease lease) {
+      this.event = event;
+      this.lease = lease;
+    }
+
+    @Override
+    public void run() {
+      try (lease) {
+        shipQuietly(event);
+      }
+    }
+
+    private void cancel() {
+      lease.close();
+    }
   }
 
   private void shipQuietly(GenerationCommitEvent event) {
@@ -269,10 +301,10 @@ public final class GenerationShippingSubscriber implements GenerationSubscriber,
     executor.shutdown();
     try {
       if (!executor.awaitTermination(30, TimeUnit.SECONDS)) {
-        executor.shutdownNow();
+        cancelQueuedUploads();
       }
     } catch (InterruptedException e) {
-      executor.shutdownNow();
+      cancelQueuedUploads();
       Thread.currentThread().interrupt();
     }
     if (ownsBackend && backend instanceof Closeable c) {
@@ -280,6 +312,14 @@ public final class GenerationShippingSubscriber implements GenerationSubscriber,
         c.close();
       } catch (IOException e) {
         LOG.log(Level.WARNING, e, () -> "failed to close replication backend " + describe());
+      }
+    }
+  }
+
+  private void cancelQueuedUploads() {
+    for (Runnable queued : executor.shutdownNow()) {
+      if (queued instanceof GenerationShippingSubscriber.Upload upload) {
+        upload.cancel();
       }
     }
   }

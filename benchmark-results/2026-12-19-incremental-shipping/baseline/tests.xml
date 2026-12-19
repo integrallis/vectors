@@ -1,0 +1,159 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.integrallis.vectors.db.IncrementalShippingContractTest" tests="5" skipped="0" failures="3" errors="0" timestamp="2026-12-19T20:22:06.019Z" hostname="Brians-MacBook-Pro.local" time="7.953">
+  <properties/>
+  <testcase name="delayedShippingKeepsItsGenerationAliveAcrossLocalPruning()" classname="com.integrallis.vectors.db.IncrementalShippingContractTest" time="1.033">
+    <failure message="java.lang.AssertionError: [the queued shipper owns a live generation until its upload finishes] &#10;Expecting path:&#10;  /var/folders/xp/36j_rw6x2yl53x7gpdgrzpdw0000gn/T/junit-10622967166668637298/producer/gen-0000000000000001&#10;to exist (symbolic links were followed)." type="java.lang.AssertionError">java.lang.AssertionError: [the queued shipper owns a live generation until its upload finishes] 
+Expecting path:
+  /var/folders/xp/36j_rw6x2yl53x7gpdgrzpdw0000gn/T/junit-10622967166668637298/producer/gen-0000000000000001
+to exist (symbolic links were followed).
+	at com.integrallis.vectors.db.IncrementalShippingContractTest.delayedShippingKeepsItsGenerationAliveAcrossLocalPruning(IncrementalShippingContractTest.java:158)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:565)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1604)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1604)
+</failure>
+  </testcase>
+  <testcase name="[1] count=1024" classname="com.integrallis.vectors.db.IncrementalShippingContractTest" time="2.389"/>
+  <testcase name="[2] count=4096" classname="com.integrallis.vectors.db.IncrementalShippingContractTest" time="3.105"/>
+  <testcase name="[1] failure=missing" classname="com.integrallis.vectors.db.IncrementalShippingContractTest" time="0.652">
+    <failure message="java.lang.AssertionError: &#10;Expecting code to raise a throwable." type="java.lang.AssertionError">java.lang.AssertionError: 
+Expecting code to raise a throwable.
+	at com.integrallis.vectors.db.IncrementalShippingContractTest.incompleteDownloadDoesNotAdvanceTheFollowersCurrent(IncrementalShippingContractTest.java:123)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:565)
+	at java.base/java.util.Optional.ifPresent(Optional.java:178)
+	at java.base/java.util.stream.ForEachOps$ForEachOp$OfRef.accept(ForEachOps.java:186)
+	at java.base/java.util.stream.ReferencePipeline$3$1.accept(ReferencePipeline.java:214)
+	at java.base/java.util.stream.ForEachOps$ForEachOp$OfRef.accept(ForEachOps.java:186)
+	at java.base/java.util.stream.ForEachOps$ForEachOp$OfRef.accept(ForEachOps.java:186)
+	at java.base/java.util.stream.ReferencePipeline$3$1.accept(ReferencePipeline.java:214)
+	at java.base/java.util.Spliterators$ArraySpliterator.forEachRemaining(Spliterators.java:1024)
+	at java.base/java.util.stream.AbstractPipeline.copyInto(AbstractPipeline.java:570)
+	at java.base/java.util.stream.AbstractPipeline.wrapAndCopyInto(AbstractPipeline.java:560)
+	at java.base/java.util.stream.ForEachOps$ForEachOp.evaluateSequential(ForEachOps.java:153)
+	at java.base/java.util.stream.ForEachOps$ForEachOp$OfRef.evaluateSequential(ForEachOps.java:176)
+	at java.base/java.util.stream.AbstractPipeline.evaluate(AbstractPipeline.java:265)
+	at java.base/java.util.stream.ReferencePipeline.forEach(ReferencePipeline.java:632)
+	at java.base/java.util.stream.ReferencePipeline$7$1FlatMap.accept(ReferencePipeline.java:293)
+	at java.base/java.util.ArrayList$ArrayListSpliterator.forEachRemaining(ArrayList.java:1716)
+	at java.base/java.util.stream.AbstractPipeline.copyInto(AbstractPipeline.java:570)
+	at java.base/java.util.stream.AbstractPipeline.wrapAndCopyInto(AbstractPipeline.java:560)
+	at java.base/java.util.stream.ForEachOps$ForEachOp.evaluateSequential(ForEachOps.java:153)
+	at java.base/java.util.stream.ForEachOps$ForEachOp$OfRef.evaluateSequential(ForEachOps.java:176)
+	at java.base/java.util.stream.AbstractPipeline.evaluate(AbstractPipeline.java:265)
+	at java.base/java.util.stream.ReferencePipeline.forEach(ReferencePipeline.java:632)
+	at java.base/java.util.stream.ReferencePipeline$7$1FlatMap.accept(ReferencePipeline.java:293)
+	at java.base/java.util.stream.ReferencePipeline$3$1.accept(ReferencePipeline.java:214)
+	at java.base/java.util.stream.ReferencePipeline$3$1.accept(ReferencePipeline.java:214)
+	at java.base/java.util.stream.ReferencePipeline$3$1.accept(ReferencePipeline.java:214)
+	at java.base/java.util.ArrayList$ArrayListSpliterator.forEachRemaining(ArrayList.java:1716)
+	at java.base/java.util.stream.AbstractPipeline.copyInto(AbstractPipeline.java:570)
+	at java.base/java.util.stream.AbstractPipeline.wrapAndCopyInto(AbstractPipeline.java:560)
+	at java.base/java.util.stream.ForEachOps$ForEachOp.evaluateSequential(ForEachOps.java:153)
+	at java.base/java.util.stream.ForEachOps$ForEachOp$OfRef.evaluateSequential(ForEachOps.java:176)
+	at java.base/java.util.stream.AbstractPipeline.evaluate(AbstractPipeline.java:265)
+	at java.base/java.util.stream.ReferencePipeline.forEach(ReferencePipeline.java:632)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1604)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1604)
+</failure>
+  </testcase>
+  <testcase name="[2] failure=corrupt" classname="com.integrallis.vectors.db.IncrementalShippingContractTest" time="0.694">
+    <failure message="java.lang.AssertionError: &#10;Expecting code to raise a throwable." type="java.lang.AssertionError">java.lang.AssertionError: 
+Expecting code to raise a throwable.
+	at com.integrallis.vectors.db.IncrementalShippingContractTest.incompleteDownloadDoesNotAdvanceTheFollowersCurrent(IncrementalShippingContractTest.java:123)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:565)
+	at java.base/java.util.Optional.ifPresent(Optional.java:178)
+	at java.base/java.util.stream.ForEachOps$ForEachOp$OfRef.accept(ForEachOps.java:186)
+	at java.base/java.util.stream.ReferencePipeline$3$1.accept(ReferencePipeline.java:214)
+	at java.base/java.util.stream.ForEachOps$ForEachOp$OfRef.accept(ForEachOps.java:186)
+	at java.base/java.util.stream.ForEachOps$ForEachOp$OfRef.accept(ForEachOps.java:186)
+	at java.base/java.util.stream.ReferencePipeline$3$1.accept(ReferencePipeline.java:214)
+	at java.base/java.util.Spliterators$ArraySpliterator.forEachRemaining(Spliterators.java:1024)
+	at java.base/java.util.stream.AbstractPipeline.copyInto(AbstractPipeline.java:570)
+	at java.base/java.util.stream.AbstractPipeline.wrapAndCopyInto(AbstractPipeline.java:560)
+	at java.base/java.util.stream.ForEachOps$ForEachOp.evaluateSequential(ForEachOps.java:153)
+	at java.base/java.util.stream.ForEachOps$ForEachOp$OfRef.evaluateSequential(ForEachOps.java:176)
+	at java.base/java.util.stream.AbstractPipeline.evaluate(AbstractPipeline.java:265)
+	at java.base/java.util.stream.ReferencePipeline.forEach(ReferencePipeline.java:632)
+	at java.base/java.util.stream.ReferencePipeline$7$1FlatMap.accept(ReferencePipeline.java:293)
+	at java.base/java.util.ArrayList$ArrayListSpliterator.forEachRemaining(ArrayList.java:1716)
+	at java.base/java.util.stream.AbstractPipeline.copyInto(AbstractPipeline.java:570)
+	at java.base/java.util.stream.AbstractPipeline.wrapAndCopyInto(AbstractPipeline.java:560)
+	at java.base/java.util.stream.ForEachOps$ForEachOp.evaluateSequential(ForEachOps.java:153)
+	at java.base/java.util.stream.ForEachOps$ForEachOp$OfRef.evaluateSequential(ForEachOps.java:176)
+	at java.base/java.util.stream.AbstractPipeline.evaluate(AbstractPipeline.java:265)
+	at java.base/java.util.stream.ReferencePipeline.forEach(ReferencePipeline.java:632)
+	at java.base/java.util.stream.ReferencePipeline$7$1FlatMap.accept(ReferencePipeline.java:293)
+	at java.base/java.util.stream.ReferencePipeline$3$1.accept(ReferencePipeline.java:214)
+	at java.base/java.util.stream.ReferencePipeline$3$1.accept(ReferencePipeline.java:214)
+	at java.base/java.util.stream.ReferencePipeline$3$1.accept(ReferencePipeline.java:214)
+	at java.base/java.util.ArrayList$ArrayListSpliterator.forEachRemaining(ArrayList.java:1716)
+	at java.base/java.util.stream.AbstractPipeline.copyInto(AbstractPipeline.java:570)
+	at java.base/java.util.stream.AbstractPipeline.wrapAndCopyInto(AbstractPipeline.java:560)
+	at java.base/java.util.stream.ForEachOps$ForEachOp.evaluateSequential(ForEachOps.java:153)
+	at java.base/java.util.stream.ForEachOps$ForEachOp$OfRef.evaluateSequential(ForEachOps.java:176)
+	at java.base/java.util.stream.AbstractPipeline.evaluate(AbstractPipeline.java:265)
+	at java.base/java.util.stream.ReferencePipeline.forEach(ReferencePipeline.java:632)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1604)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1604)
+</failure>
+  </testcase>
+  <system-out><![CDATA[SHIPPING_BYTES {"records":1024,"operation":"append","remoteBytes":1623585,"puts":5,"localGenerationBytes":1623577}
+SHIPPING_BYTES {"records":1024,"operation":"replace","remoteBytes":1625257,"puts":6,"localGenerationBytes":1625249}
+SHIPPING_BYTES {"records":1024,"operation":"delete","remoteBytes":1625257,"puts":6,"localGenerationBytes":1625249}
+SHIPPING_BYTES {"records":4096,"operation":"append","remoteBytes":6498849,"puts":5,"localGenerationBytes":6498841}
+SHIPPING_BYTES {"records":4096,"operation":"replace","remoteBytes":6500716,"puts":6,"localGenerationBytes":6500708}
+SHIPPING_BYTES {"records":4096,"operation":"delete","remoteBytes":6500716,"puts":6,"localGenerationBytes":6500708}
+]]></system-out>
+  <system-err><![CDATA[Dec 19, 2026 1:22:07 PM com.integrallis.vectors.db.GenerationShippingSubscriber shipQuietly
+WARNING: failed to ship generation 1 to ObservedBackend[repl/]
+java.nio.file.NoSuchFileException: /var/folders/xp/36j_rw6x2yl53x7gpdgrzpdw0000gn/T/junit-10622967166668637298/producer/gen-0000000000000001/manifest.bin
+	at java.base/sun.nio.fs.UnixException.translateToIOException(UnixException.java:92)
+	at java.base/sun.nio.fs.UnixException.rethrowAsIOException(UnixException.java:106)
+	at java.base/sun.nio.fs.UnixException.rethrowAsIOException(UnixException.java:111)
+	at java.base/sun.nio.fs.UnixFileSystemProvider.newFileChannel(UnixFileSystemProvider.java:213)
+	at java.base/sun.nio.fs.UnixFileSystemProvider.newByteChannel(UnixFileSystemProvider.java:244)
+	at java.base/java.nio.file.Files.newByteChannel(Files.java:357)
+	at java.base/java.nio.file.Files.newByteChannel(Files.java:399)
+	at java.base/java.nio.file.Files.readAllBytes(Files.java:2973)
+	at com.integrallis.vectors.db.GenerationShippingSubscriber.ship(GenerationShippingSubscriber.java:238)
+	at com.integrallis.vectors.db.GenerationShippingSubscriber.shipQuietly(GenerationShippingSubscriber.java:189)
+	at com.integrallis.vectors.db.GenerationShippingSubscriber.lambda$onGenerationCommitted$0(GenerationShippingSubscriber.java:184)
+	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1090)
+	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:614)
+	at java.base/java.lang.Thread.run(Thread.java:1474)
+
+Dec 19, 2026 1:22:07 PM com.integrallis.vectors.db.GenerationShippingSubscriber shipQuietly
+WARNING: failed to ship generation 2 to ObservedBackend[repl/]
+java.nio.file.NoSuchFileException: /var/folders/xp/36j_rw6x2yl53x7gpdgrzpdw0000gn/T/junit-10622967166668637298/producer/gen-0000000000000002
+	at java.base/sun.nio.fs.UnixException.translateToIOException(UnixException.java:92)
+	at java.base/sun.nio.fs.UnixException.asIOException(UnixException.java:115)
+	at java.base/sun.nio.fs.UnixFileSystemProvider.newDirectoryStream(UnixFileSystemProvider.java:456)
+	at java.base/java.nio.file.Files.newDirectoryStream(Files.java:445)
+	at java.base/java.nio.file.Files.list(Files.java:3422)
+	at com.integrallis.vectors.db.GenerationShippingSubscriber.ship(GenerationShippingSubscriber.java:233)
+	at com.integrallis.vectors.db.GenerationShippingSubscriber.shipQuietly(GenerationShippingSubscriber.java:189)
+	at com.integrallis.vectors.db.GenerationShippingSubscriber.lambda$onGenerationCommitted$0(GenerationShippingSubscriber.java:184)
+	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1090)
+	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:614)
+	at java.base/java.lang.Thread.run(Thread.java:1474)
+
+Dec 19, 2026 1:22:07 PM com.integrallis.vectors.db.GenerationShippingSubscriber shipQuietly
+WARNING: failed to ship generation 3 to ObservedBackend[repl/]
+java.nio.file.NoSuchFileException: /var/folders/xp/36j_rw6x2yl53x7gpdgrzpdw0000gn/T/junit-10622967166668637298/producer/gen-0000000000000003
+	at java.base/sun.nio.fs.UnixException.translateToIOException(UnixException.java:92)
+	at java.base/sun.nio.fs.UnixException.asIOException(UnixException.java:115)
+	at java.base/sun.nio.fs.UnixFileSystemProvider.newDirectoryStream(UnixFileSystemProvider.java:456)
+	at java.base/java.nio.file.Files.newDirectoryStream(Files.java:445)
+	at java.base/java.nio.file.Files.list(Files.java:3422)
+	at com.integrallis.vectors.db.GenerationShippingSubscriber.ship(GenerationShippingSubscriber.java:233)
+	at com.integrallis.vectors.db.GenerationShippingSubscriber.shipQuietly(GenerationShippingSubscriber.java:189)
+	at com.integrallis.vectors.db.GenerationShippingSubscriber.lambda$onGenerationCommitted$0(GenerationShippingSubscriber.java:184)
+	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1090)
+	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:614)
+	at java.base/java.lang.Thread.run(Thread.java:1474)
+
+Dec 19, 2026 1:22:08 PM com.integrallis.vectors.core.PanamaVectorUtilSupportProvider create
+INFO: vectors-core: Using Panama Vector API SIMD provider (vector bits: 256)
+Dec 19, 2026 1:22:08 PM com.integrallis.vectors.core.VectorizationProvider logActiveToggles
+INFO: vectors-core: provider=PanamaVectorUtilSupport panama=true maxBits=256 preferredBits=256 fastVectorFMA=true fastScalarFMA=true sve=false ggufParallel=true ggufParallelThreshold=1048576 ggufExecutor=countdown ggufThreads=6 ggufChunksPerThread=2 mappedKQuantLongOffsets=auto(q4=true,q5=false,q6=false) q4ShortPairwiseSupported=true q4UnsignedPairwiseSupported=true toggles=[(defaults — no -Dvectors.* overrides)]
+]]></system-err>
+</testsuite>
