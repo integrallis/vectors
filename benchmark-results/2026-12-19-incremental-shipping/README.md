@@ -84,5 +84,7 @@ The current 16 MiB recipe limit is enforced with an error before pointer publica
 
 Additional graph/quantized qualification exposed a pre-existing producer failure: after delete +
 upsert, quantization encoded only live rows while the generation manifest retained physical rows.
-That fails before transport runs and is being fixed separately. The candidate remains under
-qualification until this case and the broader release checks pass.
+That fails before transport runs and is fixed separately by #235 (issue #234). With that fix
+integrated at `355938b0`, all 27 combined transport/mutation tests pass, including FLAT, HNSW,
+VAMANA, SQ4, SQ8 and tombstones; formatting, SpotBugs and Javadoc also pass. The candidate remains
+under qualification pending published fixtures and the broader release checks.
