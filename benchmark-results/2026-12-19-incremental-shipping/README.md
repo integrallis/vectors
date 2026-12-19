@@ -1,4 +1,4 @@
-# Shipped-generation baseline and durability checks
+# Shipped-generation baseline, durability checks and chunk candidate
 
 The frozen baseline confirms the remote-write amplification in #232 (Memory #339). A single
 record change still uploads the complete generation. The source is `699c9641` (production code
@@ -27,8 +27,9 @@ downloads do not fail before publishing the follower pointer.
 
 The first implementation change addresses those durability failures: uploads hold a generation
 lease, and pulls stage, checksum and atomically publish complete generations. It does **not**
-reduce uploaded bytes. Incremental transfer, retention and the published-fixture comparison
-remain outstanding; #232 and Memory #339 must remain open.
+reduce uploaded bytes. The incremental candidate below adds transfer reuse and retention;
+published-fixture comparison, complete qualification and downstream integration remain outstanding.
+#232 and Memory #339 must remain open.
 
 An initial test-oracle mistake compared record equality containing vector arrays, hence compared
 array identities across independently loaded documents. It was corrected before the retained
@@ -42,3 +43,46 @@ Reproduce the byte workload and durability checks:
 
 The current implementation should pass the durability tests. To reproduce the retained failures
 and original byte observations, run that command at the frozen baseline commit above.
+
+## First immutable-chunk candidate
+
+`CANDIDATE.md` was frozen at `892246f1`, before candidate observations. Source `f6d89de2`
+passed all 22 focused tests and the six registered byte-reduction gates. Its contemporaneous
+legacy control exactly reproduced every original baseline byte/PUT count and local file footprint.
+
+| Initial records | Operation | Candidate bytes | Reduction | PUTs (baseline → candidate) |
+|---:|---|---:|---:|---:|
+| 1,024 | append | 38,251 | 97.644% | 5 → 9 |
+| 1,024 | replace | 39,987 | 97.540% | 6 → 10 |
+| 1,024 | delete | 4,274 | 99.737% | 6 → 3 |
+| 4,096 | append | 25,463 | 99.608% | 5 → 9 |
+| 4,096 | replace | 27,394 | 99.579% | 6 → 10 |
+| 4,096 | delete | 15,230 | 99.766% | 6 → 3 |
+
+Raw JUnit observations, extracted rows, command/runtime and the failed static-analysis report are
+in `candidate-initial/`. The overall first build failed on two nullable filename warnings, despite
+all tests passing; those warnings were fixed subsequently. Static analysis and Javadoc then passed.
+Do not interpret the retained first run as a green full build.
+
+Regenerate the table independently with:
+
+```sh
+python3 benchmark-results/2026-12-19-incremental-shipping/summarize.py
+```
+
+The candidate reuses immutable 16 KiB chunks. Metadata and ID headers/tables/heaps have separate
+boundaries; favorable tail alignment explains why the larger append can upload fewer bytes.
+Recipes are complete, rather than predecessor chains. Tests cover warm and cold follower parity,
+missing/corrupt chunks and retries, failed pointer publication, publisher restart, bounded retention,
+mapped snapshots after remote pruning, and explicit rejection of format migration/downgrade.
+
+Tradeoffs: append/replacement PUT counts increase; each commit still reads/hashes its local files,
+lists remote chunks and reads retained recipes for cleanup. Local generation writes are unchanged.
+These counts exclude GET/LIST traffic, HTTP overhead, CPU time and provider charges. No latency,
+cost, scalability, published-data retrieval quality or physical-erasure claim follows from them.
+The current 16 MiB recipe limit is enforced with an error before pointer publication.
+
+Additional graph/quantized qualification exposed a pre-existing producer failure: after delete +
+upsert, quantization encoded only live rows while the generation manifest retained physical rows.
+That fails before transport runs and is being fixed separately. The candidate remains under
+qualification until this case and the broader release checks pass.

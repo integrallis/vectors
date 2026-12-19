@@ -32,10 +32,42 @@ import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 class ChunkedGenerationTransportTest {
   @TempDir Path directory;
+
+  @ParameterizedTest
+  @CsvSource({"FLAT,NONE", "HNSW,NONE", "HNSW,SQ8", "FLAT,SQ4", "VAMANA,NONE"})
+  void graphQuantizedAndTombstonePayloadsReconstructExactly(
+      IndexType index, QuantizerKind quantizer) throws Exception {
+    var backend = new ObservedBackend();
+    var root = directory.resolve("producer");
+    try (var producer = builder(root).indexType(index).quantizer(quantizer).build()) {
+      for (int i = 0; i < 128; i++) {
+        producer.add(document(i, 0));
+      }
+      producer.commit();
+      producer.delete("doc-20");
+      producer.upsert(document(10, 1));
+      producer.commit();
+      shipAndWait(backend, event(producer, root));
+      var followerRoot = directory.resolve("follower");
+      GenerationSync.pull(backend, "repl", followerRoot);
+      try (var follower = builder(followerRoot).indexType(index).quantizer(quantizer).build()) {
+        assertEquivalent(producer, follower);
+        Path original = event(producer, root).generationDir();
+        Path copy = followerRoot.resolve(original.getFileName());
+        try (var files = java.nio.file.Files.list(original)) {
+          for (Path path : files.toList()) {
+            assertThat(java.nio.file.Files.readAllBytes(copy.resolve(path.getFileName())))
+                .isEqualTo(java.nio.file.Files.readAllBytes(path));
+          }
+        }
+      }
+    }
+  }
 
   @ParameterizedTest
   @ValueSource(booleans = {false, true})
