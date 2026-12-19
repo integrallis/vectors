@@ -63,38 +63,101 @@ public final class GenerationSync {
    */
   public static long pull(StorageBackend backend, String keyPrefix, Path localRoot)
       throws IOException {
+    return pullRequested(backend, keyPrefix, localRoot, -1);
+  }
+
+  /**
+   * Downloads a specific retained generation, using the same verification and atomic publication as
+   * {@link #pull(StorageBackend, String, Path)}. This supports stores whose committed descriptor
+   * names an older vectors snapshot than the latest shipped generation.
+   *
+   * <p>Never substitutes a newer snapshot when the requested one is unavailable, never restores a
+   * generation beyond remote {@code CURRENT}, and never moves a local collection backwards. Use a
+   * separate local root to read an older snapshot. The caller must coordinate remote retention;
+   * this call does not pin remote objects against concurrent pruning. It supports legacy and
+   * incremental shipping formats.
+   *
+   * @param backend source store
+   * @param keyPrefix prefix used by the shipper
+   * @param localRoot replica storage root
+   * @param generation retained generation to restore
+   * @return the requested generation after verified publication
+   * @throws IllegalArgumentException if the generation is outside the supported range
+   * @throws IOException if unavailable, corrupt, newer than remote CURRENT, or older than local
+   *     CURRENT
+   */
+  public static long pull(StorageBackend backend, String keyPrefix, Path localRoot, long generation)
+      throws IOException {
+    if (generation < 0 || generation > FileFormat.MAX_GENERATION_NUMBER) {
+      throw new IllegalArgumentException("invalid requested generation number");
+    }
+    return pullRequested(backend, keyPrefix, localRoot, generation);
+  }
+
+  /**
+   * Reads the generation named by remote {@code CURRENT} in either shipping format. This validates
+   * the pointer, not its payload, and returns {@code -1} when no pointer exists. The observation is
+   * not a retention lease; use {@code pull} to verify and reconstruct a generation locally.
+   *
+   * @param backend source store
+   * @param keyPrefix prefix used by the shipper
+   * @return published generation number, or {@code -1} when absent
+   * @throws IOException on a malformed pointer or backend failure
+   */
+  public static long currentGeneration(StorageBackend backend, String keyPrefix)
+      throws IOException {
+    byte[] bytes = backend.get(normalizePrefix(keyPrefix) + FileFormat.CURRENT_FILE);
+    return bytes == null ? -1 : pointerGeneration(bytes);
+  }
+
+  private static long pointerGeneration(byte[] bytes) throws IOException {
+    long generation =
+        bytes.length == Long.BYTES
+            ? ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN).getLong()
+            : ChunkedGenerationTransport.generation(bytes);
+    if (generation < 0 || generation > FileFormat.MAX_GENERATION_NUMBER) {
+      throw new IOException("invalid remote generation number");
+    }
+    return generation;
+  }
+
+  private static long pullRequested(
+      StorageBackend backend, String keyPrefix, Path localRoot, long requested) throws IOException {
     Path root = localRoot.toAbsolutePath().normalize();
     ReentrantLock lock = PULL_LOCKS[Math.floorMod(root.hashCode(), PULL_LOCKS.length)];
     lock.lock();
     try {
-      return pullLocked(backend, keyPrefix, root);
+      return pullLocked(backend, keyPrefix, root, requested);
     } finally {
       lock.unlock();
     }
   }
 
-  private static long pullLocked(StorageBackend backend, String keyPrefix, Path localRoot)
-      throws IOException {
+  private static long pullLocked(
+      StorageBackend backend, String keyPrefix, Path localRoot, long requested) throws IOException {
     String prefix = normalizePrefix(keyPrefix);
 
     byte[] currentBytes = backend.get(prefix + FileFormat.CURRENT_FILE);
     if (currentBytes == null) {
+      if (requested >= 0) {
+        throw new IOException("requested generation has no published remote CURRENT");
+      }
       return -1L; // nothing shipped yet
     }
+    long current = pointerGeneration(currentBytes);
+    if (requested > current) {
+      throw new IOException("requested generation is newer than remote CURRENT");
+    }
+    long generationNumber = requested < 0 ? current : requested;
     ChunkedGenerationTransport.Recipe recipe =
         currentBytes.length == Long.BYTES
             ? null
-            : ChunkedGenerationTransport.read(backend, prefix, currentBytes);
-    long generationNumber =
-        recipe == null
-            ? ByteBuffer.wrap(currentBytes).order(ByteOrder.LITTLE_ENDIAN).getLong()
-            : recipe.manifest().generationNumber();
-    if (generationNumber < 0) {
-      throw new IOException("invalid remote generation number");
-    }
+            : generationNumber == current
+                ? ChunkedGenerationTransport.read(backend, prefix, currentBytes)
+                : ChunkedGenerationTransport.readGeneration(backend, prefix, generationNumber);
     long localCurrent = GenerationDirectory.readCurrent(localRoot);
     if (localCurrent > generationNumber) {
-      throw new IOException("remote CURRENT would move the follower backwards");
+      throw new IOException("requested generation would move the follower backwards");
     }
 
     String genDirName = FileFormat.generationDirName(generationNumber);
@@ -108,7 +171,7 @@ public final class GenerationSync {
     }
     Manifest manifest = Manifest.fromBytes(manifestBytes);
     if (manifest.generationNumber() != generationNumber) {
-      throw new IOException("remote CURRENT and manifest generations disagree");
+      throw new IOException("requested generation and manifest generations disagree");
     }
     var source = new Download(backend, genKeyPrefix, manifest, recipe, prefix);
     Path localGenDir = localRoot.resolve(genDirName);

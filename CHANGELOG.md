@@ -6,6 +6,10 @@ All notable changes to java-vectors are documented here.
 
 ### Added
 
+- Verified restore of a specific retained generation through `GenerationSync.pull(..., generation)`
+  and format-aware remote generation lookup through `GenerationSync.currentGeneration` (#232).
+  Pinned restore refuses missing, corrupt or unpublished generations and local rollback; callers
+  still coordinate retention for their committed snapshots.
 - Opt-in immutable chunk generation shipping reuses unchanged remote payloads (#232). Complete
   versioned recipes retain at least two generations; followers validate chunks and reconstruct
   the existing local format. Requires an empty dedicated prefix, one publisher and strongly
