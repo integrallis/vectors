@@ -27,8 +27,9 @@ downloads do not fail before publishing the follower pointer.
 
 The first implementation change addresses those durability failures: uploads hold a generation
 lease, and pulls stage, checksum and atomically publish complete generations. It does **not**
-reduce uploaded bytes. The incremental candidate below adds transfer reuse and retention;
-published-fixture comparison, complete qualification and downstream integration remain outstanding.
+reduce uploaded bytes. The incremental candidate below adds transfer reuse and retention.
+Published-fixture transport qualification is recorded below; broader release checks and
+downstream integration remain outstanding.
 #232 and Memory #339 must remain open.
 
 An initial test-oracle mistake compared record equality containing vector arrays, hence compared
