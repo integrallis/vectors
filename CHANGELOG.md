@@ -6,6 +6,17 @@ All notable changes to java-vectors are documented here.
 
 ### Fixed
 
+- Generation replication retains queued source snapshots until uploads finish or are cancelled
+  (#232). Local pruning can no longer remove files from a delayed upload. Asynchronous custom
+  subscribers can override the lease-aware callback; existing synchronous subscribers retain
+  their original callback contract.
+- Follower pulls validate manifest-declared lengths and checksums before publishing a generation.
+  Missing or corrupt downloads preserve the current snapshot, repeated pulls do not overwrite
+  mapped files, and a stale remote pointer cannot roll the follower back. Downloads use the
+  manifest directly rather than depending on object-store listings.
+- Persistent quantized collections preserve physical code ordinals after delete and upsert (#234).
+  Training still uses live vectors, while encoding retains tombstoned slots until compaction.
+  Mutation commits can reopen without a quantized-code/manifest shape mismatch.
 - Deleted and replaced rows no longer consume unfiltered top-k result slots (#238). Single and
   shared flat-batch searches account for tombstones before selecting live hits; metadata filters
   and minimum scores still apply. Collections with many tombstones may scan more candidates until

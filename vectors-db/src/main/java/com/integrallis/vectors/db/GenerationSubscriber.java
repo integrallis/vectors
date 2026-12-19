@@ -39,4 +39,26 @@ public interface GenerationSubscriber {
    * @param event the committed generation (directory is on disk, CRC-valid, and current)
    */
   void onGenerationCommitted(GenerationCommitEvent event);
+
+  /**
+   * Receives a lease keeping the generation's files alive until it is closed. Asynchronous
+   * subscribers override this method and close the lease when their work finishes or is cancelled.
+   * The default retains the original synchronous callback contract and releases on return. A
+   * throwing callback is also released by the collection; leases are idempotent.
+   *
+   * @param event the committed generation
+   * @param lease the generation's lifetime, transferred to this callback
+   */
+  default void onGenerationCommitted(GenerationCommitEvent event, Lease lease) {
+    try (lease) {
+      onGenerationCommitted(event);
+    }
+  }
+
+  /** Idempotent lifetime handle; closing permits normal generation reclamation. */
+  @FunctionalInterface
+  interface Lease extends AutoCloseable {
+    @Override
+    void close();
+  }
 }

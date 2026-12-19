@@ -179,3 +179,21 @@ This means:
 * `Arena` scoping ensures mmap segments are unmapped when a generation is closed.
 
 See the xref:sizing.adoc[Sizing Guide] for capacity estimates under both in-memory and persistent configurations.
+
+== Generation Replication
+
+`GenerationShippingSubscriber` ships committed generations asynchronously. Queued uploads hold
+a generation lease, so local pruning waits until the upload finishes or is cancelled. A slow
+destination can therefore retain more local generations than the normal retention window.
+Shipping failures remain visible through `shipFailureCount`, `lastShipFailure`, and the callback.
+
+`GenerationSync.pull` reads the remote manifest, validates every declared payload length and
+checksum, and publishes the local generation only after its files are durable. A failed download
+leaves the previous snapshot available; retrying can complete the pull. Repeated pulls validate
+existing files without overwriting them, and a stale remote pointer is refused. This applies to
+all backends, including the opaque, framed `file://` transport. The follower cache has one writer
+process and must not also be used as a producer directory.
+
+Custom asynchronous subscribers override `onGenerationCommitted(event, lease)` and close the
+lease on completion or cancellation. Existing synchronous callbacks release automatically on
+return. The collection releases a lease if the callback throws.
