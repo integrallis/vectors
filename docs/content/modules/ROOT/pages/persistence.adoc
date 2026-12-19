@@ -241,3 +241,21 @@ The backend remains caller-owned. Recipes are limited to 16 MiB; exceeding that 
 publication. Local generation construction and rewriting remain unchanged. Chunk reuse lowers
 uploaded payload bytes on append workloads but still scans/hashes local files, lists remote chunks,
 and reads retained recipes; it does not imply lower latency or fewer provider requests.
+
+=== Retention coordinated with application commits
+
+An application's committed descriptor can name a vectors generation older than the shipper's
+automatic retention window. In that case use
+`GenerationShippingSubscriber.incrementalWithExternalRetention(backend, prefix)`. It never
+prunes automatically. After retiring older descriptors, call `shipper.pruneBefore(oldest)` on
+that same subscriber, where `oldest` is the oldest generation still required by committed
+descriptors, pending commits or active restores. Every generation at or above that boundary
+is retained; the boundary must not exceed remote CURRENT.
+
+Cleanup runs synchronously and is serialized with uploads. It validates the current pointer and
+all retained recipes before deleting retired recipes, then deletes chunks none of the retained
+recipes reference. A deletion failure propagates to the caller; retrying completes the cleanup.
+Cleanup lists again and fails if retired objects remain. CURRENT remains unchanged.
+A caller may retain only CURRENT after it has retired every older
+reference. This does not remove provider object versions or backups and does not itself certify
+an application's erasure. Without explicit cleanup, this mode's remote storage grows.

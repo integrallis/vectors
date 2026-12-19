@@ -102,7 +102,22 @@ final class ChunkedGenerationTransport {
       backend.put(
           prefix + FileFormat.CURRENT_FILE, encodePointer(event.generationNumber(), encoded));
     }
-    prune(backend, prefix, event.generationNumber(), retain);
+    if (retain > 0) {
+      prune(backend, prefix, event.generationNumber(), retain, -1);
+    }
+  }
+
+  static void pruneBefore(StorageBackend backend, String prefix, long oldest) throws IOException {
+    byte[] current = backend.get(prefix + FileFormat.CURRENT_FILE);
+    if (current == null) {
+      throw new IOException("cannot prune before a generation has been published");
+    }
+    // Verify the published recipe against CURRENT before deleting any objects.
+    long generation = read(backend, prefix, current).manifest().generationNumber();
+    if (oldest > generation) {
+      throw new IOException("retention boundary exceeds remote CURRENT");
+    }
+    prune(backend, prefix, generation, 0, oldest);
   }
 
   static Recipe read(StorageBackend backend, String prefix, byte[] current) throws IOException {
@@ -401,7 +416,8 @@ final class ChunkedGenerationTransport {
     return prefix + RECIPES + FileFormat.generationDirName(generation);
   }
 
-  private static void prune(StorageBackend backend, String prefix, long current, int retain)
+  private static void prune(
+      StorageBackend backend, String prefix, long current, int retain, long oldest)
       throws IOException {
     var keys = backend.list(prefix + RECIPES);
     var generations = new ArrayList<Long>();
@@ -417,7 +433,11 @@ final class ChunkedGenerationTransport {
     }
     Set<String> retained = new HashSet<>();
     Set<String> liveObjects = new HashSet<>();
-    for (long generation : generations.stream().limit(retain).toList()) {
+    for (long generation :
+        generations.stream()
+            .filter(number -> oldest < 0 || number >= oldest)
+            .limit(oldest < 0 ? retain : Long.MAX_VALUE)
+            .toList()) {
       String key = recipeKey(prefix, generation);
       byte[] bytes = backend.get(key);
       if (bytes == null) {
@@ -442,6 +462,14 @@ final class ChunkedGenerationTransport {
     for (String key : backend.list(prefix + OBJECTS)) {
       if (!liveObjects.contains(key)) {
         backend.delete(key);
+      }
+    }
+    if (oldest >= 0) {
+      // Applications can use explicit cleanup as part of a purge. Verify deletion rather than
+      // treating a backend's successful return as proof that retired content is gone.
+      if (!retained.containsAll(backend.list(prefix + RECIPES))
+          || !liveObjects.containsAll(backend.list(prefix + OBJECTS))) {
+        throw new IOException("retired generation objects remain after cleanup");
       }
     }
   }
