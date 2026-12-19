@@ -154,7 +154,8 @@ public final class GenerationSync {
     }
 
     private void copy(Path path, long length, long checksum) throws IOException {
-      var name = java.util.Objects.requireNonNull(path.getFileName(), "payload filename").toString();
+      var name =
+          java.util.Objects.requireNonNull(path.getFileName(), "payload filename").toString();
       try (var input = backend.open(prefix + name)) {
         if (input == null) {
           throw new IOException("missing generation payload: " + name);
