@@ -22,6 +22,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.integrallis.vectors.db.IncrementalShippingContractTest.ObservedBackend;
 import com.integrallis.vectors.db.storage.FileFormat;
+import com.integrallis.vectors.db.storage.GenerationDirectory;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -99,6 +101,39 @@ class RestoredProducerGenerationTest {
       reopened.add(document(1, 0));
       reopened.commit();
       assertThat(reopened.generationNumber()).isEqualTo(102);
+    }
+  }
+
+  @Test
+  void retentionCountsSnapshotsAcrossAllocationGapsAndKeepsRecoveryFallback() throws Exception {
+    Path root = directory.resolve("gapped");
+    long fallback;
+    try (var source = builder(root).retainGenerations(2).build()) {
+      source.add(document(0, 0));
+      source.commit();
+      long first = source.generationNumber();
+      source.advanceGenerationPast(100);
+      source.add(document(1, 0));
+      source.commit();
+      fallback = source.generationNumber();
+      ((VectorCollectionImpl) source).pruneRetiredGenerations();
+      assertThat(GenerationDirectory.listGenerationDirectories(root))
+          .containsExactlyInAnyOrder(first, 101L);
+      source.advanceGenerationPast(200);
+      source.add(document(2, 0));
+      source.commit();
+      ((VectorCollectionImpl) source).pruneRetiredGenerations();
+      assertThat(GenerationDirectory.listGenerationDirectories(root))
+          .containsExactlyInAnyOrder(101L, 201L);
+    }
+    Files.write(
+        root.resolve(FileFormat.generationDirName(201)).resolve(FileFormat.MANIFEST_FILE),
+        new byte[] {0});
+    try (var recovered = builder(root).retainGenerations(2).build()) {
+      assertThat(recovered.generationNumber()).isEqualTo(fallback);
+      assertThat(recovered.documents())
+          .extracting(d -> d.id())
+          .containsExactlyInAnyOrder("doc-0", "doc-1");
     }
   }
 
