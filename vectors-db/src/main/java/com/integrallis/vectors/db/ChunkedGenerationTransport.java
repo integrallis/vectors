@@ -118,6 +118,23 @@ final class ChunkedGenerationTransport {
     return recipe;
   }
 
+  static long generation(byte[] current) throws IOException {
+    return pointer(current).generation();
+  }
+
+  static Recipe readGeneration(StorageBackend backend, String prefix, long generation)
+      throws IOException {
+    byte[] encoded = backend.get(recipeKey(prefix, generation));
+    if (encoded == null) {
+      throw new IOException("requested generation recipe is missing or has been pruned");
+    }
+    Recipe recipe = decode(encoded);
+    if (recipe.manifest().generationNumber() != generation) {
+      throw new IOException("requested generation and recipe disagree");
+    }
+    return recipe;
+  }
+
   record Recipe(byte[] manifestBytes, Manifest manifest, Map<String, FileRecipe> files) {
     InputStream open(StorageBackend backend, String prefix, String name) throws IOException {
       var file = files.get(name);

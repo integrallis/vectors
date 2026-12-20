@@ -194,6 +194,15 @@ existing files without overwriting them, and a stale remote pointer is refused. 
 all backends, including the opaque, framed `file://` transport. The follower cache has one writer
 process and must not also be used as a producer directory.
 
+When an application's committed descriptor names a specific vectors generation, use
+`GenerationSync.pull(backend, prefix, localRoot, generation)`. It verifies that retained snapshot
+in either transport format and refuses a missing generation instead of silently substituting the
+latest one. It also refuses generations newer than remote CURRENT and local rollback; use a
+separate local root for an older snapshot. `GenerationSync.currentGeneration(backend, prefix)`
+reads and validates either pointer format, returning `-1` if none exists, without downloading its
+payload. Neither method grants a remote retention lease: the application must retain every
+generation its descriptors still reference, including while a restore is in progress.
+
 Custom asynchronous subscribers override `onGenerationCommitted(event, lease)` and close the
 lease on completion or cancellation. Existing synchronous callbacks release automatically on
 return. The collection releases a lease if the callback throws.
