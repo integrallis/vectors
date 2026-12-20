@@ -1,0 +1,30 @@
+allprojects {
+    afterEvaluate { project ->
+        if (project.path == ':vectors-bench') {
+            def experiment = rootProject.file('benchmark-results/2026-12-19-incremental-shipping')
+            def compile = tasks.register('compileShippingParity', JavaCompile) {
+                dependsOn tasks.named('classes')
+                source = files(new File(experiment, 'PublishedParity.java'), new File(experiment, 'CosineNormProbe.java'))
+                classpath = sourceSets.main.runtimeClasspath
+                destinationDirectory = layout.buildDirectory.dir('shipping-parity/classes')
+                options.compilerArgs.addAll(['--add-modules', 'jdk.incubator.vector'])
+            }
+            tasks.register('shippingParity', JavaExec) {
+                dependsOn compile
+                classpath = files(compile.flatMap { it.destinationDirectory }) + sourceSets.main.runtimeClasspath
+                mainClass = 'PublishedParity'
+                jvmArgs '--add-modules', 'jdk.incubator.vector', '-Xmx2g'
+                systemProperty 'shipping.recordScoreDrift', project.findProperty('shipping.recordScoreDrift') ?: 'false'
+                systemProperty 'vectors.forceScalar', project.findProperty('shipping.forceScalar') ?: 'false'
+                args project.property('shippingData'), project.property('shippingOutput')
+            }
+            tasks.register('shippingNormProbe', JavaExec) {
+                dependsOn compile
+                classpath = files(compile.flatMap { it.destinationDirectory }) + sourceSets.main.runtimeClasspath
+                mainClass = 'CosineNormProbe'
+                jvmArgs '--add-modules', 'jdk.incubator.vector', '-Xmx2g'
+                args new File(project.property('shippingData').toString(), 'glove-100-angular.hdf5')
+            }
+        }
+    }
+}

@@ -4,6 +4,13 @@ All notable changes to java-vectors are documented here.
 
 ## [Unreleased]
 
+### Added
+
+- Opt-in immutable chunk generation shipping reuses unchanged remote payloads (#232). Complete
+  versioned recipes retain at least two generations; followers validate chunks and reconstruct
+  the existing local format. Requires an empty dedicated prefix, one publisher and strongly
+  consistent listing. Legacy full-file shipping remains the default; local rewrite cost is unchanged.
+
 ### Fixed
 
 - Generation replication retains queued source snapshots until uploads finish or are cancelled

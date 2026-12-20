@@ -81,10 +81,14 @@ public final class GenerationSync {
     if (currentBytes == null) {
       return -1L; // nothing shipped yet
     }
-    if (currentBytes.length != Long.BYTES) {
-      throw new IOException("invalid remote CURRENT length");
-    }
-    long generationNumber = ByteBuffer.wrap(currentBytes).order(ByteOrder.LITTLE_ENDIAN).getLong();
+    ChunkedGenerationTransport.Recipe recipe =
+        currentBytes.length == Long.BYTES
+            ? null
+            : ChunkedGenerationTransport.read(backend, prefix, currentBytes);
+    long generationNumber =
+        recipe == null
+            ? ByteBuffer.wrap(currentBytes).order(ByteOrder.LITTLE_ENDIAN).getLong()
+            : recipe.manifest().generationNumber();
     if (generationNumber < 0) {
       throw new IOException("invalid remote generation number");
     }
@@ -95,7 +99,10 @@ public final class GenerationSync {
 
     String genDirName = FileFormat.generationDirName(generationNumber);
     String genKeyPrefix = prefix + genDirName + "/";
-    byte[] manifestBytes = backend.get(genKeyPrefix + FileFormat.MANIFEST_FILE);
+    byte[] manifestBytes =
+        recipe == null
+            ? backend.get(genKeyPrefix + FileFormat.MANIFEST_FILE)
+            : recipe.manifestBytes();
     if (manifestBytes == null) {
       throw new IOException("published generation has no manifest");
     }
@@ -103,7 +110,7 @@ public final class GenerationSync {
     if (manifest.generationNumber() != generationNumber) {
       throw new IOException("remote CURRENT and manifest generations disagree");
     }
-    var source = new Download(backend, genKeyPrefix, manifest);
+    var source = new Download(backend, genKeyPrefix, manifest, recipe, prefix);
     Path localGenDir = localRoot.resolve(genDirName);
     if (Files.exists(localGenDir)) {
       if (!java.util.Arrays.equals(
@@ -121,7 +128,12 @@ public final class GenerationSync {
     return generationNumber;
   }
 
-  private record Download(StorageBackend backend, String prefix, Manifest manifest)
+  private record Download(
+      StorageBackend backend,
+      String prefix,
+      Manifest manifest,
+      ChunkedGenerationTransport.Recipe recipe,
+      String storePrefix)
       implements GenerationDirectory.GenerationSource {
     @Override
     public void writeVectors(Path path) throws IOException {
@@ -156,7 +168,8 @@ public final class GenerationSync {
     private void copy(Path path, long length, long checksum) throws IOException {
       var name =
           java.util.Objects.requireNonNull(path.getFileName(), "payload filename").toString();
-      try (var input = backend.open(prefix + name)) {
+      try (var input =
+          recipe == null ? backend.open(prefix + name) : recipe.open(backend, storePrefix, name)) {
         if (input == null) {
           throw new IOException("missing generation payload: " + name);
         }

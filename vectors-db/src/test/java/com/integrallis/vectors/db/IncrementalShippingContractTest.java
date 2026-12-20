@@ -38,6 +38,7 @@ import java.util.concurrent.atomic.AtomicLong;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 /** Structural byte counts and recovery checks; no latency or retrieval-quality claim. */
@@ -46,10 +47,14 @@ class IncrementalShippingContractTest {
   @TempDir Path directory;
 
   @ParameterizedTest
-  @ValueSource(ints = {1024, 4096})
-  void recordsBytesForAppendReplacementAndDeletion(int count) throws Exception {
+  @CsvSource({"1024,false", "4096,false", "1024,true", "4096,true"})
+  void recordsBytesForAppendReplacementAndDeletion(int count, boolean incremental)
+      throws Exception {
     var backend = new ObservedBackend();
-    try (var shipper = new GenerationShippingSubscriber(backend, "repl");
+    try (var shipper =
+            incremental
+                ? GenerationShippingSubscriber.incremental(backend, "repl", 2)
+                : new GenerationShippingSubscriber(backend, "repl");
         var producer = builder(directory.resolve("producer")).replicateTo(shipper).build();
         var follower = builder(directory.resolve("follower")).build()) {
       for (int i = 0; i < count; i++) {
@@ -94,8 +99,23 @@ class IncrementalShippingContractTest {
                   .sum();
         }
         System.out.printf(
-            "SHIPPING_BYTES {\"records\":%d,\"operation\":\"%s\",\"remoteBytes\":%d,\"puts\":%d,\"localGenerationBytes\":%d}%n",
-            count, operation, bytes, puts, localBytes);
+            "SHIPPING_BYTES {\"records\":%d,\"operation\":\"%s\",\"incremental\":%s,\"remoteBytes\":%d,\"puts\":%d,\"localGenerationBytes\":%d}%n",
+            count, operation, incremental, bytes, puts, localBytes);
+        if (incremental) {
+          long baseline =
+              count == 1024
+                  ? (operation.equals("append") ? 1_623_585 : 1_625_257)
+                  : (operation.equals("append") ? 6_498_849 : 6_500_716);
+          assertThat(bytes)
+              .as("registered 90%% reduction gate for %s at N=%d", operation, count)
+              .isLessThanOrEqualTo(baseline / 10);
+          // A cold follower reconstructs the full snapshot without any predecessor generation.
+          var cold = directory.resolve("cold-" + operation);
+          GenerationSync.pull(backend, "repl", cold);
+          try (var replica = builder(cold).build()) {
+            assertEquivalent(producer, replica);
+          }
+        }
       }
       assertThat(shipper.shipFailureCount()).isZero();
     }
@@ -131,12 +151,17 @@ class IncrementalShippingContractTest {
     }
   }
 
-  @Test
-  void delayedShippingKeepsItsGenerationAliveAcrossLocalPruning() throws Exception {
+  @ParameterizedTest
+  @ValueSource(booleans = {false, true})
+  void delayedShippingKeepsItsGenerationAliveAcrossLocalPruning(boolean incremental)
+      throws Exception {
     var backend = new ObservedBackend();
     backend.block = true;
     var root = directory.resolve("producer");
-    try (var shipper = new GenerationShippingSubscriber(backend, "repl");
+    try (var shipper =
+            incremental
+                ? GenerationShippingSubscriber.incremental(backend, "repl", 2)
+                : new GenerationShippingSubscriber(backend, "repl");
         var producer =
             builder(root)
                 .replicateTo(shipper)
@@ -178,7 +203,7 @@ class IncrementalShippingContractTest {
     }
   }
 
-  private static VectorCollectionBuilder builder(Path root) {
+  static VectorCollectionBuilder builder(Path root) {
     return VectorCollection.builder()
         .dimension(DIM)
         .metric(SimilarityFunction.EUCLIDEAN)
@@ -266,7 +291,7 @@ class IncrementalShippingContractTest {
     assertThat(closed.get()).isEqualTo(1);
   }
 
-  private static Document document(int id, int revision) {
+  static Document document(int id, int revision) {
     var random = new Random(232_000L + id * 31L + revision);
     var vector = new float[DIM];
     for (int i = 0; i < DIM; i++) {
@@ -333,12 +358,15 @@ class IncrementalShippingContractTest {
     }
   }
 
-  private static void awaitGeneration(ObservedBackend backend, long generation) throws Exception {
+  static void awaitGeneration(ObservedBackend backend, long generation) throws Exception {
     long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(30);
     while (System.nanoTime() < deadline) {
       var current = backend.delegate.get("repl/CURRENT");
       if (current != null
-          && ByteBuffer.wrap(current).order(ByteOrder.LITTLE_ENDIAN).getLong() == generation) {
+          && ByteBuffer.wrap(current)
+                  .order(ByteOrder.LITTLE_ENDIAN)
+                  .getLong(current.length == 8 ? 0 : 16)
+              == generation) {
         return;
       }
       Thread.sleep(10);
@@ -356,9 +384,13 @@ class IncrementalShippingContractTest {
     volatile boolean corrupt;
     volatile String failedGet;
     volatile boolean rejectList;
+    volatile String failedPut;
 
     @Override
     public void put(String key, byte[] value) throws IOException {
+      if (key.equals(failedPut)) {
+        throw new IOException("injected upload failure");
+      }
       if (block) {
         started.countDown();
         try {

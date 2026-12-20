@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.integrallis.vectors.db.IncrementalShippingContractTest" tests="12" skipped="0" failures="0" errors="0" timestamp="2026-12-19T20:38:35.673Z" hostname="Brians-MacBook-Pro.local" time="25.683">
+  <properties/>
+  <testcase name="[1] incremental=false" classname="com.integrallis.vectors.db.IncrementalShippingContractTest" time="0.812"/>
+  <testcase name="[2] incremental=true" classname="com.integrallis.vectors.db.IncrementalShippingContractTest" time="0.749"/>
+  <testcase name="[1] count=1024, incremental=false" classname="com.integrallis.vectors.db.IncrementalShippingContractTest" time="3.291"/>
+  <testcase name="[2] count=4096, incremental=false" classname="com.integrallis.vectors.db.IncrementalShippingContractTest" time="5.31"/>
+  <testcase name="[3] count=1024, incremental=true" classname="com.integrallis.vectors.db.IncrementalShippingContractTest" time="3.481"/>
+  <testcase name="[4] count=4096, incremental=true" classname="com.integrallis.vectors.db.IncrementalShippingContractTest" time="8.053"/>
+  <testcase name="repeatedPullNeverRewritesAFileHeldByTheFollower()" classname="com.integrallis.vectors.db.IncrementalShippingContractTest" time="0.752"/>
+  <testcase name="manifestDrivesTheDownloadEvenWhenObjectListingIsUnavailable()" classname="com.integrallis.vectors.db.IncrementalShippingContractTest" time="0.446"/>
+  <testcase name="[1] failure=missing" classname="com.integrallis.vectors.db.IncrementalShippingContractTest" time="1.06"/>
+  <testcase name="[2] failure=corrupt" classname="com.integrallis.vectors.db.IncrementalShippingContractTest" time="1.017"/>
+  <testcase name="aRejectedUploadReleasesItsLease()" classname="com.integrallis.vectors.db.IncrementalShippingContractTest" time="0.003"/>
+  <testcase name="staleRemotePointerCannotRollBackAnUpdatedFollower()" classname="com.integrallis.vectors.db.IncrementalShippingContractTest" time="0.644"/>
+  <system-out><![CDATA[SHIPPING_BYTES {"records":1024,"operation":"append","incremental":false,"remoteBytes":1623585,"puts":5,"localGenerationBytes":1623577}
+SHIPPING_BYTES {"records":1024,"operation":"replace","incremental":false,"remoteBytes":1625257,"puts":6,"localGenerationBytes":1625249}
+SHIPPING_BYTES {"records":1024,"operation":"delete","incremental":false,"remoteBytes":1625257,"puts":6,"localGenerationBytes":1625249}
+SHIPPING_BYTES {"records":4096,"operation":"append","incremental":false,"remoteBytes":6498849,"puts":5,"localGenerationBytes":6498841}
+SHIPPING_BYTES {"records":4096,"operation":"replace","incremental":false,"remoteBytes":6500716,"puts":6,"localGenerationBytes":6500708}
+SHIPPING_BYTES {"records":4096,"operation":"delete","incremental":false,"remoteBytes":6500716,"puts":6,"localGenerationBytes":6500708}
+SHIPPING_BYTES {"records":1024,"operation":"append","incremental":true,"remoteBytes":38251,"puts":9,"localGenerationBytes":1623577}
+SHIPPING_BYTES {"records":1024,"operation":"replace","incremental":true,"remoteBytes":39987,"puts":10,"localGenerationBytes":1625249}
+SHIPPING_BYTES {"records":1024,"operation":"delete","incremental":true,"remoteBytes":4274,"puts":3,"localGenerationBytes":1625249}
+SHIPPING_BYTES {"records":4096,"operation":"append","incremental":true,"remoteBytes":25463,"puts":9,"localGenerationBytes":6498841}
+SHIPPING_BYTES {"records":4096,"operation":"replace","incremental":true,"remoteBytes":27394,"puts":10,"localGenerationBytes":6500708}
+SHIPPING_BYTES {"records":4096,"operation":"delete","incremental":true,"remoteBytes":15230,"puts":3,"localGenerationBytes":6500708}
+]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

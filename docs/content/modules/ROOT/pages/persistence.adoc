@@ -197,3 +197,38 @@ process and must not also be used as a producer directory.
 Custom asynchronous subscribers override `onGenerationCommitted(event, lease)` and close the
 lease on completion or cancellation. Existing synchronous callbacks release automatically on
 return. The collection releases a lease if the callback throws.
+
+=== Incremental object uploads
+
+Opt into immutable chunk reuse with a dedicated empty backend prefix:
+
+[source,java]
+----
+var shipper = GenerationShippingSubscriber.incremental(backend, "catalog", 2);
+var collection = VectorCollection.builder()
+    .dimension(384)
+    .storagePath(localRoot)
+    .replicateTo(shipper)
+    .build();
+// Followers use the ordinary pull API; it recognizes both transport formats.
+GenerationSync.pull(backend, "catalog", followerRoot);
+----
+
+The final argument retains at least two complete remote generation recipes. Payload chunks
+are immutable and shared between retained generations; each recipe reconstructs a complete
+generation without replaying predecessor deltas. Publication writes CURRENT last. After publication,
+cleanup removes retired recipes and then chunks referenced by none of the retained recipes.
+Interrupted uploads are reclaimed by a later successful publication. Cleanup failures are visible
+in the shipper's failure counter, even when publication itself has succeeded.
+
+Use one publisher per prefix and a backend with strongly consistent listing. A follower delayed
+beyond remote retention may need to retry the newest CURRENT; a failed pull preserves its previous
+local snapshot. Remote retention does not remove files already mapped in a follower. It is not a
+secure-erasure guarantee.
+
+Existing constructors keep full-file shipping. The chunk format requires updated followers;
+legacy readers reject its pointer. Writers refuse to change an existing prefix between formats.
+The backend remains caller-owned. Recipes are limited to 16 MiB; exceeding that limit fails before
+publication. Local generation construction and rewriting remain unchanged. Chunk reuse lowers
+uploaded payload bytes on append workloads but still scans/hashes local files, lists remote chunks,
+and reads retained recipes; it does not imply lower latency or fewer provider requests.

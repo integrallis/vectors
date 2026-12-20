@@ -1,0 +1,439 @@
+/*
+ * Copyright 2025-2026 Integrallis Software, LLC
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     https://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package com.integrallis.vectors.db;
+
+import com.integrallis.vectors.db.storage.FileFormat;
+import com.integrallis.vectors.db.storage.Manifest;
+import com.integrallis.vectors.storage.backend.StorageBackend;
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.DataInputStream;
+import java.io.DataOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
+import java.nio.channels.FileChannel;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashSet;
+import java.util.HexFormat;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.zip.CRC32;
+
+/** Versioned immutable transport; local generation formats remain unchanged. */
+final class ChunkedGenerationTransport {
+  private static final int MAGIC = 0x56474348;
+  private static final int VERSION = 1;
+  private static final int CHUNK_SIZE = 16 * 1024;
+  private static final int MAX_RECIPE_BYTES = 16 * 1024 * 1024;
+  private static final String OBJECTS = "replication-v1/objects/";
+  private static final String RECIPES = "replication-v1/generations/";
+  private static final Set<String> FILES =
+      Set.of(
+          "vectors.bin",
+          "idmap.bin",
+          "metadata.bin",
+          "graph.bin",
+          "quantized.bin",
+          "tombstones.bin");
+
+  private ChunkedGenerationTransport() {}
+
+  static void ship(StorageBackend backend, String prefix, GenerationCommitEvent event, int retain)
+      throws IOException {
+    byte[] current = backend.get(prefix + FileFormat.CURRENT_FILE);
+    long previous = -1;
+    if (current != null) {
+      previous = pointer(current).generation(); // Explicitly refuse legacy-prefix migration.
+      if (previous > event.generationNumber()) {
+        throw new IOException("cannot publish a generation older than remote CURRENT");
+      }
+    }
+    byte[] manifestBytes =
+        Files.readAllBytes(event.generationDir().resolve(FileFormat.MANIFEST_FILE));
+    Manifest manifest = Manifest.fromBytes(manifestBytes);
+    if (manifest.generationNumber() != event.generationNumber()) {
+      throw new IOException("source manifest and event generations disagree");
+    }
+    var existing = new HashSet<>(backend.list(prefix + OBJECTS));
+    var files = new LinkedHashMap<String, FileRecipe>();
+    for (var entry : expectedFiles(manifest).entrySet()) {
+      files.put(
+          entry.getKey(),
+          uploadFile(
+              backend,
+              prefix,
+              event.generationDir().resolve(entry.getKey()),
+              existing,
+              entry.getValue()));
+    }
+    var recipe = new Recipe(manifestBytes, manifest, Map.copyOf(files));
+    byte[] encoded = encode(recipe);
+    String recipeKey = recipeKey(prefix, event.generationNumber());
+    if (previous == event.generationNumber()) {
+      // A retry of the same generation must not change the meaning of an existing publication.
+      if (!java.util.Arrays.equals(backend.get(recipeKey), encoded)) {
+        throw new IOException("generation already published with different content");
+      }
+    } else {
+      backend.put(recipeKey, encoded);
+      backend.put(
+          prefix + FileFormat.CURRENT_FILE, encodePointer(event.generationNumber(), encoded));
+    }
+    prune(backend, prefix, event.generationNumber(), retain);
+  }
+
+  static Recipe read(StorageBackend backend, String prefix, byte[] current) throws IOException {
+    var pointer = pointer(current);
+    byte[] encoded = backend.get(recipeKey(prefix, pointer.generation()));
+    if (encoded == null || !digest(encoded).equals(pointer.hash())) {
+      throw new IOException("missing or corrupt generation recipe");
+    }
+    Recipe recipe = decode(encoded);
+    if (recipe.manifest().generationNumber() != pointer.generation()) {
+      throw new IOException("CURRENT and recipe generations disagree");
+    }
+    return recipe;
+  }
+
+  record Recipe(byte[] manifestBytes, Manifest manifest, Map<String, FileRecipe> files) {
+    InputStream open(StorageBackend backend, String prefix, String name) throws IOException {
+      var file = files.get(name);
+      if (file == null) {
+        throw new IOException("missing file in generation recipe: " + name);
+      }
+      // Fetch one bounded chunk at a time; verify it before exposing bytes to the downloader.
+      return new InputStream() {
+        private int next;
+        private ByteArrayInputStream chunk = new ByteArrayInputStream(new byte[0]);
+        private boolean closed;
+
+        @Override
+        public int read() throws IOException {
+          if (!advance()) {
+            return -1;
+          }
+          return chunk.read();
+        }
+
+        @Override
+        public int read(byte[] bytes, int offset, int length) throws IOException {
+          java.util.Objects.checkFromIndexSize(offset, length, bytes.length);
+          if (length == 0) {
+            return 0;
+          }
+          if (!advance()) {
+            return -1;
+          }
+          return chunk.read(bytes, offset, length);
+        }
+
+        private boolean advance() throws IOException {
+          if (closed) {
+            throw new IOException("chunk stream is closed");
+          }
+          if (chunk.available() > 0) {
+            return true;
+          }
+          if (next == file.chunks().size()) {
+            return false;
+          }
+          Chunk reference = file.chunks().get(next++);
+          byte[] bytes = backend.get(prefix + OBJECTS + reference.hash());
+          if (bytes == null
+              || bytes.length != reference.length()
+              || !digest(bytes).equals(reference.hash())) {
+            throw new IOException("missing or corrupt generation chunk");
+          }
+          chunk = new ByteArrayInputStream(bytes);
+          return true;
+        }
+
+        @Override
+        public void close() {
+          closed = true;
+          chunk = new ByteArrayInputStream(new byte[0]);
+        }
+      };
+    }
+  }
+
+  private record Chunk(String hash, int length) {}
+
+  private record FileRecipe(long length, List<Chunk> chunks) {}
+
+  private record Expected(long length, long crc) {}
+
+  private record Pointer(long generation, String hash) {}
+
+  private static Map<String, Expected> expectedFiles(Manifest manifest) {
+    var files = new LinkedHashMap<String, Expected>();
+    files.put("vectors.bin", new Expected(manifest.vectorsBinLength(), manifest.vectorsBinCrc32()));
+    files.put("idmap.bin", new Expected(manifest.idmapBinLength(), manifest.idmapBinCrc32()));
+    files.put(
+        "metadata.bin", new Expected(manifest.metadataBinLength(), manifest.metadataBinCrc32()));
+    if (manifest.graphBinLength() > 0) {
+      files.put("graph.bin", new Expected(manifest.graphBinLength(), manifest.graphBinCrc32()));
+    }
+    if (manifest.quantizedBinLength() > 0) {
+      files.put(
+          "quantized.bin",
+          new Expected(manifest.quantizedBinLength(), manifest.quantizedBinCrc32()));
+    }
+    if (manifest.tombstonesBinLength() > 0) {
+      files.put(
+          "tombstones.bin",
+          new Expected(manifest.tombstonesBinLength(), manifest.tombstonesBinCrc32()));
+    }
+    return files;
+  }
+
+  private static FileRecipe uploadFile(
+      StorageBackend backend, String prefix, Path path, Set<String> existing, Expected expected)
+      throws IOException {
+    var chunks = new ArrayList<Chunk>();
+    var crc = new CRC32();
+    try (var input = FileChannel.open(path, StandardOpenOption.READ)) {
+      long size = input.size();
+      if (size != expected.length()) {
+        throw new IOException("source length differs from manifest: " + path.getFileName());
+      }
+      List<Long> ends = new ArrayList<>();
+      String name =
+          java.util.Objects.requireNonNull(path.getFileName(), "payload filename").toString();
+      if ((name.equals("idmap.bin") || name.equals("metadata.bin")) && size >= 16) {
+        var header = ByteBuffer.allocate(16).order(ByteOrder.LITTLE_ENDIAN);
+        readFully(input, header);
+        int count = header.getInt(8);
+        long heap = 16L + 8L * count;
+        if (count < 0 || heap > size) {
+          throw new IOException("invalid source offset table");
+        }
+        ends.add(16L);
+        ends.add(heap);
+        input.position(0);
+      }
+      ends.add(size);
+      for (long end : ends) {
+        while (input.position() < end) {
+          byte[] bytes = new byte[(int) Math.min(CHUNK_SIZE, end - input.position())];
+          readFully(input, ByteBuffer.wrap(bytes));
+          crc.update(bytes);
+          String hash = digest(bytes);
+          String key = prefix + OBJECTS + hash;
+          if (existing.add(key)) {
+            backend.put(key, bytes);
+          }
+          chunks.add(new Chunk(hash, bytes.length));
+        }
+      }
+      if (crc.getValue() != expected.crc()) {
+        throw new IOException("source checksum differs from manifest: " + path.getFileName());
+      }
+    }
+    return new FileRecipe(expected.length(), List.copyOf(chunks));
+  }
+
+  private static void readFully(FileChannel input, ByteBuffer buffer) throws IOException {
+    while (buffer.hasRemaining()) {
+      if (input.read(buffer) < 0) {
+        throw new IOException("truncated generation source");
+      }
+    }
+  }
+
+  private static byte[] encode(Recipe recipe) throws IOException {
+    var buffer = new ByteArrayOutputStream();
+    try (var output = new DataOutputStream(buffer)) {
+      output.writeInt(MAGIC);
+      output.writeInt(VERSION);
+      output.writeInt(recipe.manifestBytes().length);
+      output.write(recipe.manifestBytes());
+      output.writeInt(recipe.files().size());
+      for (String name : recipe.files().keySet().stream().sorted().toList()) {
+        var file = recipe.files().get(name);
+        output.writeUTF(name);
+        output.writeLong(file.length());
+        output.writeInt(file.chunks().size());
+        for (var chunk : file.chunks()) {
+          output.write(HexFormat.of().parseHex(chunk.hash()));
+          output.writeInt(chunk.length());
+        }
+      }
+    }
+    buffer.writeBytes(HexFormat.of().parseHex(digest(buffer.toByteArray())));
+    byte[] bytes = buffer.toByteArray();
+    if (bytes.length > MAX_RECIPE_BYTES) {
+      throw new IOException("generation recipe exceeds transport size limit");
+    }
+    return bytes;
+  }
+
+  private static Recipe decode(byte[] bytes) throws IOException {
+    if (bytes.length < 32 || bytes.length > MAX_RECIPE_BYTES) {
+      throw new IOException("generation recipe exceeds transport size limit");
+    }
+    byte[] payload = java.util.Arrays.copyOf(bytes, bytes.length - 32);
+    byte[] checksum = java.util.Arrays.copyOfRange(bytes, bytes.length - 32, bytes.length);
+    if (!digest(payload).equals(HexFormat.of().formatHex(checksum))) {
+      throw new IOException("generation recipe checksum mismatch");
+    }
+    try (var input = new DataInputStream(new ByteArrayInputStream(payload))) {
+      if (input.readInt() != MAGIC || input.readInt() != VERSION) {
+        throw new IOException("unsupported generation recipe");
+      }
+      int manifestLength = input.readInt();
+      if (manifestLength < 1 || manifestLength > input.available()) {
+        throw new IOException("invalid embedded manifest length");
+      }
+      byte[] manifestBytes = input.readNBytes(manifestLength);
+      Manifest manifest = Manifest.fromBytes(manifestBytes);
+      var expected = expectedFiles(manifest);
+      int count = input.readInt();
+      if (count != expected.size()) {
+        throw new IOException("recipe files do not match manifest");
+      }
+      var files = new LinkedHashMap<String, FileRecipe>();
+      for (int i = 0; i < count; i++) {
+        String name = input.readUTF();
+        if (!FILES.contains(name) || !expected.containsKey(name) || files.containsKey(name)) {
+          throw new IOException("invalid or duplicate recipe filename");
+        }
+        long length = input.readLong();
+        int number = input.readInt();
+        if (length != expected.get(name).length()
+            || number < 0
+            || number > input.available() / 36) {
+          throw new IOException("invalid recipe file length or chunk count");
+        }
+        long total = 0;
+        var chunks = new ArrayList<Chunk>();
+        for (int j = 0; j < number; j++) {
+          String hash = HexFormat.of().formatHex(input.readNBytes(32));
+          int chunkLength = input.readInt();
+          if (chunkLength <= 0 || chunkLength > CHUNK_SIZE) {
+            throw new IOException("invalid chunk length");
+          }
+          total += chunkLength;
+          chunks.add(new Chunk(hash, chunkLength));
+        }
+        if (total != length) {
+          throw new IOException("chunk lengths do not reconstruct manifest length");
+        }
+        files.put(name, new FileRecipe(length, List.copyOf(chunks)));
+      }
+      if (input.available() != 0) {
+        throw new IOException("trailing bytes in generation recipe");
+      }
+      return new Recipe(manifestBytes, manifest, Map.copyOf(files));
+    }
+  }
+
+  private static byte[] encodePointer(long generation, byte[] recipe) {
+    return ByteBuffer.allocate(56)
+        .order(ByteOrder.LITTLE_ENDIAN)
+        .putLong(-1)
+        .putInt(MAGIC)
+        .putInt(VERSION)
+        .putLong(generation)
+        .put(HexFormat.of().parseHex(digest(recipe)))
+        .array();
+  }
+
+  private static Pointer pointer(byte[] bytes) throws IOException {
+    if (bytes.length != 56) {
+      throw new IOException(
+          "incremental shipping requires an empty prefix or a version-1 chunk store");
+    }
+    var buffer = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN);
+    if (buffer.getLong() != -1 || buffer.getInt() != MAGIC || buffer.getInt() != VERSION) {
+      throw new IOException("unsupported incremental CURRENT format");
+    }
+    long generation = buffer.getLong();
+    if (generation < 0 || generation > FileFormat.MAX_GENERATION_NUMBER) {
+      throw new IOException("invalid incremental generation number");
+    }
+    var hash = new byte[32];
+    buffer.get(hash);
+    return new Pointer(generation, HexFormat.of().formatHex(hash));
+  }
+
+  private static String recipeKey(String prefix, long generation) {
+    return prefix + RECIPES + FileFormat.generationDirName(generation);
+  }
+
+  private static void prune(StorageBackend backend, String prefix, long current, int retain)
+      throws IOException {
+    var keys = backend.list(prefix + RECIPES);
+    var generations = new ArrayList<Long>();
+    for (String key : keys) {
+      long number = FileFormat.parseGenerationDirName(key.substring((prefix + RECIPES).length()));
+      if (number >= 0 && number <= current) {
+        generations.add(number);
+      }
+    }
+    generations.sort(Comparator.reverseOrder());
+    if (generations.isEmpty() || generations.getFirst() != current) {
+      throw new IOException("published recipe missing from listing; refusing retention cleanup");
+    }
+    Set<String> retained = new HashSet<>();
+    Set<String> liveObjects = new HashSet<>();
+    for (long generation : generations.stream().limit(retain).toList()) {
+      String key = recipeKey(prefix, generation);
+      byte[] bytes = backend.get(key);
+      if (bytes == null) {
+        throw new IOException("retained recipe disappeared; refusing retention cleanup");
+      }
+      Recipe recipe = decode(bytes);
+      if (recipe.manifest().generationNumber() != generation) {
+        throw new IOException("retained recipe generation mismatch");
+      }
+      retained.add(key);
+      for (var file : recipe.files().values()) {
+        for (var chunk : file.chunks()) {
+          liveObjects.add(prefix + OBJECTS + chunk.hash());
+        }
+      }
+    }
+    for (String key : keys) {
+      if (!retained.contains(key)) {
+        backend.delete(key);
+      }
+    }
+    for (String key : backend.list(prefix + OBJECTS)) {
+      if (!liveObjects.contains(key)) {
+        backend.delete(key);
+      }
+    }
+  }
+
+  private static String digest(byte[] bytes) {
+    try {
+      return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes));
+    } catch (NoSuchAlgorithmException impossible) {
+      throw new IllegalStateException("JDK must provide SHA-256", impossible);
+    }
+  }
+}

@@ -45,13 +45,18 @@ import java.util.stream.Stream;
  * and ordered</b>: {@link #onGenerationCommitted} enqueues to a single background thread and
  * returns immediately, so it never blocks the producer's commit.
  *
- * <p><b>Key layout</b> under the configured prefix mirrors the on-disk layout: every file of the
- * generation directory is written as {@code <prefix>gen-NNNN/<file>}, and only after all of them
- * land is {@code <prefix>CURRENT} written (an 8-byte little-endian generation number, identical to
- * the local {@code CURRENT} format). A follower that reads {@code CURRENT} therefore only ever sees
- * a generation whose payload is fully present — the same publish-last discipline as the local
- * commit. Use {@link GenerationSync#pull} on the follower to download into a local root, then
- * {@link VectorCollection#refresh()} to serve it.
+ * <p><b>Default key layout</b> under the configured prefix mirrors the on-disk layout: every file
+ * of the generation directory is written as {@code <prefix>gen-NNNN/<file>}, and only after all of
+ * them land is {@code <prefix>CURRENT} written (an 8-byte little-endian generation number,
+ * identical to the local {@code CURRENT} format). A follower that reads {@code CURRENT} therefore
+ * only ever sees a generation whose payload is fully present — the same publish-last discipline as
+ * the local commit. Use {@link GenerationSync#pull} on the follower to download into a local root,
+ * then {@link VectorCollection#refresh()} to serve it.
+ *
+ * <p>{@link #incremental(StorageBackend, String, int)} instead stores immutable chunks and complete
+ * versioned generation recipes, reusing unchanged payloads across commits. It retains the same
+ * publish-last discipline and follower API; its format and retention requirements are documented on
+ * that factory method.
  *
  * <p>Construct directly from a {@link StorageBackend} (the caller owns its lifecycle) or via {@link
  * #toUri(String)} for a {@code file://} or {@code s3://} target (this subscriber then owns and
@@ -66,6 +71,7 @@ public final class GenerationShippingSubscriber implements GenerationSubscriber,
   private final boolean ownsBackend;
   private final ExecutorService executor;
   private final BiConsumer<Long, Throwable> failureSink;
+  private final int chunkedRetention;
   private final AtomicLong shipFailureCount = new AtomicLong();
   private final AtomicReference<Throwable> lastShipFailure = new AtomicReference<>();
 
@@ -108,10 +114,43 @@ public final class GenerationShippingSubscriber implements GenerationSubscriber,
       String keyPrefix,
       boolean ownsBackend,
       BiConsumer<Long, Throwable> failureSink) {
+    this(backend, keyPrefix, ownsBackend, failureSink, 0);
+  }
+
+  /**
+   * Opts into immutable chunk shipping, retaining at least two complete remote generations.
+   * Requires an empty prefix, one publisher per prefix and strongly consistent backend listing.
+   * Existing constructors retain the legacy full-file format. Updated followers use the same {@link
+   * GenerationSync#pull} API; older followers reject the new pointer format.
+   *
+   * <p>A follower delayed beyond retention retries the latest generation if its source disappears.
+   * Its existing local snapshot remains usable. Local generation construction is unchanged. The
+   * caller owns the backend. Failures remain visible through {@link #shipFailureCount()}.
+   *
+   * @param backend destination store
+   * @param keyPrefix dedicated remote prefix
+   * @param retainGenerations number of complete remote generations to retain, at least two
+   * @return asynchronous ordered shipper
+   */
+  public static GenerationShippingSubscriber incremental(
+      StorageBackend backend, String keyPrefix, int retainGenerations) {
+    if (retainGenerations < 2) {
+      throw new IllegalArgumentException("retainGenerations must be at least two");
+    }
+    return new GenerationShippingSubscriber(backend, keyPrefix, false, null, retainGenerations);
+  }
+
+  private GenerationShippingSubscriber(
+      StorageBackend backend,
+      String keyPrefix,
+      boolean ownsBackend,
+      BiConsumer<Long, Throwable> failureSink,
+      int chunkedRetention) {
     this.backend = backend;
     this.keyPrefix = normalizePrefix(keyPrefix);
     this.ownsBackend = ownsBackend;
     this.failureSink = failureSink;
+    this.chunkedRetention = chunkedRetention;
     this.executor =
         Executors.newSingleThreadExecutor(
             r -> {
@@ -260,6 +299,14 @@ public final class GenerationShippingSubscriber implements GenerationSubscriber,
   }
 
   private void ship(GenerationCommitEvent event) throws IOException {
+    if (chunkedRetention > 0) {
+      ChunkedGenerationTransport.ship(backend, keyPrefix, event, chunkedRetention);
+      return;
+    }
+    byte[] previous = backend.get(keyPrefix + FileFormat.CURRENT_FILE);
+    if (previous != null && previous.length != Long.BYTES) {
+      throw new IOException("cannot overwrite an incremental store with legacy shipping");
+    }
     String genDirName = fileName(event.generationDir());
     List<Path> files = new ArrayList<>();
     try (Stream<Path> s = Files.list(event.generationDir())) {
