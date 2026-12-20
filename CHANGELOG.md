@@ -17,6 +17,10 @@ All notable changes to java-vectors are documented here.
 - Persistent quantized collections preserve physical code ordinals after delete and upsert (#234).
   Training still uses live vectors, while encoding retains tombstoned slots until compaction.
   Mutation commits can reopen without a quantized-code/manifest shape mismatch.
+- Deleted and replaced rows no longer consume unfiltered top-k result slots (#238). Single and
+  shared flat-batch searches account for tombstones before selecting live hits; metadata filters
+  and minimum scores still apply. Collections with many tombstones may scan more candidates until
+  compaction removes those physical rows.
 
 ## [0.1.46] - 2026-11-29
 
