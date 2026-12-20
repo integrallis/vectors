@@ -1122,6 +1122,23 @@ final class VectorCollectionImpl implements VectorCollection {
   }
 
   @Override
+  public void advanceGenerationPast(long observedGeneration) {
+    if (observedGeneration < -1 || observedGeneration >= FileFormat.MAX_GENERATION_NUMBER) {
+      throw new IllegalArgumentException("no supported generation follows the observation");
+    }
+    acquireWriterLockOrThrow("advanceGenerationPast");
+    try {
+      ensureOpenUnderLock();
+      if (config.storageRoot() == null) {
+        throw new IllegalStateException("generation allocation requires persistent storage");
+      }
+      nextGenerationNumber = Math.max(nextGenerationNumber, observedGeneration + 1);
+    } finally {
+      writerLock.unlock();
+    }
+  }
+
+  @Override
   public boolean refresh() {
     Path storageRoot = config.storageRoot();
     if (storageRoot == null) {
@@ -1645,7 +1662,6 @@ final class VectorCollectionImpl implements VectorCollection {
       writerLock.unlock();
     }
 
-    long threshold = currentGen - retainGenerations; // delete gen-N with N <= threshold
     List<Long> onDisk;
     try {
       onDisk = GenerationDirectory.listGenerationDirectories(root);
@@ -1653,8 +1669,15 @@ final class VectorCollectionImpl implements VectorCollection {
       LOGGER.log(Level.WARNING, e, () -> "compaction: failed to list generations under " + root);
       return;
     }
+    // Allocation can skip numbers after an application restores an older remote snapshot.
+    // Retain actual snapshots, not a numeric interval, so the recovery predecessor survives.
+    onDisk.stream()
+        .filter(n -> n <= currentGen)
+        .sorted(java.util.Comparator.reverseOrder())
+        .limit(retainGenerations)
+        .forEach(protectedNumbers::add);
     for (long n : onDisk) {
-      if (n > threshold || protectedNumbers.contains(n)) {
+      if (n > currentGen || protectedNumbers.contains(n)) {
         continue; // within the retention window, current, or still referenced
       }
       Path dir = root.resolve(FileFormat.generationDirName(n));
