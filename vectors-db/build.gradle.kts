@@ -27,3 +27,23 @@ dependencies {
     testImplementation("org.apache.arrow:arrow-vector:19.0.0")
     testImplementation("org.apache.arrow:arrow-memory-unsafe:19.0.0")
 }
+
+// Transport identity and score determinism are separate contracts (#237). Default-SIMD tests
+// verify exact generation bytes, document values and ranked IDs. Keep exact score-bit assertions
+// mandatory in a separate JVM pinned to the deterministic scalar provider.
+val shippingScalarTest by tasks.registering(Test::class) {
+    description = "Verify generation shipping with exact scalar score-bit parity"
+    group = "verification"
+    testClassesDirs = sourceSets["test"].output.classesDirs
+    classpath = sourceSets["test"].runtimeClasspath
+    useJUnitPlatform()
+    filter {
+        includeTestsMatching("*IncrementalShippingContractTest")
+        includeTestsMatching("*ChunkedGenerationTransportTest")
+    }
+    systemProperty("vectors.forceScalar", "true")
+    maxParallelForks = 1
+    shouldRunAfter(tasks.test)
+}
+
+tasks.named("check") { dependsOn(shippingScalarTest) }

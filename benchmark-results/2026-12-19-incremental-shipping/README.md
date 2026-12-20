@@ -136,3 +136,10 @@ This establishes exact transport reconstruction on the pinned subsets and record
 scoring limitation. It does not establish full-dataset recall, default SIMD score determinism,
 latency improvements or downstream Memory integration. Original failures are not reclassified as
 passing runs. The broader release checks and downstream release chain remain required.
+
+CI subsequently reproduced default-SIMD score variability in the synthetic N=4,096 legacy
+transport control (#237). Current transport tests compare every generation file byte for byte,
+every document value and every ordered result ID in the default JVM. The mandatory
+`:vectors-db:shippingScalarTest` task, wired into `check`, repeats the transport contracts in a
+separate scalar JVM and requires exact score bits. No score tolerance is introduced, and the
+original frozen observations and failed default-SIMD runs above remain unchanged.
