@@ -259,3 +259,7 @@ Cleanup lists again and fails if retired objects remain. CURRENT remains unchang
 A caller may retain only CURRENT after it has retired every older
 reference. This does not remove provider object versions or backups and does not itself certify
 an application's erasure. Without explicit cleanup, this mode's remote storage grows.
+
+An application may close the shipper to drain uploads before committing its final descriptor,
+then call `pruneBefore` while its caller-owned backend remains open. Cleanup remains serialized
+with uploads during shutdown; closing the shipper does not close that backend.

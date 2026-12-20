@@ -172,10 +172,14 @@ public final class GenerationShippingSubscriber implements GenerationSubscriber,
    * only the current generation, as needed after an application has retired all older descriptors.
    * Provider version history and backups are outside this cleanup contract.
    *
+   * <p>Cleanup remains available after {@link #close()} stops shipping, provided the caller-owned
+   * backend remains open. This lets an application drain uploads, commit its final descriptor and
+   * then prune. Cleanup still serializes with any upload finishing during close.
+   *
    * @param oldestRetainedGeneration inclusive lower bound for retained generation numbers
    * @throws IllegalStateException unless retention is application-controlled
    * @throws IllegalArgumentException if the boundary is outside the supported generation range
-   * @throws IOException if closed, unavailable, corrupt, or the boundary exceeds remote CURRENT
+   * @throws IOException if unavailable, corrupt, or the boundary exceeds remote CURRENT
    */
   public void pruneBefore(long oldestRetainedGeneration) throws IOException {
     if (chunkedRetention != -1) {
@@ -187,9 +191,6 @@ public final class GenerationShippingSubscriber implements GenerationSubscriber,
     }
     transportLock.lock();
     try {
-      if (executor.isShutdown()) {
-        throw new IOException("generation shipper is closed");
-      }
       ChunkedGenerationTransport.pruneBefore(backend, keyPrefix, oldestRetainedGeneration);
     } finally {
       transportLock.unlock();

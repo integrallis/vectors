@@ -180,7 +180,7 @@ class CoordinatedRetentionTest {
   }
 
   @Test
-  void refusesWrongModeClosedShippersAndUnpublishedBoundaries() throws Exception {
+  void refusesWrongModeAndUnpublishedBoundaries() throws Exception {
     var backend = new ObservedBackend();
     try (var legacy = new GenerationShippingSubscriber(backend, "legacy");
         var automatic = GenerationShippingSubscriber.incremental(backend, "auto", 2)) {
@@ -201,7 +201,22 @@ class CoordinatedRetentionTest {
           .isInstanceOf(IOException.class);
       assertThat(backend.list("repl/")).containsExactlyElementsOf(before);
     }
-    assertThatThrownBy(() -> controlled.pruneBefore(0)).isInstanceOf(IOException.class);
+  }
+
+  @Test
+  void canPruneAfterShippingClosesForTheApplicationsFinalCommit() throws Exception {
+    var backend = new ObservedBackend();
+    Path source = directory.resolve("producer");
+    var shipper = GenerationShippingSubscriber.incrementalWithExternalRetention(backend, "repl");
+    long latest;
+    try (shipper;
+        var producer = builder(source).build()) {
+      latest = publishThree(backend, shipper, producer, source).getLast();
+    }
+    assertThat(backend.list(RECIPES)).hasSize(3);
+    shipper.pruneBefore(latest);
+    assertThat(backend.list(RECIPES)).hasSize(1);
+    assertRevision(backend, latest, 2);
   }
 
   private ArrayList<Long> publishThree(
