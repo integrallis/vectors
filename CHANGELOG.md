@@ -4,6 +4,13 @@ All notable changes to java-vectors are documented here.
 
 ## [Unreleased]
 
+## [0.1.47] - 2026-12-20
+
+Adds opt-in incremental object-store replication, verified snapshot restore and application-controlled
+retention, with fixes for mutation persistence and recovery. Existing full-generation shipping stays
+the default. Incremental shipping requires a new empty remote prefix and compatible readers; it
+does not migrate an existing prefix or change local generation rewriting.
+
 ### Added
 
 - `VectorCollection.advanceGenerationPast` lets a restored producer allocate new generation
@@ -43,6 +50,14 @@ All notable changes to java-vectors are documented here.
   shared flat-batch searches account for tombstones before selecting live hits; metadata filters
   and minimum scores still apply. Collections with many tombstones may scan more candidates until
   compaction removes those physical rows.
+
+### Testing
+
+- Add pinned-FAISS parity coverage for e-means (#225) and make the HNSW append reachability
+  regression deterministic (#226).
+- Transport checks compare exact generation bytes, documents and ordered IDs under SIMD, plus
+  exact score bits in a mandatory scalar JVM task. SIMD numerical variability remains tracked
+  separately in #237; this release does not claim to fix it.
 
 ## [0.1.46] - 2026-11-29
 
