@@ -278,7 +278,25 @@ class IncrementalShippingContractTest {
         "document " + id + " revision " + revision + " " + "text ".repeat(100));
   }
 
-  private static void assertEquivalent(VectorCollection producer, VectorCollection follower) {
+  static void assertEquivalent(VectorCollection producer, VectorCollection follower)
+      throws IOException {
+    Path source =
+        producer
+            .config()
+            .storageRoot()
+            .resolve(FileFormat.generationDirName(producer.generationNumber()));
+    Path target =
+        follower
+            .config()
+            .storageRoot()
+            .resolve(FileFormat.generationDirName(follower.generationNumber()));
+    try (var files = Files.list(source)) {
+      for (Path path : files.toList()) {
+        assertThat(Files.mismatch(path, target.resolve(path.getFileName())))
+            .as("exact transported file %s", path.getFileName())
+            .isEqualTo(-1);
+      }
+    }
     assertThat(follower.size()).isEqualTo(producer.size());
     var expected =
         producer.documents().stream()
@@ -293,16 +311,25 @@ class IncrementalShippingContractTest {
     assertThat(expected).isEmpty();
     for (int i = 0; i < 5; i++) {
       var query = SearchRequest.builder(document(i, 0).vector(), 10).build();
-      // Document is a record containing an array; its generated equals compares that array by
-      // identity. Compare document values above and ranked IDs / exact score bits here.
-      assertThat(
-              follower.search(query).hits().stream()
-                  .map(hit -> hit.id() + ":" + Float.floatToIntBits(hit.score()))
-                  .toList())
-          .isEqualTo(
-              producer.search(query).hits().stream()
-                  .map(hit -> hit.id() + ":" + Float.floatToIntBits(hit.score()))
-                  .toList());
+      var actualHits = follower.search(query).hits();
+      var expectedHits = producer.search(query).hits();
+      assertThat(actualHits.stream().map(hit -> hit.id()).toList())
+          .isEqualTo(expectedHits.stream().map(hit -> hit.id()).toList());
+      for (var hit : actualHits) {
+        assertThat(hit.score()).isFinite();
+      }
+      // Default SIMD can vary low score bits for unchanged input (#237). File bytes and IDs
+      // above remain exact. check also runs shippingScalarTest, where score bits must match.
+      if (Boolean.getBoolean("vectors.forceScalar")) {
+        assertThat(
+                com.integrallis.vectors.core.VectorizationProvider.getInstance()
+                    .getClass()
+                    .getSimpleName())
+            .isEqualTo("ScalarVectorUtilSupport");
+        assertThat(actualHits.stream().map(hit -> Float.floatToIntBits(hit.score())).toList())
+            .isEqualTo(
+                expectedHits.stream().map(hit -> Float.floatToIntBits(hit.score())).toList());
+      }
     }
   }
 
