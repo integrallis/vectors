@@ -6,6 +6,10 @@ All notable changes to java-vectors are documented here.
 
 ### Added
 
+- `VectorCollection.advanceGenerationPast` lets a restored producer allocate new generation
+  numbers beyond uploads that were not part of its application's last committed snapshot (#232).
+  It preserves the restored data and current generation, and applies to the next mutation commit
+  or compaction. Reapply the external observation after reopening; it is not a distributed lease.
 - Application-controlled incremental retention through
   `GenerationShippingSubscriber.incrementalWithExternalRetention` and `pruneBefore` (#232).
   Applications can preserve vector generations referenced by older committed descriptors.

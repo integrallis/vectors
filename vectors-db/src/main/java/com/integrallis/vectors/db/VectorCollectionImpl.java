@@ -1122,6 +1122,23 @@ final class VectorCollectionImpl implements VectorCollection {
   }
 
   @Override
+  public void advanceGenerationPast(long observedGeneration) {
+    if (observedGeneration < -1 || observedGeneration >= FileFormat.MAX_GENERATION_NUMBER) {
+      throw new IllegalArgumentException("no supported generation follows the observation");
+    }
+    acquireWriterLockOrThrow("advanceGenerationPast");
+    try {
+      ensureOpenUnderLock();
+      if (config.storageRoot() == null) {
+        throw new IllegalStateException("generation allocation requires persistent storage");
+      }
+      nextGenerationNumber = Math.max(nextGenerationNumber, observedGeneration + 1);
+    } finally {
+      writerLock.unlock();
+    }
+  }
+
+  @Override
   public boolean refresh() {
     Path storageRoot = config.storageRoot();
     if (storageRoot == null) {

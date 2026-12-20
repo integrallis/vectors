@@ -246,6 +246,25 @@ public interface VectorCollection extends AutoCloseable {
   /** Returns the collection's config. */
   VectorCollectionConfig config();
 
+  /**
+   * Ensures the next published generation is greater than an externally observed generation. Use
+   * after restoring an older committed snapshot as a producer when its remote store already
+   * contains later uploads. The current snapshot and its generation number do not change; the next
+   * commit or compaction with work uses a fresh number instead of overwriting an upload.
+   *
+   * <p>This is a writer-local allocation bound, not a distributed reservation or durable marker.
+   * Reapply the remote observation whenever reopening a restored producer. Requires persistent
+   * storage and the ordinary single-writer contract. Lower observations never lower the bound.
+   *
+   * @param observedGeneration latest observed generation, or {@code -1} for an empty remote store
+   * @throws IllegalArgumentException if no later generation fits the supported range
+   * @throws IllegalStateException if closed or in-memory
+   * @throws UnsupportedOperationException if this collection implementation cannot reserve numbers
+   */
+  default void advanceGenerationPast(long observedGeneration) {
+    throw new UnsupportedOperationException("generation allocation is not supported");
+  }
+
   @Override
   void close();
 }

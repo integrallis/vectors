@@ -203,6 +203,15 @@ reads and validates either pointer format, returning `-1` if none exists, withou
 payload. Neither method grants a remote retention lease: the application must retain every
 generation its descriptors still reference, including while a restore is in progress.
 
+To resume a producer from a pinned snapshot when remote CURRENT is newer, open the restored
+collection and call `collection.advanceGenerationPast(GenerationSync.currentGeneration(backend,
+prefix))` before writing. This preserves the restored snapshot while allocating the next commit
+or compaction beyond all observed remote uploads. It does not rewind remote CURRENT or overwrite
+those uploads. Reapply this bound whenever reopening a restored producer; it is not persisted
+until a new generation is published and does not provide multi-writer coordination. The
+application must keep its committed descriptor pinned until a fresh publication is available,
+rather than adopting the intervening uploads as committed application state.
+
 Custom asynchronous subscribers override `onGenerationCommitted(event, lease)` and close the
 lease on completion or cancellation. Existing synchronous callbacks release automatically on
 return. The collection releases a lease if the callback throws.

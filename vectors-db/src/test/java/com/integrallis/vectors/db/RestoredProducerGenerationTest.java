@@ -18,10 +18,12 @@ package com.integrallis.vectors.db;
 import static com.integrallis.vectors.db.IncrementalShippingContractTest.builder;
 import static com.integrallis.vectors.db.IncrementalShippingContractTest.document;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.integrallis.vectors.db.IncrementalShippingContractTest.ObservedBackend;
 import com.integrallis.vectors.db.storage.FileFormat;
 import java.nio.file.Path;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
@@ -53,6 +55,8 @@ class RestoredProducerGenerationTest {
         backend.get("repl/replication-v1/generations/" + FileFormat.generationDirName(uploaded));
     try (var source = builder(restored).indexType(type).build()) {
       assertThat(source.contains("doc-1")).isFalse();
+      source.advanceGenerationPast(GenerationSync.currentGeneration(backend, "repl"));
+      assertThat(source.generationNumber()).isEqualTo(committed);
       source.add(document(2, 0));
       source.commit();
       ship(backend, source, restored);
@@ -69,6 +73,55 @@ class RestoredProducerGenerationTest {
             .containsExactlyInAnyOrder("doc-0", "doc-2");
       }
     }
+  }
+
+  @Test
+  void allocationBoundIsMonotonicAndAppliesToCompactionWithoutChangingTheSnapshot()
+      throws Exception {
+    Path root = directory.resolve("producer");
+    try (var source = builder(root).build()) {
+      source.add(document(0, 0));
+      source.add(document(1, 0));
+      source.commit();
+      source.delete("doc-1");
+      source.commit();
+      long before = source.generationNumber();
+      source.advanceGenerationPast(100);
+      source.advanceGenerationPast(2);
+      source.commit(); // No staged mutation: no synthetic publication just to reserve a number.
+      assertThat(source.generationNumber()).isEqualTo(before);
+      assertThat(source.size()).isEqualTo(1);
+      source.compact();
+      assertThat(source.generationNumber()).isEqualTo(101);
+    }
+    try (var reopened = builder(root).build()) {
+      assertThat(reopened.generationNumber()).isEqualTo(101);
+      reopened.add(document(1, 0));
+      reopened.commit();
+      assertThat(reopened.generationNumber()).isEqualTo(102);
+    }
+  }
+
+  @Test
+  void rejectsInvalidBoundsInMemoryAndClosedCollections() throws Exception {
+    try (var memory =
+        VectorCollection.builder()
+            .dimension(256)
+            .metric(com.integrallis.vectors.core.SimilarityFunction.EUCLIDEAN)
+            .build()) {
+      assertThatThrownBy(() -> memory.advanceGenerationPast(1))
+          .isInstanceOf(IllegalStateException.class);
+    }
+    var persistent = builder(directory.resolve("producer")).build();
+    try (persistent) {
+      assertThatThrownBy(() -> persistent.advanceGenerationPast(-2))
+          .isInstanceOf(IllegalArgumentException.class);
+      assertThatThrownBy(() -> persistent.advanceGenerationPast(FileFormat.MAX_GENERATION_NUMBER))
+          .isInstanceOf(IllegalArgumentException.class);
+      persistent.advanceGenerationPast(-1);
+    }
+    assertThatThrownBy(() -> persistent.advanceGenerationPast(1))
+        .isInstanceOf(IllegalStateException.class);
   }
 
   private static long ship(ObservedBackend backend, VectorCollection source, Path root)
