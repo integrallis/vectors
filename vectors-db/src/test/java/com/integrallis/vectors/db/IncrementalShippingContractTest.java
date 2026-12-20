@@ -385,6 +385,8 @@ class IncrementalShippingContractTest {
     volatile String failedGet;
     volatile boolean rejectList;
     volatile String failedPut;
+    volatile String failedDelete;
+    volatile String ignoredDelete;
 
     @Override
     public void put(String key, byte[] value) throws IOException {
@@ -435,6 +437,12 @@ class IncrementalShippingContractTest {
 
     @Override
     public void delete(String key) throws IOException {
+      if (key.equals(ignoredDelete)) {
+        return;
+      }
+      if (key.equals(failedDelete)) {
+        throw new IOException("injected deletion failure");
+      }
       delegate.delete(key);
     }
 

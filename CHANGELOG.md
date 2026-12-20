@@ -6,6 +6,11 @@ All notable changes to java-vectors are documented here.
 
 ### Added
 
+- Application-controlled incremental retention through
+  `GenerationShippingSubscriber.incrementalWithExternalRetention` and `pruneBefore` (#232).
+  Applications can preserve vector generations referenced by older committed descriptors.
+  Cleanup is serialized with uploads, validates retained recipes before deleting, and can retry
+  partial deletion. This mode requires explicit cleanup; it never prunes automatically.
 - Verified restore of a specific retained generation through `GenerationSync.pull(..., generation)`
   and format-aware remote generation lookup through `GenerationSync.currentGeneration` (#232).
   Pinned restore refuses missing, corrupt or unpublished generations and local rollback; callers

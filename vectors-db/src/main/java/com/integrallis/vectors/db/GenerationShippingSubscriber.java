@@ -34,6 +34,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.concurrent.locks.ReentrantLock;
 import java.util.function.BiConsumer;
 import java.util.logging.Level;
 import java.util.logging.Logger;
@@ -72,6 +73,7 @@ public final class GenerationShippingSubscriber implements GenerationSubscriber,
   private final ExecutorService executor;
   private final BiConsumer<Long, Throwable> failureSink;
   private final int chunkedRetention;
+  private final ReentrantLock transportLock = new ReentrantLock(true);
   private final AtomicLong shipFailureCount = new AtomicLong();
   private final AtomicReference<Throwable> lastShipFailure = new AtomicReference<>();
 
@@ -138,6 +140,61 @@ public final class GenerationShippingSubscriber implements GenerationSubscriber,
       throw new IllegalArgumentException("retainGenerations must be at least two");
     }
     return new GenerationShippingSubscriber(backend, keyPrefix, false, null, retainGenerations);
+  }
+
+  /**
+   * Opts into immutable chunk shipping with retention controlled by the application. No generation
+   * or orphan chunk is deleted automatically. The application calls {@link #pruneBefore(long)}
+   * after committing its own descriptors, preserving every generation they still reference. This is
+   * for applications whose durable commit can lag several vector commits.
+   *
+   * <p>The format, single-publisher and backend requirements of {@link #incremental} apply. Use
+   * this same subscriber for shipping and cleanup; separate active subscribers for one prefix are
+   * unsupported. The caller owns the backend. Without explicit pruning, remote usage grows.
+   *
+   * @param backend destination store
+   * @param keyPrefix dedicated remote prefix
+   * @return asynchronous shipper with application-controlled retention
+   */
+  public static GenerationShippingSubscriber incrementalWithExternalRetention(
+      StorageBackend backend, String keyPrefix) {
+    return new GenerationShippingSubscriber(backend, keyPrefix, false, null, -1);
+  }
+
+  /**
+   * Deletes incremental recipes older than {@code oldestRetainedGeneration}, then chunks no
+   * remaining recipe references. Requires {@link #incrementalWithExternalRetention}. Runs
+   * synchronously, serialized with this subscriber's uploads; failures are thrown to the caller. A
+   * retry can finish interrupted cleanup. Remote CURRENT is never changed.
+   *
+   * <p>The caller must choose a boundary that preserves committed descriptors, pending commits and
+   * active remote restores. This method does not discover or lease those references. It may retain
+   * only the current generation, as needed after an application has retired all older descriptors.
+   * Provider version history and backups are outside this cleanup contract.
+   *
+   * <p>Cleanup remains available after {@link #close()} stops shipping, provided the caller-owned
+   * backend remains open. This lets an application drain uploads, commit its final descriptor and
+   * then prune. Cleanup still serializes with any upload finishing during close.
+   *
+   * @param oldestRetainedGeneration inclusive lower bound for retained generation numbers
+   * @throws IllegalStateException unless retention is application-controlled
+   * @throws IllegalArgumentException if the boundary is outside the supported generation range
+   * @throws IOException if unavailable, corrupt, or the boundary exceeds remote CURRENT
+   */
+  public void pruneBefore(long oldestRetainedGeneration) throws IOException {
+    if (chunkedRetention != -1) {
+      throw new IllegalStateException("pruning requires application-controlled retention");
+    }
+    if (oldestRetainedGeneration < 0
+        || oldestRetainedGeneration > FileFormat.MAX_GENERATION_NUMBER) {
+      throw new IllegalArgumentException("invalid retention boundary");
+    }
+    transportLock.lock();
+    try {
+      ChunkedGenerationTransport.pruneBefore(backend, keyPrefix, oldestRetainedGeneration);
+    } finally {
+      transportLock.unlock();
+    }
   }
 
   private GenerationShippingSubscriber(
@@ -299,8 +356,13 @@ public final class GenerationShippingSubscriber implements GenerationSubscriber,
   }
 
   private void ship(GenerationCommitEvent event) throws IOException {
-    if (chunkedRetention > 0) {
-      ChunkedGenerationTransport.ship(backend, keyPrefix, event, chunkedRetention);
+    if (chunkedRetention != 0) {
+      transportLock.lock();
+      try {
+        ChunkedGenerationTransport.ship(backend, keyPrefix, event, chunkedRetention);
+      } finally {
+        transportLock.unlock();
+      }
       return;
     }
     byte[] previous = backend.get(keyPrefix + FileFormat.CURRENT_FILE);
