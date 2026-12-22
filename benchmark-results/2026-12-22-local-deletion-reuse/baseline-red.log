@@ -1,0 +1,101 @@
+WARNING: A restricted method in java.lang.System has been called
+WARNING: java.lang.System::load has been called by net.rubygrapefruit.platform.internal.NativeLibraryLoader in an unnamed module (file:/Users/briansam-bodden/.gradle/wrapper/dists/gradle-9.4.1-all/eckclv9s5vi9exbmnyvpg2a3h/gradle-9.4.1/lib/native-platform-0.22-milestone-29.jar)
+WARNING: Use --enable-native-access=ALL-UNNAMED to avoid a warning for callers in this module
+WARNING: Restricted methods will be blocked in a future release unless native access is enabled
+
+Starting a Gradle Daemon, 1 incompatible Daemon could not be reused, use --status for details
+> Task :writeReleaseDependencyManifest
+> Task :vectors-db:processResources
+> Task :vectors-db:processTestResources NO-SOURCE
+> Task :vectors-gpu:processResources
+> Task :vectors-hnsw:processResources
+> Task :vectors-ivf:processResources
+> Task :vectors-quantization:processResources
+> Task :vectors-storage:processResources
+> Task :vectors-vamana:processResources
+> Task :vectors-core:compileJava FROM-CACHE
+> Task :vectors-core:processResources
+> Task :vectors-core:classes
+> Task :vectors-core:jar
+> Task :vectors-storage:compileJava FROM-CACHE
+> Task :vectors-gpu:compileJava FROM-CACHE
+> Task :vectors-gpu:classes
+> Task :vectors-gpu:jar
+> Task :vectors-storage:classes
+> Task :vectors-quantization:compileJava FROM-CACHE
+> Task :vectors-storage:jar
+> Task :vectors-ivf:compileJava FROM-CACHE
+> Task :vectors-hnsw:compileJava FROM-CACHE
+> Task :vectors-hnsw:classes
+> Task :vectors-hnsw:jar
+> Task :vectors-ivf:classes
+> Task :vectors-vamana:compileJava FROM-CACHE
+> Task :vectors-ivf:jar
+> Task :vectors-quantization:classes
+> Task :vectors-quantization:jar
+> Task :vectors-vamana:classes
+> Task :vectors-vamana:jar
+> Task :vectors-db:compileJava FROM-CACHE
+> Task :vectors-db:classes
+> Task :vectors-db:compileTestJava
+> Task :vectors-db:testClasses
+
+> Task :vectors-db:test
+WARNING: Using incubator modules: jdk.incubator.vector
+WARNING: Using incubator modules: jdk.incubator.vector
+
+DeletionGenerationReuseTest > deletionReusesPayloadsAndPreservesShippedSnapshots(IndexType, int, boolean) > [1] index=FLAT, count=128, incremental=false FAILED
+    org.opentest4j.AssertionFailedError: [unchanged vectors.bin must be reused] 
+    Expecting value to be true but was false
+        at app//com.integrallis.vectors.db.DeletionGenerationReuseTest.deletionReusesPayloadsAndPreservesShippedSnapshots(DeletionGenerationReuseTest.java:78)
+
+DeletionGenerationReuseTest > deletionReusesPayloadsAndPreservesShippedSnapshots(IndexType, int, boolean) > [2] index=FLAT, count=512, incremental=false FAILED
+    org.opentest4j.AssertionFailedError: [unchanged vectors.bin must be reused] 
+    Expecting value to be true but was false
+        at app//com.integrallis.vectors.db.DeletionGenerationReuseTest.deletionReusesPayloadsAndPreservesShippedSnapshots(DeletionGenerationReuseTest.java:78)
+
+DeletionGenerationReuseTest > deletionReusesPayloadsAndPreservesShippedSnapshots(IndexType, int, boolean) > [3] index=FLAT, count=128, incremental=true FAILED
+    org.opentest4j.AssertionFailedError: [unchanged vectors.bin must be reused] 
+    Expecting value to be true but was false
+        at app//com.integrallis.vectors.db.DeletionGenerationReuseTest.deletionReusesPayloadsAndPreservesShippedSnapshots(DeletionGenerationReuseTest.java:78)
+
+DeletionGenerationReuseTest > deletionReusesPayloadsAndPreservesShippedSnapshots(IndexType, int, boolean) > [4] index=FLAT, count=512, incremental=true FAILED
+    org.opentest4j.AssertionFailedError: [unchanged vectors.bin must be reused] 
+    Expecting value to be true but was false
+        at app//com.integrallis.vectors.db.DeletionGenerationReuseTest.deletionReusesPayloadsAndPreservesShippedSnapshots(DeletionGenerationReuseTest.java:78)
+
+DeletionGenerationReuseTest > deletionReusesPayloadsAndPreservesShippedSnapshots(IndexType, int, boolean) > [5] index=HNSW, count=128, incremental=false FAILED
+    org.opentest4j.AssertionFailedError: [unchanged vectors.bin must be reused] 
+    Expecting value to be true but was false
+        at app//com.integrallis.vectors.db.DeletionGenerationReuseTest.deletionReusesPayloadsAndPreservesShippedSnapshots(DeletionGenerationReuseTest.java:78)
+
+DeletionGenerationReuseTest > deletionReusesPayloadsAndPreservesShippedSnapshots(IndexType, int, boolean) > [6] index=HNSW, count=512, incremental=false FAILED
+    org.opentest4j.AssertionFailedError: [unchanged vectors.bin must be reused] 
+    Expecting value to be true but was false
+        at app//com.integrallis.vectors.db.DeletionGenerationReuseTest.deletionReusesPayloadsAndPreservesShippedSnapshots(DeletionGenerationReuseTest.java:78)
+
+DeletionGenerationReuseTest > deletionReusesPayloadsAndPreservesShippedSnapshots(IndexType, int, boolean) > [7] index=HNSW, count=128, incremental=true FAILED
+    org.opentest4j.AssertionFailedError: [unchanged vectors.bin must be reused] 
+    Expecting value to be true but was false
+        at app//com.integrallis.vectors.db.DeletionGenerationReuseTest.deletionReusesPayloadsAndPreservesShippedSnapshots(DeletionGenerationReuseTest.java:78)
+
+DeletionGenerationReuseTest > deletionReusesPayloadsAndPreservesShippedSnapshots(IndexType, int, boolean) > [8] index=HNSW, count=512, incremental=true FAILED
+    org.opentest4j.AssertionFailedError: [unchanged vectors.bin must be reused] 
+    Expecting value to be true but was false
+        at app//com.integrallis.vectors.db.DeletionGenerationReuseTest.deletionReusesPayloadsAndPreservesShippedSnapshots(DeletionGenerationReuseTest.java:78)
+
+8 tests completed, 8 failed
+
+> Task :vectors-db:test FAILED
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':vectors-db:test'.
+> There were failing tests. See the report at: file:///Users/briansam-bodden/Code/java-ai/projects/vectors-local-generation-232/vectors-db/build/reports/tests/test/index.html
+
+* Try:
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+
+BUILD FAILED in 39s
+26 actionable tasks: 18 executed, 8 from cache

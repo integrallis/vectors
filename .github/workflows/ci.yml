@@ -42,10 +42,10 @@ jobs:
         env:
           JAVA_TOOL_OPTIONS: ${{ matrix.java_options }}
         run: ./gradlew :vectors-core:test :vectors-hnsw:test :vectors-quantization:test --rerun-tasks --max-workers=4 --no-daemon
-      - name: Execute flat scheduling contracts
+      - name: Execute flat scheduling and deletion persistence contracts
         env:
           JAVA_TOOL_OPTIONS: ${{ matrix.java_options }}
-        run: ./gradlew :vectors-db:test --tests '*ParallelFlatScanTest' --tests '*FlatCollectionBatchTest' --max-workers=4 --no-daemon
+        run: ./gradlew :vectors-db:test --tests '*ParallelFlatScanTest' --tests '*FlatCollectionBatchTest' --tests '*DeletionGenerationReuseTest' --tests '*TombstoneGenerationSourceTest' --max-workers=4 --no-daemon
       - name: Retain portability evidence
         if: always()
         uses: actions/upload-artifact@v7
