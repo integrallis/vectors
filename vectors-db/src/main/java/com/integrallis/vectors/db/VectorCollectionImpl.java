@@ -1332,6 +1332,15 @@ final class VectorCollectionImpl implements VectorCollection {
       }
     }
 
+    if (stagedCount == 0
+        && oldPhysicalCount > 0
+        && oldGen.mappedVectors != null
+        && config.quantizerKind() == QuantizerKind.NONE
+        && (config.indexType() == IndexType.FLAT || config.indexType() == IndexType.HNSW)
+        && tryCommitTombstones(oldGen, newTombstones)) {
+      return;
+    }
+
     // 1. Build the ordered (id, document) lists for the successor generation.
     //    ALL ordinals 0..physicalCount-1 are included (including tombstoned).
     List<String> newIds = new ArrayList<>(newPhysicalCount);
@@ -1514,23 +1523,71 @@ final class VectorCollectionImpl implements VectorCollection {
             tombstonesBinLength,
             tombstonesBinCrc);
 
-    GenerationDirectory.WriteResult wr;
+    publishGeneration(
+        oldGen,
+        new BufferedGenerationSource(
+            vectorsBin,
+            idmapBin,
+            metadataBin,
+            graphBin,
+            quantizedBin,
+            tombstonesBin,
+            vectorsBin == null ? successor : null,
+            metadataImage),
+        manifest);
+  }
 
+  private boolean tryCommitTombstones(Generation oldGen, BitSet tombstones) {
+    Manifest previous;
+    try {
+      previous = Manifest.readFrom(oldGen.directory.resolve(FileFormat.MANIFEST_FILE));
+    } catch (IOException e) {
+      throw new UncheckedIOException("Failed to read predecessor manifest", e);
+    }
+    // Reopening may request a different index or quantizer. Such a commit must still rebuild.
+    if (previous.dimension() != config.dimension()
+        || previous.metric() != config.metric()
+        || previous.indexType() != config.indexType()
+        || previous.quantizerKind() != QuantizerKind.NONE) {
+      return false;
+    }
+    byte[] encoded = TombstoneCodec.encode(tombstones, oldGen.physicalCount);
+    Manifest manifest =
+        new Manifest(
+            previous.dimension(),
+            previous.metric(),
+            previous.indexType(),
+            previous.quantizerKind(),
+            nextGenerationNumber,
+            System.currentTimeMillis(),
+            liveCountFrom(oldGen.physicalCount, tombstones),
+            previous.vectorsBinLength(),
+            previous.vectorsBinCrc32(),
+            previous.metadataBinLength(),
+            previous.metadataBinCrc32(),
+            previous.idmapBinLength(),
+            previous.idmapBinCrc32(),
+            previous.graphBinLength(),
+            previous.graphBinCrc32(),
+            0L,
+            0L,
+            tombstones.cardinality(),
+            encoded.length,
+            Checksums.ofBytes(encoded),
+            previous.vectorsNormalized(),
+            config.recipe().map(com.integrallis.vectors.core.EmbeddingRecipe::recipeHash));
+    publishGeneration(
+        oldGen, new TombstoneGenerationSource(oldGen.directory, previous, encoded), manifest);
+    return true;
+  }
+
+  private void publishGeneration(
+      Generation oldGen, GenerationDirectory.GenerationSource source, Manifest manifest) {
+    long newGenNumber = manifest.generationNumber();
+    GenerationDirectory.WriteResult wr;
     try {
       wr =
-          GenerationDirectory.writeGeneration(
-              config.storageRoot(),
-              newGenNumber,
-              new BufferedGenerationSource(
-                  vectorsBin,
-                  idmapBin,
-                  metadataBin,
-                  graphBin,
-                  quantizedBin,
-                  tombstonesBin,
-                  vectorsBin == null ? successor : null,
-                  metadataImage),
-              manifest);
+          GenerationDirectory.writeGeneration(config.storageRoot(), newGenNumber, source, manifest);
     } catch (IOException e) {
       throw new UncheckedIOException("Failed to write generation " + newGenNumber, e);
     }

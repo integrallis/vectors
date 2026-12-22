@@ -178,6 +178,35 @@ class QuantizedOnlyCollectionTest {
   }
 
   @Test
+  void deletionRemainsSealedWhenReopenedWithOrdinaryDefaults(@TempDir Path root) {
+    var documents = documents(new Random(17));
+    long committed;
+    try (var collection = open(root, true)) {
+      collection.addAll(documents);
+      collection.commit();
+      committed = collection.generationNumber();
+    }
+    try (var reopened =
+        VectorCollection.builder()
+            .dimension(DIMENSION)
+            .metric(SimilarityFunction.COSINE)
+            .indexType(IndexType.FLAT)
+            .storagePath(root)
+            .build()) {
+      assertThat(reopened.delete("doc-0")).isTrue();
+      assertThatThrownBy(reopened::commit)
+          .isInstanceOf(IllegalStateException.class)
+          .hasMessageContaining("sealed");
+      assertThat(reopened.generationNumber()).isEqualTo(committed);
+      assertThat(reopened.contains("doc-0")).isTrue();
+    }
+    try (var reopened = open(root, true)) {
+      assertThat(reopened.generationNumber()).isEqualTo(committed);
+      assertThat(reopened.size()).isEqualTo(COUNT);
+    }
+  }
+
+  @Test
   void refusesConfigurationsItCannotHonour(@TempDir Path root) {
     assertThatThrownBy(
             () ->

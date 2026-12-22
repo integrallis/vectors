@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.integrallis.vectors.db.QuantizedOnlyCollectionTest" tests="1" skipped="0" failures="1" errors="0" timestamp="2026-12-22T16:51:11.372Z" hostname="Brians-MacBook-Pro.local" time="1.176">
+  <properties/>
+  <testcase name="deletionRemainsSealedWhenReopenedWithOrdinaryDefaults(Path)" classname="com.integrallis.vectors.db.QuantizedOnlyCollectionTest" time="1.141">
+    <failure message="java.lang.AssertionError: &#10;Expecting actual throwable to be an instance of:&#10;  java.lang.IllegalStateException&#10;but was:&#10;  java.io.UncheckedIOException: Generation 2 written but cannot be opened; retry commit() to land a successor generation&#10;&#9;at com.integrallis.vectors.db.VectorCollectionImpl.publishGeneration(VectorCollectionImpl.java:1586)&#10;&#9;at com.integrallis.vectors.db.VectorCollectionImpl.commitTombstones(VectorCollectionImpl.java:1565)&#10;&#9;at com.integrallis.vectors.db.VectorCollectionImpl.commitPersistent(VectorCollectionImpl.java:1339)&#10;&#9;...(95 remaining lines not displayed - this can be changed with Assertions.setMaxStackTraceElementsDisplayed)" type="java.lang.AssertionError">java.lang.AssertionError: 
+Expecting actual throwable to be an instance of:
+  java.lang.IllegalStateException
+but was:
+  java.io.UncheckedIOException: Generation 2 written but cannot be opened; retry commit() to land a successor generation
+	at com.integrallis.vectors.db.VectorCollectionImpl.publishGeneration(VectorCollectionImpl.java:1586)
+	at com.integrallis.vectors.db.VectorCollectionImpl.commitTombstones(VectorCollectionImpl.java:1565)
+	at com.integrallis.vectors.db.VectorCollectionImpl.commitPersistent(VectorCollectionImpl.java:1339)
+	...(95 remaining lines not displayed - this can be changed with Assertions.setMaxStackTraceElementsDisplayed)
+	at com.integrallis.vectors.db.QuantizedOnlyCollectionTest.deletionRemainsSealedWhenReopenedWithOrdinaryDefaults(QuantizedOnlyCollectionTest.java:192)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:565)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1604)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1604)
+</failure>
+  </testcase>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
