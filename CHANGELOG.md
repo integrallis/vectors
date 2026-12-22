@@ -4,6 +4,27 @@ All notable changes to java-vectors are documented here.
 
 ## [Unreleased]
 
+## [0.1.48] - 2026-12-22
+
+### Changed
+
+- Deletion-only persistent FLAT and HNSW commits reuse durable unquantized vector, ID,
+  metadata and graph payloads, writing fresh tombstones and a manifest (#244). Filesystems
+  without hard links copy and fsync the payloads. Recovered append tails are copied only
+  through the manifest extent; predecessor files are never truncated. Compaction still
+  writes fresh payloads to remove deleted rows. Append and replacement commits retain
+  their existing rewrite behavior.
+- Reuse preserves the predecessor's normalization flag and excludes quantized or
+  reconfigured predecessors. Public persistence, replication, pinned-reader, pruning,
+  copy-fallback and publication-failure tests cover these boundaries.
+
+### Tests
+
+- Add the original downstream filtered-search workload: 20,000 records, 18,000 replacements,
+  and 38,000 physical ordinals, with narrow and broad metadata filters against a fresh exact
+  index (#230). Cover persistent and in-memory FLAT and the separately reported HNSW shape.
+  This records coverage of the earlier tombstone refill fix; it is not a new query algorithm.
+
 ## [0.1.47] - 2026-12-20
 
 Adds opt-in incremental object-store replication, verified snapshot restore and application-controlled
