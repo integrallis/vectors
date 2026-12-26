@@ -59,6 +59,14 @@ import java.util.stream.Stream;
  * publish-last discipline and follower API; its format and retention requirements are documented on
  * that factory method.
  *
+ * <p>Generation objects are immutable and CURRENT uses the backend's conditional-put contract. A
+ * delayed conditional request cannot replace a newer pointer, and a conflicting generation is
+ * refused rather than overwritten. Identical retries remain valid. This does not allocate
+ * generation numbers or support concurrent publishers: recovery must choose non-conflicting
+ * generations, and old clients making unconditional writes must be quiesced before sharing the
+ * prefix. The producer's confirmed upload boundary is {@link #lastSuccessfullyShippedGeneration()},
+ * not another writer's remote CURRENT.
+ *
  * <p>Construct directly from a {@link StorageBackend} (the caller owns its lifecycle) or via {@link
  * #toUri(String)} for a {@code file://} or {@code s3://} target (this subscriber then owns and
  * closes the backend it created).
@@ -75,6 +83,7 @@ public final class GenerationShippingSubscriber implements GenerationSubscriber,
   private final int chunkedRetention;
   private final ReentrantLock transportLock = new ReentrantLock(true);
   private final AtomicLong shipFailureCount = new AtomicLong();
+  private final AtomicLong lastSuccessfullyShippedGeneration = new AtomicLong(-1);
   private final AtomicReference<Throwable> lastShipFailure = new AtomicReference<>();
 
   /**
@@ -315,6 +324,7 @@ public final class GenerationShippingSubscriber implements GenerationSubscriber,
   private void shipQuietly(GenerationCommitEvent event) {
     try {
       ship(event);
+      lastSuccessfullyShippedGeneration.accumulateAndGet(event.generationNumber(), Math::max);
     } catch (Exception e) {
       // A replica that misses this generation will catch up on the next one (CURRENT is
       // monotonic), so log and continue rather than crash the shipping thread. Surface the
@@ -350,6 +360,20 @@ public final class GenerationShippingSubscriber implements GenerationSubscriber,
     return shipFailureCount.get();
   }
 
+  /**
+   * Highest generation this subscriber has successfully uploaded and published, or {@code -1}
+   * before any success. Includes successful identical retries. Failed or ambiguous attempts do not
+   * advance it, even if their requests later reach storage. Automatic retention must also succeed.
+   *
+   * <p>This is a producer-local observation, not a read of remote CURRENT and not a guarantee that
+   * another actor cannot later delete the snapshot. It survives close but not a new subscriber.
+   *
+   * @return the highest successfully shipped generation, or {@code -1}
+   */
+  public long lastSuccessfullyShippedGeneration() {
+    return lastSuccessfullyShippedGeneration.get();
+  }
+
   /** Most recent throwable from a failed ship, or {@code null} if none has failed. */
   public Throwable lastShipFailure() {
     return lastShipFailure.get();
@@ -365,19 +389,31 @@ public final class GenerationShippingSubscriber implements GenerationSubscriber,
       }
       return;
     }
-    byte[] previous = backend.get(keyPrefix + FileFormat.CURRENT_FILE);
+    var observed = backend.getWithEtag(keyPrefix + FileFormat.CURRENT_FILE);
+    byte[] previous = observed == null ? null : observed.value();
     if (previous != null && previous.length != Long.BYTES) {
       throw new IOException("cannot overwrite an incremental store with legacy shipping");
+    }
+    if (previous != null
+        && ByteBuffer.wrap(previous).order(ByteOrder.LITTLE_ENDIAN).getLong()
+            > event.generationNumber()) {
+      throw new IOException("cannot publish a generation older than remote CURRENT");
     }
     String genDirName = fileName(event.generationDir());
     List<Path> files = new ArrayList<>();
     try (Stream<Path> s = Files.list(event.generationDir())) {
       s.filter(Files::isRegularFile).forEach(files::add);
     }
+    // Reserve the immutable manifest before any payload, so a conflicting retry cannot add or
+    // replace files of an already-published generation. CURRENT remains the completion boundary.
+    files.sort(
+        java.util.Comparator.comparing(
+            file -> fileName(file).equals(FileFormat.MANIFEST_FILE) ? "" : fileName(file)));
     // Ship all payload files first ...
     for (Path file : files) {
       byte[] bytes = Files.readAllBytes(file);
-      backend.put(keyPrefix + genDirName + "/" + fileName(file), bytes);
+      GenerationPublication.immutable(
+          backend, keyPrefix + genDirName + "/" + fileName(file), bytes);
     }
     // ... then publish CURRENT last, so a follower never observes a partial generation.
     byte[] current =
@@ -385,7 +421,7 @@ public final class GenerationShippingSubscriber implements GenerationSubscriber,
             .order(ByteOrder.LITTLE_ENDIAN)
             .putLong(event.generationNumber())
             .array();
-    backend.put(keyPrefix + FileFormat.CURRENT_FILE, current);
+    GenerationPublication.current(backend, keyPrefix + FileFormat.CURRENT_FILE, current, observed);
   }
 
   private String describe() {
