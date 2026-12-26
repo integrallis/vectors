@@ -4,6 +4,8 @@ All notable changes to java-vectors are documented here.
 
 ## [Unreleased]
 
+## [0.1.50] - 2026-12-26
+
 ### Fixed
 
 - Persistent IVF-flat and IVF-PQ read full-precision vectors directly from generation-owned
