@@ -139,7 +139,7 @@ The factory covers `eq`, `gt`, `gte`, `lt`, `lte`, `between`, `inStr`, `inNum`, 
 | `FLAT`            | Exact brute-force scan (default)
 | `HNSW`            | HNSW graph
 | `VAMANA`          | Vamana / DiskANN graph
-| `IVF_FLAT`        | IVF with full-precision residuals
+| `IVF_FLAT`        | IVF with full-precision vectors
 | `IVF_PQ`          | IVF with product-quantized residuals
 | `CUVS_BRUTEFORCE` | GPU brute force (cuVS)
 | `CUVS_CAGRA`      | GPU CAGRA graph (cuVS)
@@ -161,6 +161,39 @@ The factory covers `eq`, `gt`, `gte`, `lt`, `lte`, `between`, `inStr`, `inNum`, 
 |===
 
 See xref:quantization.adoc[Quantization] for guidance on choosing a quantizer.
+
+== IVF pruning and persistent storage
+
+For EUCLIDEAN `IVF_FLAT`, `ivfHarmonyKeyDims` selects high-variance dimensions
+whose conservative partial squared-distance bound can skip full scoring once the
+top-k heap fills. This is an index-build setting: zero omits keys from newly built
+indexes; existing generations retain their encoded keys until rebuilt.
+COSINE, DOT, IVF-PQ and key counts exceeding the vector dimension are rejected
+when this option is enabled. It does not change `nprobe` or the search budget.
+
+[source,java]
+----
+try (var collection = VectorCollection.builder()
+    .dimension(128)
+    .metric(SimilarityFunction.EUCLIDEAN)
+    .indexType(IndexType.IVF_FLAT)
+    .ivfK(64)
+    .ivfNprobe(8)
+    .ivfHarmonyKeyDims(16)
+    .build()) {
+    // Add documents and commit to build the index with pruning keys.
+}
+----
+
+Pruning remains opt-in: fewer full-distance evaluations do not necessarily mean
+lower latency than a batched SIMD scan. Lower-level `IvfSearchResult` exposes
+`fullDistanceEvaluations()` and `partialDistancePruned()` for measurement.
+
+Persistent IVF-flat and IVF-PQ score full-precision vectors through the generation's
+memory mapping, including PQ reranking. Opening an index decodes routing/PQ metadata
+but does not copy all vectors into a heap matrix or compute a corpus-wide norm cache.
+Generation reference counting keeps the mapping alive for readers across commits.
+Training still uses arrays; this is not a claim that training is fully disk-backed.
 
 == Javadoc
 

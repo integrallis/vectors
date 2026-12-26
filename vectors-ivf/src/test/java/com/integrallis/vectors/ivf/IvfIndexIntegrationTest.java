@@ -258,7 +258,7 @@ class IvfIndexIntegrationTest {
     }
 
     @Test
-    void harmonySearch_recallAtLeast90Pct_vs_baseline() {
+    void harmonySearch_matchesBaselineOnTheSameRoutes() {
       int n = 5_000, dim = 32, k = 10, nprobe = 16;
       float[][] data = randomVecs(n, dim, 9L);
 
@@ -278,10 +278,8 @@ class IvfIndexIntegrationTest {
               new IvfBuildParams(32, 30, 0f, false, 42L, 0).withHarmony(8));
 
       int queries = 50;
-      double totalHarmonyRecall = 0.0;
       for (int q = 0; q < queries; q++) {
         float[] query = randomVecs(1, dim, 2000L + q)[0];
-        int[] gt = bruteForceTopK(query, data, k);
 
         IvfSearchResult baselineResult = baseline.search(IvfSearchRequest.of(query, k, nprobe));
         IvfSearchResult harmonyResult = harmony.search(IvfSearchRequest.of(query, k, nprobe));
@@ -289,15 +287,8 @@ class IvfIndexIntegrationTest {
         int[] baselineFound = baselineResult.hits().stream().mapToInt(IvfHit::ordinal).toArray();
         int[] harmonyFound = harmonyResult.hits().stream().mapToInt(IvfHit::ordinal).toArray();
 
-        double baselineRecall = recall(baselineFound, gt);
-        double harmonyRecall = recall(harmonyFound, gt);
-
-        // HARMONY recall must be within 10% of baseline (pruning may skip some valid results)
-        assertThat(harmonyRecall).isGreaterThanOrEqualTo(baselineRecall - 0.10);
-        totalHarmonyRecall += harmonyRecall;
+        assertThat(harmonyFound).containsExactly(baselineFound);
       }
-      double avgHarmonyRecall = totalHarmonyRecall / queries;
-      assertThat(avgHarmonyRecall).isGreaterThanOrEqualTo(0.90);
     }
 
     @Test
@@ -405,16 +396,13 @@ class IvfIndexIntegrationTest {
       // Round-trip the harmonized index
       IvfIndex decoded = IvfIndex.decode(harmonized.encode(), data, SimilarityFunction.EUCLIDEAN);
 
-      // Decoded harmonized index should give ≥ 85% recall vs the full-scan baseline
-      float[] query = randomVecs(1, dim, 101L)[0];
-      IvfSearchRequest req = IvfSearchRequest.of(query, searchK, nprobe);
-      IvfSearchRequest bruteReq = IvfSearchRequest.of(query, searchK, 20);
-
-      int[] groundTruth =
-          baseline.search(bruteReq).hits().stream().mapToInt(h -> h.ordinal()).toArray();
-      int[] decodedHits = decoded.search(req).hits().stream().mapToInt(h -> h.ordinal()).toArray();
-
-      assertThat(recall(decodedHits, groundTruth)).isGreaterThanOrEqualTo(0.85);
+      for (int q = 0; q < 20; q++) {
+        float[] query = randomVecs(1, dim, 101L + q)[0];
+        IvfSearchRequest req = IvfSearchRequest.of(query, searchK, nprobe);
+        assertThat(decoded.search(req).hits().stream().map(IvfHit::ordinal).toList())
+            .containsExactlyElementsOf(
+                baseline.search(req).hits().stream().map(IvfHit::ordinal).toList());
+      }
     }
   }
 }

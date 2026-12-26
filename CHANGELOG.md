@@ -4,6 +4,24 @@ All notable changes to java-vectors are documented here.
 
 ## [Unreleased]
 
+### Fixed
+
+- Persistent IVF-flat and IVF-PQ read full-precision vectors directly from generation-owned
+  mappings, including PQ reranking, instead of allocating and copying a full heap matrix on open
+  (#250). Training retains its array path; graph and PQ metadata remain on heap.
+- IVF partial-distance pruning uses a conservative floating-point bound and batched survivor
+  scoring. Euclidean batch tail rows now use the same reduction order as four-row groups, so
+  compacting candidates does not select a different reduction algorithm (#249).
+
+### Added
+
+- `VectorCollectionBuilder.ivfHarmonyKeyDims` enables EUCLIDEAN IVF-flat partial-distance
+  pruning through both database build paths. Zero disables it; unsupported metrics, PQ, and
+  dimensions are rejected. No new enabled default or speed claim is made.
+- IVF search results expose full-distance and partial-pruning candidate counts. Regression tests
+  cover same-route neighbors, ties, numerical bounds, persistence, concurrent mapped reads,
+  zero-vector cosine, PQ reranking and pinned-generation retirement.
+
 ## [0.1.49] - 2026-12-26
 
 ### Fixed

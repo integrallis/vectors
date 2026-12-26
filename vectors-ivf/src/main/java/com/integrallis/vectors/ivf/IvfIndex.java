@@ -42,30 +42,26 @@ import java.util.List;
  *       full-precision rescore pass re-ranks the top {@code k * rescoreFactor} ADC candidates.
  * </ul>
  *
- * <p>Full-precision vectors are retained in-heap in both modes to support rescoring and to keep the
- * codec compatible across modes. Pure-PQ storage (code-only) is a future extension.
+ * <p>Full-precision vectors are accessed through a read-only scoring source in both modes. Heap
+ * builds retain arrays; persisted indexes borrow mapped vectors for scanning and exact reranking.
  *
- * <p>HARMONY partial-distance pruning is silently ignored when PQ is enabled.
+ * <p>HARMONY partial-distance pruning requires EUCLIDEAN IVF-flat; unsupported builds are rejected.
  */
 public final class IvfIndex implements Closeable {
 
   private final BuoyIndex buoyIndex;
   private final ClusterPartition[] partitions;
-  private final float[][] vectors; // all indexed vectors [n][dim]
+  private final IvfVectors vectors;
   private final String[] ids; // optional document ids; may be null entries
   private final SimilarityFunction metric;
   // PQ state; both null when the index is IVF-flat.
   private final ProductQuantizer pq;
   private final byte[][] pqCodes; // [n][M]; pqCodes[i] is the PQ code for vectors[i]
-  // Precomputed squared L2 norms of the stored vectors (||v||^2), used by the fused batched COSINE
-  // scan so cosine reuses batchDotProduct instead of a per-row scalar cosine kernel. Null for
-  // non-COSINE metrics.
-  private final float[] vectorNormsSq;
 
   private IvfIndex(
       BuoyIndex buoyIndex,
       ClusterPartition[] partitions,
-      float[][] vectors,
+      IvfVectors vectors,
       String[] ids,
       SimilarityFunction metric,
       ProductQuantizer pq,
@@ -77,15 +73,27 @@ public final class IvfIndex implements Closeable {
     this.metric = metric;
     this.pq = pq;
     this.pqCodes = pqCodes;
-    this.vectorNormsSq = metric == SimilarityFunction.COSINE ? computeNormsSq(vectors) : null;
-  }
-
-  private static float[] computeNormsSq(float[][] vectors) {
-    float[] norms = new float[vectors.length];
-    for (int i = 0; i < vectors.length; i++) {
-      norms[i] = VectorUtil.dotProduct(vectors[i], vectors[i]);
+    if (buoyIndex.metric() != metric) throw new IllegalArgumentException("routing metric mismatch");
+    for (var partition : partitions) {
+      if (partition.centroid().length != vectors.dimension())
+        throw new IllegalArgumentException(
+            "vector source dimension differs from routing centroids");
+      for (int ordinal : partition.ordinals()) {
+        if (ordinal < 0 || ordinal >= vectors.size())
+          throw new IllegalArgumentException("partition ordinal outside vector source");
+      }
+      if (partition.hasKeyDimensions()) {
+        var seen = new java.util.BitSet(vectors.dimension());
+        for (int key : partition.keyDimensions()) {
+          if (key < 0 || key >= vectors.dimension() || seen.get(key))
+            throw new IllegalArgumentException(
+                "key dimensions must be distinct and within vector dimension");
+          seen.set(key);
+        }
+      }
     }
-    return norms;
+    if (pqCodes != null && pqCodes.length != vectors.size())
+      throw new IllegalArgumentException("PQ code count differs from vector source size");
   }
 
   /**
@@ -101,6 +109,13 @@ public final class IvfIndex implements Closeable {
   public static IvfIndex build(
       float[][] vectors, String[] ids, SimilarityFunction metric, IvfBuildParams params) {
     if (vectors.length == 0) throw new IllegalArgumentException("empty vector set");
+    if (params.harmonyKeyDims() > 0
+        && (metric != SimilarityFunction.EUCLIDEAN
+            || params.pqEnabled()
+            || params.harmonyKeyDims() > vectors[0].length)) {
+      throw new IllegalArgumentException(
+          "HARMONY requires EUCLIDEAN IVF-flat and key dimensions <= dimension");
+    }
     int n = vectors.length;
     int k = Math.min(params.k(), n);
 
@@ -160,20 +175,20 @@ public final class IvfIndex implements Closeable {
       for (int i = 0; i < n; i++) pqCodes[i] = pq.encode(residuals[i]);
     }
 
-    return new IvfIndex(buoy, partitions, vectors, ids, metric, pq, pqCodes);
+    return new IvfIndex(
+        buoy, partitions, new ArrayIvfVectors(vectors, metric), ids, metric, pq, pqCodes);
   }
 
   /**
    * Searches the index for the top-k nearest neighbours of {@code request.query()}.
    *
    * <p>Route → bulk SIMD scan per cluster (fused GEMV, 4-row unrolled) → primitive top-k heap. When
-   * HARMONY key-dimension pruning is active and the heap is saturated, falls back to a scalar path
-   * within that partition so the partial-distance lower bound stays on the hot path.
+   * HARMONY key-dimension pruning is active and the heap is saturated, surviving candidates are
+   * compacted into batches scored by the same kernel as the unpruned scan.
    *
    * <p>For EUCLIDEAN, clusters are visited in ascending centroid distance and a triangle-inequality
    * lower bound ({@code sqrt(centroidSqDist) - radius}) is compared against the current worst top-k
-   * distance; the loop terminates early once even the nearest unscanned cluster cannot contribute a
-   * competing result.
+   * distance; a cluster is skipped only when its bound cannot contribute a competing result.
    */
   public IvfSearchResult search(IvfSearchRequest request) {
     if (pq != null) return pqSearch(request);
@@ -188,13 +203,11 @@ public final class IvfIndex implements Closeable {
     TopKHeap heap = new TopKHeap(k);
     boolean euclidean = metric == SimilarityFunction.EUCLIDEAN;
     float minScore = request.minScore();
-    // ||q||^2, reused by the fused batched COSINE scan; 0 for other metrics (unused there).
-    float queryNormSq =
-        metric == SimilarityFunction.COSINE ? VectorUtil.dotProduct(query, query) : 0f;
-
-    // Reusable scratch buffers for batch SIMD scan.
-    float[][] batchRows = new float[BATCH_ROWS][];
+    IvfVectors.Scorer scorer = vectors.scorer(query, metric);
+    int[] batchOrdinals = new int[BATCH_ROWS];
     float[] batchOut = new float[BATCH_ROWS];
+    int fullDistances = 0;
+    int partialPruned = 0;
 
     int clustersScanned = 0;
     for (int i = 0; i < clusterIds.length; i++) {
@@ -225,12 +238,17 @@ public final class IvfIndex implements Closeable {
         continue;
       }
 
-      boolean prune = euclidean && partition.hasKeyDimensions();
-      if (prune && heap.isFull()) {
-        scanPartitionWithHarmony(query, ords, partition.keyDimensions(), minScore, heap);
-      } else {
-        scanPartitionBulk(query, ords, minScore, queryNormSq, heap, batchRows, batchOut);
-      }
+      int pruned =
+          scanPartition(
+              scorer,
+              ords,
+              euclidean ? partition.keyDimensions() : null,
+              minScore,
+              heap,
+              batchOrdinals,
+              batchOut);
+      partialPruned += pruned;
+      fullDistances += ords.length - pruned;
       clustersScanned++;
     }
 
@@ -240,75 +258,45 @@ public final class IvfIndex implements Closeable {
       int ord = drained.ordinals()[i];
       hits.add(new IvfHit(ord, ids != null ? ids[ord] : null, drained.scores()[i]));
     }
-    return new IvfSearchResult(hits, clustersScanned);
+    return new IvfSearchResult(hits, clustersScanned, fullDistances, partialPruned);
   }
 
   /** Batch size for fused GEMV scan. Matched to {@link VectorUtil#batchSquaredL2} unroll factor. */
   private static final int BATCH_ROWS = 64;
 
-  /**
-   * Fused 4-row SIMD scan over a partition. No per-row allocation, no pruning. All three metrics
-   * run through the batched kernels: EUCLIDEAN via {@link VectorUtil#batchSquaredL2}; DOT/MIP and
-   * COSINE via {@link VectorUtil#batchDotProduct}. COSINE divides each batched dot by {@code
-   * sqrt(||q||^2 * ||v||^2)} using the query norm ({@code queryNormSq}) and the stored-vector norms
-   * precomputed at build time ({@link #vectorNormsSq}), matching {@link VectorUtil#cosine}'s
-   * formula.
-   */
-  private void scanPartitionBulk(
-      float[] query,
+  /** Compact surviving candidates into batches without changing their traversal order. */
+  private int scanPartition(
+      IvfVectors.Scorer scorer,
       int[] ords,
+      int[] keys,
       float minScore,
-      float queryNormSq,
       TopKHeap heap,
-      float[][] rows,
-      float[] out) {
-    int n = ords.length;
-    boolean euclidean = metric == SimilarityFunction.EUCLIDEAN;
-    boolean cosine = metric == SimilarityFunction.COSINE;
-    for (int start = 0; start < n; start += BATCH_ROWS) {
-      int count = Math.min(BATCH_ROWS, n - start);
-      for (int j = 0; j < count; j++) rows[j] = vectors[ords[start + j]];
-      if (euclidean) {
-        VectorUtil.batchSquaredL2(query, rows, out, count);
-      } else {
-        VectorUtil.batchDotProduct(query, rows, out, count);
-      }
-      for (int j = 0; j < count; j++) {
-        int ord = ords[start + j];
-        float score;
-        if (euclidean) {
-          score = -out[j];
-        } else if (cosine) {
-          // Guard the zero-norm case: a zero query or zero stored vector makes the denominator 0,
-          // which yields NaN. NaN then slips past `score < minScore` (always false for NaN) and
-          // poisons TopKHeap ordering. Convention: cosine of a zero vector is 0 (no direction).
-          double denom = Math.sqrt((double) queryNormSq * (double) vectorNormsSq[ord]);
-          score = denom > 0.0 ? (float) (out[j] / denom) : 0f;
+      int[] candidates,
+      float[] scores) {
+    int pruned = 0;
+    for (int start = 0; start < ords.length; start += BATCH_ROWS) {
+      int end = Math.min(ords.length, start + BATCH_ROWS);
+      int count = 0;
+      for (int i = start; i < end; i++) {
+        int ordinal = ords[i];
+        if (keys != null && heap.isFull() && scorer.lowerBound(ordinal, keys) > -heap.worst()) {
+          pruned++;
         } else {
-          score = out[j];
+          candidates[count++] = ordinal;
         }
-        if (score < minScore) continue;
-        heap.offer(ord, score);
+      }
+      if (count == 0) continue;
+      scorer.score(candidates, count, scores);
+      for (int i = 0; i < count; i++) {
+        if (scores[i] >= minScore) heap.offer(candidates[i], scores[i]);
       }
     }
-  }
-
-  /** Scalar path preserving HARMONY partial-distance pruning. */
-  private void scanPartitionWithHarmony(
-      float[] query, int[] ords, int[] keyDims, float minScore, TopKHeap heap) {
-    for (int ordinal : ords) {
-      // Pruning is valid only for EUCLIDEAN (partial sum ≤ full sum).
-      float partialSq = DimensionAnalysis.partialSquaredDistance(query, vectors[ordinal], keyDims);
-      if (partialSq >= -heap.worst()) continue;
-      float score = score(query, vectors[ordinal]);
-      if (score < minScore) continue;
-      heap.offer(ordinal, score);
-    }
+    return pruned;
   }
 
   /** Returns the total number of indexed vectors. */
   public int size() {
-    return vectors.length;
+    return vectors.size();
   }
 
   /** Returns the number of clusters (K). */
@@ -351,7 +339,8 @@ public final class IvfIndex implements Closeable {
       ClusterPartition[] partitions,
       float[][] vectors,
       SimilarityFunction metric) {
-    return new IvfIndex(buoyIndex, partitions, vectors, null, metric, null, null);
+    return new IvfIndex(
+        buoyIndex, partitions, new ArrayIvfVectors(vectors, metric), null, metric, null, null);
   }
 
   /**
@@ -365,7 +354,8 @@ public final class IvfIndex implements Closeable {
       SimilarityFunction metric,
       ProductQuantizer pq,
       byte[][] pqCodes) {
-    return new IvfIndex(buoyIndex, partitions, vectors, null, metric, pq, pqCodes);
+    return new IvfIndex(
+        buoyIndex, partitions, new ArrayIvfVectors(vectors, metric), null, metric, pq, pqCodes);
   }
 
   /**
@@ -424,6 +414,11 @@ public final class IvfIndex implements Closeable {
    * retraining.
    */
   public static IvfIndex decode(byte[] bytes, float[][] vectors, SimilarityFunction metric) {
+    return decode(bytes, new ArrayIvfVectors(vectors, metric), metric);
+  }
+
+  /** Decodes graph/PQ metadata without reading the supplied full-precision vector source. */
+  public static IvfIndex decode(byte[] bytes, IvfVectors vectors, SimilarityFunction metric) {
     ByteBuffer buf = ByteBuffer.wrap(bytes);
 
     int buoyLen = buf.getInt();
@@ -529,7 +524,7 @@ public final class IvfIndex implements Closeable {
 
   @Override
   public void close() {
-    // no off-heap resources in Phase 1
+    // The vector source is borrowed; its owner controls the arena lifetime.
   }
 
   // --- IVF-PQ search ---
@@ -558,7 +553,7 @@ public final class IvfIndex implements Closeable {
     float[] query = request.query();
     int k = request.k();
     int rescoreFactor = request.rescoreFactor();
-    int wideK = Math.min(Math.multiplyExact(k, rescoreFactor), vectors.length);
+    int wideK = Math.min(Math.multiplyExact(k, rescoreFactor), vectors.size());
     if (wideK < 1) wideK = 1;
     int nprobe = Math.min(request.nprobe(), partitions.length);
     var route = buoyIndex.routeWithDistances(query, nprobe, request.gamma());
@@ -621,10 +616,16 @@ public final class IvfIndex implements Closeable {
       }
     } else {
       TopKHeap finalHeap = new TopKHeap(k);
-      for (int ord : wideOrds) {
-        float score = score(query, vectors[ord]);
-        if (score < minScore) continue;
-        finalHeap.offer(ord, score);
+      IvfVectors.Scorer scorer = vectors.scorer(query, metric);
+      int[] batch = new int[BATCH_ROWS];
+      float[] scores = new float[BATCH_ROWS];
+      for (int start = 0; start < wideOrds.length; start += BATCH_ROWS) {
+        int count = Math.min(BATCH_ROWS, wideOrds.length - start);
+        System.arraycopy(wideOrds, start, batch, 0, count);
+        scorer.score(batch, count, scores);
+        for (int i = 0; i < count; i++) {
+          if (scores[i] >= minScore) finalHeap.offer(batch[i], scores[i]);
+        }
       }
       TopKHeap.DrainResult drained = finalHeap.drainDescending();
       hits = new ArrayList<>(drained.ordinals().length);
@@ -633,18 +634,10 @@ public final class IvfIndex implements Closeable {
         hits.add(new IvfHit(ord, ids != null ? ids[ord] : null, drained.scores()[i]));
       }
     }
-    return new IvfSearchResult(hits, clustersScanned);
+    return new IvfSearchResult(hits, clustersScanned, rescoreFactor > 1 ? wideOrds.length : 0, 0);
   }
 
   // --- internals ---
-
-  private float score(float[] query, float[] vector) {
-    return switch (metric) {
-      case EUCLIDEAN -> -VectorUtil.squareDistance(query, vector); // negate: higher = nearer
-      case DOT_PRODUCT, MAXIMUM_INNER_PRODUCT -> VectorUtil.dotProduct(query, vector);
-      case COSINE -> VectorUtil.cosine(query, vector);
-    };
-  }
 
   private static int[] assignAll(float[][] vectors, BuoyIndex buoy) {
     int n = vectors.length;

@@ -148,6 +148,7 @@ public final class VectorCollectionBuilder {
   private float ivfGamma = 0f;
   private boolean ivfSoar = false;
   private long ivfSeed = DEFAULT_IVF_SEED;
+  private int ivfHarmonyKeyDims;
 
   // IVF_PQ-only params (null = use defaults derived from dimension at build() time)
   private Integer ivfPqSubspaces;
@@ -456,6 +457,17 @@ public final class VectorCollectionBuilder {
    */
   public VectorCollectionBuilder ivfSeed(long seed) {
     this.ivfSeed = seed;
+    return this;
+  }
+
+  /**
+   * Selects high-variance dimensions for conservative partial-distance pruning. Zero disables it
+   * (the default). Supported only for EUCLIDEAN IVF_FLAT, with at most {@code dimension} keys. This
+   * changes scanning work, not the clusters probed or the required neighbor accuracy.
+   */
+  public VectorCollectionBuilder ivfHarmonyKeyDims(int dimensions) {
+    if (dimensions < 0) throw new IllegalArgumentException("ivfHarmonyKeyDims must be nonnegative");
+    this.ivfHarmonyKeyDims = dimensions;
     return this;
   }
 
@@ -926,10 +938,23 @@ public final class VectorCollectionBuilder {
                 vamanaSeed != null ? vamanaSeed : DEFAULT_VAMANA_SEED,
                 vamanaBuildThreads)
             : null;
+    if (ivfHarmonyKeyDims > 0
+        && (indexType != IndexType.IVF_FLAT
+            || metric != SimilarityFunction.EUCLIDEAN
+            || ivfHarmonyKeyDims > dimension)) {
+      throw new IllegalArgumentException(
+          "ivfHarmonyKeyDims requires EUCLIDEAN IVF_FLAT and cannot exceed dimension");
+    }
     VectorCollectionConfig.IvfParams ivfParams =
         (indexType == IndexType.IVF_FLAT)
             ? new VectorCollectionConfig.IvfParams(
-                ivfK, Math.min(ivfNprobe, ivfK), ivfMaxIter, ivfGamma, ivfSoar, ivfSeed)
+                ivfK,
+                Math.min(ivfNprobe, ivfK),
+                ivfMaxIter,
+                ivfGamma,
+                ivfSoar,
+                ivfSeed,
+                ivfHarmonyKeyDims)
             : null;
     VectorCollectionConfig.IvfPqParams ivfPqParams =
         (indexType == IndexType.IVF_PQ)

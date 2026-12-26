@@ -22,9 +22,15 @@ import java.util.List;
  *
  * @param hits ordered list of top-k hits, descending by score; may contain fewer than k results
  *     when the index has fewer than k vectors or the minScore filter is active
+ * @param fullDistanceEvaluations full-vector candidate scores (excludes routing and PQ ADC)
+ * @param partialDistancePruned candidates skipped by the partial-distance bound
  * @param clustersSearched number of clusters that were actually scanned (after SOAR expansion)
  */
-public record IvfSearchResult(List<IvfHit> hits, int clustersSearched) {
+public record IvfSearchResult(
+    List<IvfHit> hits,
+    int clustersSearched,
+    int fullDistanceEvaluations,
+    int partialDistancePruned) {
 
   /** Returns {@code true} when no hits were found. */
   public boolean isEmpty() {
