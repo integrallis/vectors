@@ -1,0 +1,602 @@
+[
+  {
+    "label": "siftsmall-pruning",
+    "command": [
+      "/usr/bin/time",
+      "-l",
+      "/Users/briansam-bodden/.sdkman/candidates/java/25.0.3-tem/bin/java",
+      "--add-modules=jdk.incubator.vector",
+      "--enable-native-access=ALL-UNNAMED",
+      "-Xms128m",
+      "-Xmx2g",
+      "-cp",
+      "/Users/briansam-bodden/Code/java-ai/audit-artifacts/release-2026-12-20/vectors-249-250/published-diagnostics-v2/classes:/Users/briansam-bodden/Code/java-ai/projects/vectors-249-ivf-pruning/vectors-core/build/libs/vectors-core-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-249-ivf-pruning/vectors-storage/build/libs/vectors-storage-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-249-ivf-pruning/vectors-quantization/build/libs/vectors-quantization-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-249-ivf-pruning/vectors-hnsw/build/libs/vectors-hnsw-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-249-ivf-pruning/vectors-vamana/build/libs/vectors-vamana-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-249-ivf-pruning/vectors-ivf/build/libs/vectors-ivf-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-249-ivf-pruning/vectors-db/build/libs/vectors-db-0.1.49.jar:/Users/briansam-bodden/.gradle/caches/modules-2/files-2.1/org.slf4j/slf4j-api/2.0.20/7fea9d92ba67e9b3c8f03515fb202b86a1fe44f6/slf4j-api-2.0.20.jar",
+      "IvfQualification",
+      "direct",
+      "/Users/briansam-bodden/Code/java-ai/research/repos/jvector/siftsmall/siftsmall_base.fvecs",
+      "/Users/briansam-bodden/Code/java-ai/research/repos/jvector/siftsmall/siftsmall_query.fvecs",
+      "/Users/briansam-bodden/Code/java-ai/audit-artifacts/release-2026-12-20/vectors-249-250/published-diagnostics-v2/unused",
+      "IVF_FLAT"
+    ]
+  },
+  {
+    "label": "siftsmall-IVF_FLAT-prepare",
+    "command": [
+      "/usr/bin/time",
+      "-l",
+      "/Users/briansam-bodden/.sdkman/candidates/java/25.0.3-tem/bin/java",
+      "--add-modules=jdk.incubator.vector",
+      "--enable-native-access=ALL-UNNAMED",
+      "-Xms128m",
+      "-Xmx2g",
+      "-cp",
+      "/Users/briansam-bodden/Code/java-ai/audit-artifacts/release-2026-12-20/vectors-249-250/published-diagnostics-v2/classes:/Users/briansam-bodden/Code/java-ai/projects/vectors-release-0.1.49/vectors-core/build/libs/vectors-core-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-release-0.1.49/vectors-storage/build/libs/vectors-storage-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-release-0.1.49/vectors-quantization/build/libs/vectors-quantization-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-release-0.1.49/vectors-hnsw/build/libs/vectors-hnsw-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-release-0.1.49/vectors-vamana/build/libs/vectors-vamana-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-release-0.1.49/vectors-ivf/build/libs/vectors-ivf-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-release-0.1.49/vectors-db/build/libs/vectors-db-0.1.49.jar:/Users/briansam-bodden/.gradle/caches/modules-2/files-2.1/org.slf4j/slf4j-api/2.0.20/7fea9d92ba67e9b3c8f03515fb202b86a1fe44f6/slf4j-api-2.0.20.jar",
+      "IvfQualification",
+      "prepare",
+      "/Users/briansam-bodden/Code/java-ai/research/repos/jvector/siftsmall/siftsmall_base.fvecs",
+      "/Users/briansam-bodden/Code/java-ai/research/repos/jvector/siftsmall/siftsmall_query.fvecs",
+      "/Users/briansam-bodden/Code/java-ai/audit-artifacts/release-2026-12-20/vectors-249-250/published-diagnostics-v2/siftsmall-IVF_FLAT-fixture",
+      "IVF_FLAT"
+    ]
+  },
+  {
+    "label": "siftsmall-IVF_FLAT-baseline-0",
+    "command": [
+      "/usr/bin/time",
+      "-l",
+      "/Users/briansam-bodden/.sdkman/candidates/java/25.0.3-tem/bin/java",
+      "--add-modules=jdk.incubator.vector",
+      "--enable-native-access=ALL-UNNAMED",
+      "-Xms128m",
+      "-Xmx2g",
+      "-cp",
+      "/Users/briansam-bodden/Code/java-ai/audit-artifacts/release-2026-12-20/vectors-249-250/published-diagnostics-v2/classes:/Users/briansam-bodden/Code/java-ai/projects/vectors-release-0.1.49/vectors-core/build/libs/vectors-core-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-release-0.1.49/vectors-storage/build/libs/vectors-storage-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-release-0.1.49/vectors-quantization/build/libs/vectors-quantization-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-release-0.1.49/vectors-hnsw/build/libs/vectors-hnsw-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-release-0.1.49/vectors-vamana/build/libs/vectors-vamana-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-release-0.1.49/vectors-ivf/build/libs/vectors-ivf-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-release-0.1.49/vectors-db/build/libs/vectors-db-0.1.49.jar:/Users/briansam-bodden/.gradle/caches/modules-2/files-2.1/org.slf4j/slf4j-api/2.0.20/7fea9d92ba67e9b3c8f03515fb202b86a1fe44f6/slf4j-api-2.0.20.jar",
+      "IvfQualification",
+      "open",
+      "/Users/briansam-bodden/Code/java-ai/research/repos/jvector/siftsmall/siftsmall_base.fvecs",
+      "/Users/briansam-bodden/Code/java-ai/research/repos/jvector/siftsmall/siftsmall_query.fvecs",
+      "/Users/briansam-bodden/Code/java-ai/audit-artifacts/release-2026-12-20/vectors-249-250/published-diagnostics-v2/siftsmall-IVF_FLAT-fixture",
+      "IVF_FLAT"
+    ]
+  },
+  {
+    "label": "siftsmall-IVF_FLAT-candidate-0",
+    "command": [
+      "/usr/bin/time",
+      "-l",
+      "/Users/briansam-bodden/.sdkman/candidates/java/25.0.3-tem/bin/java",
+      "--add-modules=jdk.incubator.vector",
+      "--enable-native-access=ALL-UNNAMED",
+      "-Xms128m",
+      "-Xmx2g",
+      "-cp",
+      "/Users/briansam-bodden/Code/java-ai/audit-artifacts/release-2026-12-20/vectors-249-250/published-diagnostics-v2/classes:/Users/briansam-bodden/Code/java-ai/projects/vectors-249-ivf-pruning/vectors-core/build/libs/vectors-core-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-249-ivf-pruning/vectors-storage/build/libs/vectors-storage-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-249-ivf-pruning/vectors-quantization/build/libs/vectors-quantization-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-249-ivf-pruning/vectors-hnsw/build/libs/vectors-hnsw-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-249-ivf-pruning/vectors-vamana/build/libs/vectors-vamana-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-249-ivf-pruning/vectors-ivf/build/libs/vectors-ivf-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-249-ivf-pruning/vectors-db/build/libs/vectors-db-0.1.49.jar:/Users/briansam-bodden/.gradle/caches/modules-2/files-2.1/org.slf4j/slf4j-api/2.0.20/7fea9d92ba67e9b3c8f03515fb202b86a1fe44f6/slf4j-api-2.0.20.jar",
+      "IvfQualification",
+      "open",
+      "/Users/briansam-bodden/Code/java-ai/research/repos/jvector/siftsmall/siftsmall_base.fvecs",
+      "/Users/briansam-bodden/Code/java-ai/research/repos/jvector/siftsmall/siftsmall_query.fvecs",
+      "/Users/briansam-bodden/Code/java-ai/audit-artifacts/release-2026-12-20/vectors-249-250/published-diagnostics-v2/siftsmall-IVF_FLAT-fixture",
+      "IVF_FLAT"
+    ]
+  },
+  {
+    "label": "siftsmall-IVF_FLAT-candidate-1",
+    "command": [
+      "/usr/bin/time",
+      "-l",
+      "/Users/briansam-bodden/.sdkman/candidates/java/25.0.3-tem/bin/java",
+      "--add-modules=jdk.incubator.vector",
+      "--enable-native-access=ALL-UNNAMED",
+      "-Xms128m",
+      "-Xmx2g",
+      "-cp",
+      "/Users/briansam-bodden/Code/java-ai/audit-artifacts/release-2026-12-20/vectors-249-250/published-diagnostics-v2/classes:/Users/briansam-bodden/Code/java-ai/projects/vectors-249-ivf-pruning/vectors-core/build/libs/vectors-core-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-249-ivf-pruning/vectors-storage/build/libs/vectors-storage-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-249-ivf-pruning/vectors-quantization/build/libs/vectors-quantization-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-249-ivf-pruning/vectors-hnsw/build/libs/vectors-hnsw-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-249-ivf-pruning/vectors-vamana/build/libs/vectors-vamana-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-249-ivf-pruning/vectors-ivf/build/libs/vectors-ivf-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-249-ivf-pruning/vectors-db/build/libs/vectors-db-0.1.49.jar:/Users/briansam-bodden/.gradle/caches/modules-2/files-2.1/org.slf4j/slf4j-api/2.0.20/7fea9d92ba67e9b3c8f03515fb202b86a1fe44f6/slf4j-api-2.0.20.jar",
+      "IvfQualification",
+      "open",
+      "/Users/briansam-bodden/Code/java-ai/research/repos/jvector/siftsmall/siftsmall_base.fvecs",
+      "/Users/briansam-bodden/Code/java-ai/research/repos/jvector/siftsmall/siftsmall_query.fvecs",
+      "/Users/briansam-bodden/Code/java-ai/audit-artifacts/release-2026-12-20/vectors-249-250/published-diagnostics-v2/siftsmall-IVF_FLAT-fixture",
+      "IVF_FLAT"
+    ]
+  },
+  {
+    "label": "siftsmall-IVF_FLAT-baseline-1",
+    "command": [
+      "/usr/bin/time",
+      "-l",
+      "/Users/briansam-bodden/.sdkman/candidates/java/25.0.3-tem/bin/java",
+      "--add-modules=jdk.incubator.vector",
+      "--enable-native-access=ALL-UNNAMED",
+      "-Xms128m",
+      "-Xmx2g",
+      "-cp",
+      "/Users/briansam-bodden/Code/java-ai/audit-artifacts/release-2026-12-20/vectors-249-250/published-diagnostics-v2/classes:/Users/briansam-bodden/Code/java-ai/projects/vectors-release-0.1.49/vectors-core/build/libs/vectors-core-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-release-0.1.49/vectors-storage/build/libs/vectors-storage-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-release-0.1.49/vectors-quantization/build/libs/vectors-quantization-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-release-0.1.49/vectors-hnsw/build/libs/vectors-hnsw-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-release-0.1.49/vectors-vamana/build/libs/vectors-vamana-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-release-0.1.49/vectors-ivf/build/libs/vectors-ivf-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-release-0.1.49/vectors-db/build/libs/vectors-db-0.1.49.jar:/Users/briansam-bodden/.gradle/caches/modules-2/files-2.1/org.slf4j/slf4j-api/2.0.20/7fea9d92ba67e9b3c8f03515fb202b86a1fe44f6/slf4j-api-2.0.20.jar",
+      "IvfQualification",
+      "open",
+      "/Users/briansam-bodden/Code/java-ai/research/repos/jvector/siftsmall/siftsmall_base.fvecs",
+      "/Users/briansam-bodden/Code/java-ai/research/repos/jvector/siftsmall/siftsmall_query.fvecs",
+      "/Users/briansam-bodden/Code/java-ai/audit-artifacts/release-2026-12-20/vectors-249-250/published-diagnostics-v2/siftsmall-IVF_FLAT-fixture",
+      "IVF_FLAT"
+    ]
+  },
+  {
+    "label": "siftsmall-IVF_FLAT-baseline-2",
+    "command": [
+      "/usr/bin/time",
+      "-l",
+      "/Users/briansam-bodden/.sdkman/candidates/java/25.0.3-tem/bin/java",
+      "--add-modules=jdk.incubator.vector",
+      "--enable-native-access=ALL-UNNAMED",
+      "-Xms128m",
+      "-Xmx2g",
+      "-cp",
+      "/Users/briansam-bodden/Code/java-ai/audit-artifacts/release-2026-12-20/vectors-249-250/published-diagnostics-v2/classes:/Users/briansam-bodden/Code/java-ai/projects/vectors-release-0.1.49/vectors-core/build/libs/vectors-core-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-release-0.1.49/vectors-storage/build/libs/vectors-storage-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-release-0.1.49/vectors-quantization/build/libs/vectors-quantization-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-release-0.1.49/vectors-hnsw/build/libs/vectors-hnsw-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-release-0.1.49/vectors-vamana/build/libs/vectors-vamana-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-release-0.1.49/vectors-ivf/build/libs/vectors-ivf-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-release-0.1.49/vectors-db/build/libs/vectors-db-0.1.49.jar:/Users/briansam-bodden/.gradle/caches/modules-2/files-2.1/org.slf4j/slf4j-api/2.0.20/7fea9d92ba67e9b3c8f03515fb202b86a1fe44f6/slf4j-api-2.0.20.jar",
+      "IvfQualification",
+      "open",
+      "/Users/briansam-bodden/Code/java-ai/research/repos/jvector/siftsmall/siftsmall_base.fvecs",
+      "/Users/briansam-bodden/Code/java-ai/research/repos/jvector/siftsmall/siftsmall_query.fvecs",
+      "/Users/briansam-bodden/Code/java-ai/audit-artifacts/release-2026-12-20/vectors-249-250/published-diagnostics-v2/siftsmall-IVF_FLAT-fixture",
+      "IVF_FLAT"
+    ]
+  },
+  {
+    "label": "siftsmall-IVF_FLAT-candidate-2",
+    "command": [
+      "/usr/bin/time",
+      "-l",
+      "/Users/briansam-bodden/.sdkman/candidates/java/25.0.3-tem/bin/java",
+      "--add-modules=jdk.incubator.vector",
+      "--enable-native-access=ALL-UNNAMED",
+      "-Xms128m",
+      "-Xmx2g",
+      "-cp",
+      "/Users/briansam-bodden/Code/java-ai/audit-artifacts/release-2026-12-20/vectors-249-250/published-diagnostics-v2/classes:/Users/briansam-bodden/Code/java-ai/projects/vectors-249-ivf-pruning/vectors-core/build/libs/vectors-core-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-249-ivf-pruning/vectors-storage/build/libs/vectors-storage-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-249-ivf-pruning/vectors-quantization/build/libs/vectors-quantization-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-249-ivf-pruning/vectors-hnsw/build/libs/vectors-hnsw-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-249-ivf-pruning/vectors-vamana/build/libs/vectors-vamana-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-249-ivf-pruning/vectors-ivf/build/libs/vectors-ivf-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-249-ivf-pruning/vectors-db/build/libs/vectors-db-0.1.49.jar:/Users/briansam-bodden/.gradle/caches/modules-2/files-2.1/org.slf4j/slf4j-api/2.0.20/7fea9d92ba67e9b3c8f03515fb202b86a1fe44f6/slf4j-api-2.0.20.jar",
+      "IvfQualification",
+      "open",
+      "/Users/briansam-bodden/Code/java-ai/research/repos/jvector/siftsmall/siftsmall_base.fvecs",
+      "/Users/briansam-bodden/Code/java-ai/research/repos/jvector/siftsmall/siftsmall_query.fvecs",
+      "/Users/briansam-bodden/Code/java-ai/audit-artifacts/release-2026-12-20/vectors-249-250/published-diagnostics-v2/siftsmall-IVF_FLAT-fixture",
+      "IVF_FLAT"
+    ]
+  },
+  {
+    "label": "siftsmall-IVF_PQ-prepare",
+    "command": [
+      "/usr/bin/time",
+      "-l",
+      "/Users/briansam-bodden/.sdkman/candidates/java/25.0.3-tem/bin/java",
+      "--add-modules=jdk.incubator.vector",
+      "--enable-native-access=ALL-UNNAMED",
+      "-Xms128m",
+      "-Xmx2g",
+      "-cp",
+      "/Users/briansam-bodden/Code/java-ai/audit-artifacts/release-2026-12-20/vectors-249-250/published-diagnostics-v2/classes:/Users/briansam-bodden/Code/java-ai/projects/vectors-release-0.1.49/vectors-core/build/libs/vectors-core-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-release-0.1.49/vectors-storage/build/libs/vectors-storage-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-release-0.1.49/vectors-quantization/build/libs/vectors-quantization-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-release-0.1.49/vectors-hnsw/build/libs/vectors-hnsw-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-release-0.1.49/vectors-vamana/build/libs/vectors-vamana-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-release-0.1.49/vectors-ivf/build/libs/vectors-ivf-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-release-0.1.49/vectors-db/build/libs/vectors-db-0.1.49.jar:/Users/briansam-bodden/.gradle/caches/modules-2/files-2.1/org.slf4j/slf4j-api/2.0.20/7fea9d92ba67e9b3c8f03515fb202b86a1fe44f6/slf4j-api-2.0.20.jar",
+      "IvfQualification",
+      "prepare",
+      "/Users/briansam-bodden/Code/java-ai/research/repos/jvector/siftsmall/siftsmall_base.fvecs",
+      "/Users/briansam-bodden/Code/java-ai/research/repos/jvector/siftsmall/siftsmall_query.fvecs",
+      "/Users/briansam-bodden/Code/java-ai/audit-artifacts/release-2026-12-20/vectors-249-250/published-diagnostics-v2/siftsmall-IVF_PQ-fixture",
+      "IVF_PQ"
+    ]
+  },
+  {
+    "label": "siftsmall-IVF_PQ-baseline-0",
+    "command": [
+      "/usr/bin/time",
+      "-l",
+      "/Users/briansam-bodden/.sdkman/candidates/java/25.0.3-tem/bin/java",
+      "--add-modules=jdk.incubator.vector",
+      "--enable-native-access=ALL-UNNAMED",
+      "-Xms128m",
+      "-Xmx2g",
+      "-cp",
+      "/Users/briansam-bodden/Code/java-ai/audit-artifacts/release-2026-12-20/vectors-249-250/published-diagnostics-v2/classes:/Users/briansam-bodden/Code/java-ai/projects/vectors-release-0.1.49/vectors-core/build/libs/vectors-core-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-release-0.1.49/vectors-storage/build/libs/vectors-storage-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-release-0.1.49/vectors-quantization/build/libs/vectors-quantization-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-release-0.1.49/vectors-hnsw/build/libs/vectors-hnsw-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-release-0.1.49/vectors-vamana/build/libs/vectors-vamana-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-release-0.1.49/vectors-ivf/build/libs/vectors-ivf-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-release-0.1.49/vectors-db/build/libs/vectors-db-0.1.49.jar:/Users/briansam-bodden/.gradle/caches/modules-2/files-2.1/org.slf4j/slf4j-api/2.0.20/7fea9d92ba67e9b3c8f03515fb202b86a1fe44f6/slf4j-api-2.0.20.jar",
+      "IvfQualification",
+      "open",
+      "/Users/briansam-bodden/Code/java-ai/research/repos/jvector/siftsmall/siftsmall_base.fvecs",
+      "/Users/briansam-bodden/Code/java-ai/research/repos/jvector/siftsmall/siftsmall_query.fvecs",
+      "/Users/briansam-bodden/Code/java-ai/audit-artifacts/release-2026-12-20/vectors-249-250/published-diagnostics-v2/siftsmall-IVF_PQ-fixture",
+      "IVF_PQ"
+    ]
+  },
+  {
+    "label": "siftsmall-IVF_PQ-candidate-0",
+    "command": [
+      "/usr/bin/time",
+      "-l",
+      "/Users/briansam-bodden/.sdkman/candidates/java/25.0.3-tem/bin/java",
+      "--add-modules=jdk.incubator.vector",
+      "--enable-native-access=ALL-UNNAMED",
+      "-Xms128m",
+      "-Xmx2g",
+      "-cp",
+      "/Users/briansam-bodden/Code/java-ai/audit-artifacts/release-2026-12-20/vectors-249-250/published-diagnostics-v2/classes:/Users/briansam-bodden/Code/java-ai/projects/vectors-249-ivf-pruning/vectors-core/build/libs/vectors-core-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-249-ivf-pruning/vectors-storage/build/libs/vectors-storage-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-249-ivf-pruning/vectors-quantization/build/libs/vectors-quantization-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-249-ivf-pruning/vectors-hnsw/build/libs/vectors-hnsw-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-249-ivf-pruning/vectors-vamana/build/libs/vectors-vamana-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-249-ivf-pruning/vectors-ivf/build/libs/vectors-ivf-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-249-ivf-pruning/vectors-db/build/libs/vectors-db-0.1.49.jar:/Users/briansam-bodden/.gradle/caches/modules-2/files-2.1/org.slf4j/slf4j-api/2.0.20/7fea9d92ba67e9b3c8f03515fb202b86a1fe44f6/slf4j-api-2.0.20.jar",
+      "IvfQualification",
+      "open",
+      "/Users/briansam-bodden/Code/java-ai/research/repos/jvector/siftsmall/siftsmall_base.fvecs",
+      "/Users/briansam-bodden/Code/java-ai/research/repos/jvector/siftsmall/siftsmall_query.fvecs",
+      "/Users/briansam-bodden/Code/java-ai/audit-artifacts/release-2026-12-20/vectors-249-250/published-diagnostics-v2/siftsmall-IVF_PQ-fixture",
+      "IVF_PQ"
+    ]
+  },
+  {
+    "label": "siftsmall-IVF_PQ-candidate-1",
+    "command": [
+      "/usr/bin/time",
+      "-l",
+      "/Users/briansam-bodden/.sdkman/candidates/java/25.0.3-tem/bin/java",
+      "--add-modules=jdk.incubator.vector",
+      "--enable-native-access=ALL-UNNAMED",
+      "-Xms128m",
+      "-Xmx2g",
+      "-cp",
+      "/Users/briansam-bodden/Code/java-ai/audit-artifacts/release-2026-12-20/vectors-249-250/published-diagnostics-v2/classes:/Users/briansam-bodden/Code/java-ai/projects/vectors-249-ivf-pruning/vectors-core/build/libs/vectors-core-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-249-ivf-pruning/vectors-storage/build/libs/vectors-storage-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-249-ivf-pruning/vectors-quantization/build/libs/vectors-quantization-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-249-ivf-pruning/vectors-hnsw/build/libs/vectors-hnsw-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-249-ivf-pruning/vectors-vamana/build/libs/vectors-vamana-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-249-ivf-pruning/vectors-ivf/build/libs/vectors-ivf-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-249-ivf-pruning/vectors-db/build/libs/vectors-db-0.1.49.jar:/Users/briansam-bodden/.gradle/caches/modules-2/files-2.1/org.slf4j/slf4j-api/2.0.20/7fea9d92ba67e9b3c8f03515fb202b86a1fe44f6/slf4j-api-2.0.20.jar",
+      "IvfQualification",
+      "open",
+      "/Users/briansam-bodden/Code/java-ai/research/repos/jvector/siftsmall/siftsmall_base.fvecs",
+      "/Users/briansam-bodden/Code/java-ai/research/repos/jvector/siftsmall/siftsmall_query.fvecs",
+      "/Users/briansam-bodden/Code/java-ai/audit-artifacts/release-2026-12-20/vectors-249-250/published-diagnostics-v2/siftsmall-IVF_PQ-fixture",
+      "IVF_PQ"
+    ]
+  },
+  {
+    "label": "siftsmall-IVF_PQ-baseline-1",
+    "command": [
+      "/usr/bin/time",
+      "-l",
+      "/Users/briansam-bodden/.sdkman/candidates/java/25.0.3-tem/bin/java",
+      "--add-modules=jdk.incubator.vector",
+      "--enable-native-access=ALL-UNNAMED",
+      "-Xms128m",
+      "-Xmx2g",
+      "-cp",
+      "/Users/briansam-bodden/Code/java-ai/audit-artifacts/release-2026-12-20/vectors-249-250/published-diagnostics-v2/classes:/Users/briansam-bodden/Code/java-ai/projects/vectors-release-0.1.49/vectors-core/build/libs/vectors-core-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-release-0.1.49/vectors-storage/build/libs/vectors-storage-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-release-0.1.49/vectors-quantization/build/libs/vectors-quantization-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-release-0.1.49/vectors-hnsw/build/libs/vectors-hnsw-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-release-0.1.49/vectors-vamana/build/libs/vectors-vamana-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-release-0.1.49/vectors-ivf/build/libs/vectors-ivf-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-release-0.1.49/vectors-db/build/libs/vectors-db-0.1.49.jar:/Users/briansam-bodden/.gradle/caches/modules-2/files-2.1/org.slf4j/slf4j-api/2.0.20/7fea9d92ba67e9b3c8f03515fb202b86a1fe44f6/slf4j-api-2.0.20.jar",
+      "IvfQualification",
+      "open",
+      "/Users/briansam-bodden/Code/java-ai/research/repos/jvector/siftsmall/siftsmall_base.fvecs",
+      "/Users/briansam-bodden/Code/java-ai/research/repos/jvector/siftsmall/siftsmall_query.fvecs",
+      "/Users/briansam-bodden/Code/java-ai/audit-artifacts/release-2026-12-20/vectors-249-250/published-diagnostics-v2/siftsmall-IVF_PQ-fixture",
+      "IVF_PQ"
+    ]
+  },
+  {
+    "label": "siftsmall-IVF_PQ-baseline-2",
+    "command": [
+      "/usr/bin/time",
+      "-l",
+      "/Users/briansam-bodden/.sdkman/candidates/java/25.0.3-tem/bin/java",
+      "--add-modules=jdk.incubator.vector",
+      "--enable-native-access=ALL-UNNAMED",
+      "-Xms128m",
+      "-Xmx2g",
+      "-cp",
+      "/Users/briansam-bodden/Code/java-ai/audit-artifacts/release-2026-12-20/vectors-249-250/published-diagnostics-v2/classes:/Users/briansam-bodden/Code/java-ai/projects/vectors-release-0.1.49/vectors-core/build/libs/vectors-core-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-release-0.1.49/vectors-storage/build/libs/vectors-storage-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-release-0.1.49/vectors-quantization/build/libs/vectors-quantization-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-release-0.1.49/vectors-hnsw/build/libs/vectors-hnsw-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-release-0.1.49/vectors-vamana/build/libs/vectors-vamana-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-release-0.1.49/vectors-ivf/build/libs/vectors-ivf-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-release-0.1.49/vectors-db/build/libs/vectors-db-0.1.49.jar:/Users/briansam-bodden/.gradle/caches/modules-2/files-2.1/org.slf4j/slf4j-api/2.0.20/7fea9d92ba67e9b3c8f03515fb202b86a1fe44f6/slf4j-api-2.0.20.jar",
+      "IvfQualification",
+      "open",
+      "/Users/briansam-bodden/Code/java-ai/research/repos/jvector/siftsmall/siftsmall_base.fvecs",
+      "/Users/briansam-bodden/Code/java-ai/research/repos/jvector/siftsmall/siftsmall_query.fvecs",
+      "/Users/briansam-bodden/Code/java-ai/audit-artifacts/release-2026-12-20/vectors-249-250/published-diagnostics-v2/siftsmall-IVF_PQ-fixture",
+      "IVF_PQ"
+    ]
+  },
+  {
+    "label": "siftsmall-IVF_PQ-candidate-2",
+    "command": [
+      "/usr/bin/time",
+      "-l",
+      "/Users/briansam-bodden/.sdkman/candidates/java/25.0.3-tem/bin/java",
+      "--add-modules=jdk.incubator.vector",
+      "--enable-native-access=ALL-UNNAMED",
+      "-Xms128m",
+      "-Xmx2g",
+      "-cp",
+      "/Users/briansam-bodden/Code/java-ai/audit-artifacts/release-2026-12-20/vectors-249-250/published-diagnostics-v2/classes:/Users/briansam-bodden/Code/java-ai/projects/vectors-249-ivf-pruning/vectors-core/build/libs/vectors-core-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-249-ivf-pruning/vectors-storage/build/libs/vectors-storage-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-249-ivf-pruning/vectors-quantization/build/libs/vectors-quantization-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-249-ivf-pruning/vectors-hnsw/build/libs/vectors-hnsw-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-249-ivf-pruning/vectors-vamana/build/libs/vectors-vamana-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-249-ivf-pruning/vectors-ivf/build/libs/vectors-ivf-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-249-ivf-pruning/vectors-db/build/libs/vectors-db-0.1.49.jar:/Users/briansam-bodden/.gradle/caches/modules-2/files-2.1/org.slf4j/slf4j-api/2.0.20/7fea9d92ba67e9b3c8f03515fb202b86a1fe44f6/slf4j-api-2.0.20.jar",
+      "IvfQualification",
+      "open",
+      "/Users/briansam-bodden/Code/java-ai/research/repos/jvector/siftsmall/siftsmall_base.fvecs",
+      "/Users/briansam-bodden/Code/java-ai/research/repos/jvector/siftsmall/siftsmall_query.fvecs",
+      "/Users/briansam-bodden/Code/java-ai/audit-artifacts/release-2026-12-20/vectors-249-250/published-diagnostics-v2/siftsmall-IVF_PQ-fixture",
+      "IVF_PQ"
+    ]
+  },
+  {
+    "label": "fashion10k-pruning",
+    "command": [
+      "/usr/bin/time",
+      "-l",
+      "/Users/briansam-bodden/.sdkman/candidates/java/25.0.3-tem/bin/java",
+      "--add-modules=jdk.incubator.vector",
+      "--enable-native-access=ALL-UNNAMED",
+      "-Xms128m",
+      "-Xmx2g",
+      "-cp",
+      "/Users/briansam-bodden/Code/java-ai/audit-artifacts/release-2026-12-20/vectors-249-250/published-diagnostics-v2/classes:/Users/briansam-bodden/Code/java-ai/projects/vectors-249-ivf-pruning/vectors-core/build/libs/vectors-core-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-249-ivf-pruning/vectors-storage/build/libs/vectors-storage-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-249-ivf-pruning/vectors-quantization/build/libs/vectors-quantization-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-249-ivf-pruning/vectors-hnsw/build/libs/vectors-hnsw-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-249-ivf-pruning/vectors-vamana/build/libs/vectors-vamana-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-249-ivf-pruning/vectors-ivf/build/libs/vectors-ivf-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-249-ivf-pruning/vectors-db/build/libs/vectors-db-0.1.49.jar:/Users/briansam-bodden/.gradle/caches/modules-2/files-2.1/org.slf4j/slf4j-api/2.0.20/7fea9d92ba67e9b3c8f03515fb202b86a1fe44f6/slf4j-api-2.0.20.jar",
+      "IvfQualification",
+      "direct",
+      "/Users/briansam-bodden/Code/java-ai/research/vectors-vps-search-20261003/published-inputs/fashion-mnist-784-euclidean-train.fbin",
+      "/Users/briansam-bodden/Code/java-ai/research/vectors-vps-search-20261003/published-inputs/fashion-mnist-784-euclidean-test.fbin",
+      "/Users/briansam-bodden/Code/java-ai/audit-artifacts/release-2026-12-20/vectors-249-250/published-diagnostics-v2/unused",
+      "IVF_FLAT"
+    ]
+  },
+  {
+    "label": "fashion10k-IVF_FLAT-prepare",
+    "command": [
+      "/usr/bin/time",
+      "-l",
+      "/Users/briansam-bodden/.sdkman/candidates/java/25.0.3-tem/bin/java",
+      "--add-modules=jdk.incubator.vector",
+      "--enable-native-access=ALL-UNNAMED",
+      "-Xms128m",
+      "-Xmx2g",
+      "-cp",
+      "/Users/briansam-bodden/Code/java-ai/audit-artifacts/release-2026-12-20/vectors-249-250/published-diagnostics-v2/classes:/Users/briansam-bodden/Code/java-ai/projects/vectors-release-0.1.49/vectors-core/build/libs/vectors-core-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-release-0.1.49/vectors-storage/build/libs/vectors-storage-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-release-0.1.49/vectors-quantization/build/libs/vectors-quantization-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-release-0.1.49/vectors-hnsw/build/libs/vectors-hnsw-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-release-0.1.49/vectors-vamana/build/libs/vectors-vamana-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-release-0.1.49/vectors-ivf/build/libs/vectors-ivf-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-release-0.1.49/vectors-db/build/libs/vectors-db-0.1.49.jar:/Users/briansam-bodden/.gradle/caches/modules-2/files-2.1/org.slf4j/slf4j-api/2.0.20/7fea9d92ba67e9b3c8f03515fb202b86a1fe44f6/slf4j-api-2.0.20.jar",
+      "IvfQualification",
+      "prepare",
+      "/Users/briansam-bodden/Code/java-ai/research/vectors-vps-search-20261003/published-inputs/fashion-mnist-784-euclidean-train.fbin",
+      "/Users/briansam-bodden/Code/java-ai/research/vectors-vps-search-20261003/published-inputs/fashion-mnist-784-euclidean-test.fbin",
+      "/Users/briansam-bodden/Code/java-ai/audit-artifacts/release-2026-12-20/vectors-249-250/published-diagnostics-v2/fashion10k-IVF_FLAT-fixture",
+      "IVF_FLAT"
+    ]
+  },
+  {
+    "label": "fashion10k-IVF_FLAT-baseline-0",
+    "command": [
+      "/usr/bin/time",
+      "-l",
+      "/Users/briansam-bodden/.sdkman/candidates/java/25.0.3-tem/bin/java",
+      "--add-modules=jdk.incubator.vector",
+      "--enable-native-access=ALL-UNNAMED",
+      "-Xms128m",
+      "-Xmx2g",
+      "-cp",
+      "/Users/briansam-bodden/Code/java-ai/audit-artifacts/release-2026-12-20/vectors-249-250/published-diagnostics-v2/classes:/Users/briansam-bodden/Code/java-ai/projects/vectors-release-0.1.49/vectors-core/build/libs/vectors-core-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-release-0.1.49/vectors-storage/build/libs/vectors-storage-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-release-0.1.49/vectors-quantization/build/libs/vectors-quantization-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-release-0.1.49/vectors-hnsw/build/libs/vectors-hnsw-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-release-0.1.49/vectors-vamana/build/libs/vectors-vamana-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-release-0.1.49/vectors-ivf/build/libs/vectors-ivf-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-release-0.1.49/vectors-db/build/libs/vectors-db-0.1.49.jar:/Users/briansam-bodden/.gradle/caches/modules-2/files-2.1/org.slf4j/slf4j-api/2.0.20/7fea9d92ba67e9b3c8f03515fb202b86a1fe44f6/slf4j-api-2.0.20.jar",
+      "IvfQualification",
+      "open",
+      "/Users/briansam-bodden/Code/java-ai/research/vectors-vps-search-20261003/published-inputs/fashion-mnist-784-euclidean-train.fbin",
+      "/Users/briansam-bodden/Code/java-ai/research/vectors-vps-search-20261003/published-inputs/fashion-mnist-784-euclidean-test.fbin",
+      "/Users/briansam-bodden/Code/java-ai/audit-artifacts/release-2026-12-20/vectors-249-250/published-diagnostics-v2/fashion10k-IVF_FLAT-fixture",
+      "IVF_FLAT"
+    ]
+  },
+  {
+    "label": "fashion10k-IVF_FLAT-candidate-0",
+    "command": [
+      "/usr/bin/time",
+      "-l",
+      "/Users/briansam-bodden/.sdkman/candidates/java/25.0.3-tem/bin/java",
+      "--add-modules=jdk.incubator.vector",
+      "--enable-native-access=ALL-UNNAMED",
+      "-Xms128m",
+      "-Xmx2g",
+      "-cp",
+      "/Users/briansam-bodden/Code/java-ai/audit-artifacts/release-2026-12-20/vectors-249-250/published-diagnostics-v2/classes:/Users/briansam-bodden/Code/java-ai/projects/vectors-249-ivf-pruning/vectors-core/build/libs/vectors-core-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-249-ivf-pruning/vectors-storage/build/libs/vectors-storage-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-249-ivf-pruning/vectors-quantization/build/libs/vectors-quantization-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-249-ivf-pruning/vectors-hnsw/build/libs/vectors-hnsw-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-249-ivf-pruning/vectors-vamana/build/libs/vectors-vamana-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-249-ivf-pruning/vectors-ivf/build/libs/vectors-ivf-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-249-ivf-pruning/vectors-db/build/libs/vectors-db-0.1.49.jar:/Users/briansam-bodden/.gradle/caches/modules-2/files-2.1/org.slf4j/slf4j-api/2.0.20/7fea9d92ba67e9b3c8f03515fb202b86a1fe44f6/slf4j-api-2.0.20.jar",
+      "IvfQualification",
+      "open",
+      "/Users/briansam-bodden/Code/java-ai/research/vectors-vps-search-20261003/published-inputs/fashion-mnist-784-euclidean-train.fbin",
+      "/Users/briansam-bodden/Code/java-ai/research/vectors-vps-search-20261003/published-inputs/fashion-mnist-784-euclidean-test.fbin",
+      "/Users/briansam-bodden/Code/java-ai/audit-artifacts/release-2026-12-20/vectors-249-250/published-diagnostics-v2/fashion10k-IVF_FLAT-fixture",
+      "IVF_FLAT"
+    ]
+  },
+  {
+    "label": "fashion10k-IVF_FLAT-candidate-1",
+    "command": [
+      "/usr/bin/time",
+      "-l",
+      "/Users/briansam-bodden/.sdkman/candidates/java/25.0.3-tem/bin/java",
+      "--add-modules=jdk.incubator.vector",
+      "--enable-native-access=ALL-UNNAMED",
+      "-Xms128m",
+      "-Xmx2g",
+      "-cp",
+      "/Users/briansam-bodden/Code/java-ai/audit-artifacts/release-2026-12-20/vectors-249-250/published-diagnostics-v2/classes:/Users/briansam-bodden/Code/java-ai/projects/vectors-249-ivf-pruning/vectors-core/build/libs/vectors-core-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-249-ivf-pruning/vectors-storage/build/libs/vectors-storage-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-249-ivf-pruning/vectors-quantization/build/libs/vectors-quantization-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-249-ivf-pruning/vectors-hnsw/build/libs/vectors-hnsw-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-249-ivf-pruning/vectors-vamana/build/libs/vectors-vamana-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-249-ivf-pruning/vectors-ivf/build/libs/vectors-ivf-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-249-ivf-pruning/vectors-db/build/libs/vectors-db-0.1.49.jar:/Users/briansam-bodden/.gradle/caches/modules-2/files-2.1/org.slf4j/slf4j-api/2.0.20/7fea9d92ba67e9b3c8f03515fb202b86a1fe44f6/slf4j-api-2.0.20.jar",
+      "IvfQualification",
+      "open",
+      "/Users/briansam-bodden/Code/java-ai/research/vectors-vps-search-20261003/published-inputs/fashion-mnist-784-euclidean-train.fbin",
+      "/Users/briansam-bodden/Code/java-ai/research/vectors-vps-search-20261003/published-inputs/fashion-mnist-784-euclidean-test.fbin",
+      "/Users/briansam-bodden/Code/java-ai/audit-artifacts/release-2026-12-20/vectors-249-250/published-diagnostics-v2/fashion10k-IVF_FLAT-fixture",
+      "IVF_FLAT"
+    ]
+  },
+  {
+    "label": "fashion10k-IVF_FLAT-baseline-1",
+    "command": [
+      "/usr/bin/time",
+      "-l",
+      "/Users/briansam-bodden/.sdkman/candidates/java/25.0.3-tem/bin/java",
+      "--add-modules=jdk.incubator.vector",
+      "--enable-native-access=ALL-UNNAMED",
+      "-Xms128m",
+      "-Xmx2g",
+      "-cp",
+      "/Users/briansam-bodden/Code/java-ai/audit-artifacts/release-2026-12-20/vectors-249-250/published-diagnostics-v2/classes:/Users/briansam-bodden/Code/java-ai/projects/vectors-release-0.1.49/vectors-core/build/libs/vectors-core-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-release-0.1.49/vectors-storage/build/libs/vectors-storage-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-release-0.1.49/vectors-quantization/build/libs/vectors-quantization-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-release-0.1.49/vectors-hnsw/build/libs/vectors-hnsw-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-release-0.1.49/vectors-vamana/build/libs/vectors-vamana-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-release-0.1.49/vectors-ivf/build/libs/vectors-ivf-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-release-0.1.49/vectors-db/build/libs/vectors-db-0.1.49.jar:/Users/briansam-bodden/.gradle/caches/modules-2/files-2.1/org.slf4j/slf4j-api/2.0.20/7fea9d92ba67e9b3c8f03515fb202b86a1fe44f6/slf4j-api-2.0.20.jar",
+      "IvfQualification",
+      "open",
+      "/Users/briansam-bodden/Code/java-ai/research/vectors-vps-search-20261003/published-inputs/fashion-mnist-784-euclidean-train.fbin",
+      "/Users/briansam-bodden/Code/java-ai/research/vectors-vps-search-20261003/published-inputs/fashion-mnist-784-euclidean-test.fbin",
+      "/Users/briansam-bodden/Code/java-ai/audit-artifacts/release-2026-12-20/vectors-249-250/published-diagnostics-v2/fashion10k-IVF_FLAT-fixture",
+      "IVF_FLAT"
+    ]
+  },
+  {
+    "label": "fashion10k-IVF_FLAT-baseline-2",
+    "command": [
+      "/usr/bin/time",
+      "-l",
+      "/Users/briansam-bodden/.sdkman/candidates/java/25.0.3-tem/bin/java",
+      "--add-modules=jdk.incubator.vector",
+      "--enable-native-access=ALL-UNNAMED",
+      "-Xms128m",
+      "-Xmx2g",
+      "-cp",
+      "/Users/briansam-bodden/Code/java-ai/audit-artifacts/release-2026-12-20/vectors-249-250/published-diagnostics-v2/classes:/Users/briansam-bodden/Code/java-ai/projects/vectors-release-0.1.49/vectors-core/build/libs/vectors-core-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-release-0.1.49/vectors-storage/build/libs/vectors-storage-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-release-0.1.49/vectors-quantization/build/libs/vectors-quantization-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-release-0.1.49/vectors-hnsw/build/libs/vectors-hnsw-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-release-0.1.49/vectors-vamana/build/libs/vectors-vamana-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-release-0.1.49/vectors-ivf/build/libs/vectors-ivf-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-release-0.1.49/vectors-db/build/libs/vectors-db-0.1.49.jar:/Users/briansam-bodden/.gradle/caches/modules-2/files-2.1/org.slf4j/slf4j-api/2.0.20/7fea9d92ba67e9b3c8f03515fb202b86a1fe44f6/slf4j-api-2.0.20.jar",
+      "IvfQualification",
+      "open",
+      "/Users/briansam-bodden/Code/java-ai/research/vectors-vps-search-20261003/published-inputs/fashion-mnist-784-euclidean-train.fbin",
+      "/Users/briansam-bodden/Code/java-ai/research/vectors-vps-search-20261003/published-inputs/fashion-mnist-784-euclidean-test.fbin",
+      "/Users/briansam-bodden/Code/java-ai/audit-artifacts/release-2026-12-20/vectors-249-250/published-diagnostics-v2/fashion10k-IVF_FLAT-fixture",
+      "IVF_FLAT"
+    ]
+  },
+  {
+    "label": "fashion10k-IVF_FLAT-candidate-2",
+    "command": [
+      "/usr/bin/time",
+      "-l",
+      "/Users/briansam-bodden/.sdkman/candidates/java/25.0.3-tem/bin/java",
+      "--add-modules=jdk.incubator.vector",
+      "--enable-native-access=ALL-UNNAMED",
+      "-Xms128m",
+      "-Xmx2g",
+      "-cp",
+      "/Users/briansam-bodden/Code/java-ai/audit-artifacts/release-2026-12-20/vectors-249-250/published-diagnostics-v2/classes:/Users/briansam-bodden/Code/java-ai/projects/vectors-249-ivf-pruning/vectors-core/build/libs/vectors-core-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-249-ivf-pruning/vectors-storage/build/libs/vectors-storage-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-249-ivf-pruning/vectors-quantization/build/libs/vectors-quantization-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-249-ivf-pruning/vectors-hnsw/build/libs/vectors-hnsw-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-249-ivf-pruning/vectors-vamana/build/libs/vectors-vamana-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-249-ivf-pruning/vectors-ivf/build/libs/vectors-ivf-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-249-ivf-pruning/vectors-db/build/libs/vectors-db-0.1.49.jar:/Users/briansam-bodden/.gradle/caches/modules-2/files-2.1/org.slf4j/slf4j-api/2.0.20/7fea9d92ba67e9b3c8f03515fb202b86a1fe44f6/slf4j-api-2.0.20.jar",
+      "IvfQualification",
+      "open",
+      "/Users/briansam-bodden/Code/java-ai/research/vectors-vps-search-20261003/published-inputs/fashion-mnist-784-euclidean-train.fbin",
+      "/Users/briansam-bodden/Code/java-ai/research/vectors-vps-search-20261003/published-inputs/fashion-mnist-784-euclidean-test.fbin",
+      "/Users/briansam-bodden/Code/java-ai/audit-artifacts/release-2026-12-20/vectors-249-250/published-diagnostics-v2/fashion10k-IVF_FLAT-fixture",
+      "IVF_FLAT"
+    ]
+  },
+  {
+    "label": "fashion10k-IVF_PQ-prepare",
+    "command": [
+      "/usr/bin/time",
+      "-l",
+      "/Users/briansam-bodden/.sdkman/candidates/java/25.0.3-tem/bin/java",
+      "--add-modules=jdk.incubator.vector",
+      "--enable-native-access=ALL-UNNAMED",
+      "-Xms128m",
+      "-Xmx2g",
+      "-cp",
+      "/Users/briansam-bodden/Code/java-ai/audit-artifacts/release-2026-12-20/vectors-249-250/published-diagnostics-v2/classes:/Users/briansam-bodden/Code/java-ai/projects/vectors-release-0.1.49/vectors-core/build/libs/vectors-core-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-release-0.1.49/vectors-storage/build/libs/vectors-storage-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-release-0.1.49/vectors-quantization/build/libs/vectors-quantization-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-release-0.1.49/vectors-hnsw/build/libs/vectors-hnsw-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-release-0.1.49/vectors-vamana/build/libs/vectors-vamana-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-release-0.1.49/vectors-ivf/build/libs/vectors-ivf-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-release-0.1.49/vectors-db/build/libs/vectors-db-0.1.49.jar:/Users/briansam-bodden/.gradle/caches/modules-2/files-2.1/org.slf4j/slf4j-api/2.0.20/7fea9d92ba67e9b3c8f03515fb202b86a1fe44f6/slf4j-api-2.0.20.jar",
+      "IvfQualification",
+      "prepare",
+      "/Users/briansam-bodden/Code/java-ai/research/vectors-vps-search-20261003/published-inputs/fashion-mnist-784-euclidean-train.fbin",
+      "/Users/briansam-bodden/Code/java-ai/research/vectors-vps-search-20261003/published-inputs/fashion-mnist-784-euclidean-test.fbin",
+      "/Users/briansam-bodden/Code/java-ai/audit-artifacts/release-2026-12-20/vectors-249-250/published-diagnostics-v2/fashion10k-IVF_PQ-fixture",
+      "IVF_PQ"
+    ]
+  },
+  {
+    "label": "fashion10k-IVF_PQ-baseline-0",
+    "command": [
+      "/usr/bin/time",
+      "-l",
+      "/Users/briansam-bodden/.sdkman/candidates/java/25.0.3-tem/bin/java",
+      "--add-modules=jdk.incubator.vector",
+      "--enable-native-access=ALL-UNNAMED",
+      "-Xms128m",
+      "-Xmx2g",
+      "-cp",
+      "/Users/briansam-bodden/Code/java-ai/audit-artifacts/release-2026-12-20/vectors-249-250/published-diagnostics-v2/classes:/Users/briansam-bodden/Code/java-ai/projects/vectors-release-0.1.49/vectors-core/build/libs/vectors-core-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-release-0.1.49/vectors-storage/build/libs/vectors-storage-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-release-0.1.49/vectors-quantization/build/libs/vectors-quantization-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-release-0.1.49/vectors-hnsw/build/libs/vectors-hnsw-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-release-0.1.49/vectors-vamana/build/libs/vectors-vamana-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-release-0.1.49/vectors-ivf/build/libs/vectors-ivf-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-release-0.1.49/vectors-db/build/libs/vectors-db-0.1.49.jar:/Users/briansam-bodden/.gradle/caches/modules-2/files-2.1/org.slf4j/slf4j-api/2.0.20/7fea9d92ba67e9b3c8f03515fb202b86a1fe44f6/slf4j-api-2.0.20.jar",
+      "IvfQualification",
+      "open",
+      "/Users/briansam-bodden/Code/java-ai/research/vectors-vps-search-20261003/published-inputs/fashion-mnist-784-euclidean-train.fbin",
+      "/Users/briansam-bodden/Code/java-ai/research/vectors-vps-search-20261003/published-inputs/fashion-mnist-784-euclidean-test.fbin",
+      "/Users/briansam-bodden/Code/java-ai/audit-artifacts/release-2026-12-20/vectors-249-250/published-diagnostics-v2/fashion10k-IVF_PQ-fixture",
+      "IVF_PQ"
+    ]
+  },
+  {
+    "label": "fashion10k-IVF_PQ-candidate-0",
+    "command": [
+      "/usr/bin/time",
+      "-l",
+      "/Users/briansam-bodden/.sdkman/candidates/java/25.0.3-tem/bin/java",
+      "--add-modules=jdk.incubator.vector",
+      "--enable-native-access=ALL-UNNAMED",
+      "-Xms128m",
+      "-Xmx2g",
+      "-cp",
+      "/Users/briansam-bodden/Code/java-ai/audit-artifacts/release-2026-12-20/vectors-249-250/published-diagnostics-v2/classes:/Users/briansam-bodden/Code/java-ai/projects/vectors-249-ivf-pruning/vectors-core/build/libs/vectors-core-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-249-ivf-pruning/vectors-storage/build/libs/vectors-storage-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-249-ivf-pruning/vectors-quantization/build/libs/vectors-quantization-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-249-ivf-pruning/vectors-hnsw/build/libs/vectors-hnsw-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-249-ivf-pruning/vectors-vamana/build/libs/vectors-vamana-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-249-ivf-pruning/vectors-ivf/build/libs/vectors-ivf-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-249-ivf-pruning/vectors-db/build/libs/vectors-db-0.1.49.jar:/Users/briansam-bodden/.gradle/caches/modules-2/files-2.1/org.slf4j/slf4j-api/2.0.20/7fea9d92ba67e9b3c8f03515fb202b86a1fe44f6/slf4j-api-2.0.20.jar",
+      "IvfQualification",
+      "open",
+      "/Users/briansam-bodden/Code/java-ai/research/vectors-vps-search-20261003/published-inputs/fashion-mnist-784-euclidean-train.fbin",
+      "/Users/briansam-bodden/Code/java-ai/research/vectors-vps-search-20261003/published-inputs/fashion-mnist-784-euclidean-test.fbin",
+      "/Users/briansam-bodden/Code/java-ai/audit-artifacts/release-2026-12-20/vectors-249-250/published-diagnostics-v2/fashion10k-IVF_PQ-fixture",
+      "IVF_PQ"
+    ]
+  },
+  {
+    "label": "fashion10k-IVF_PQ-candidate-1",
+    "command": [
+      "/usr/bin/time",
+      "-l",
+      "/Users/briansam-bodden/.sdkman/candidates/java/25.0.3-tem/bin/java",
+      "--add-modules=jdk.incubator.vector",
+      "--enable-native-access=ALL-UNNAMED",
+      "-Xms128m",
+      "-Xmx2g",
+      "-cp",
+      "/Users/briansam-bodden/Code/java-ai/audit-artifacts/release-2026-12-20/vectors-249-250/published-diagnostics-v2/classes:/Users/briansam-bodden/Code/java-ai/projects/vectors-249-ivf-pruning/vectors-core/build/libs/vectors-core-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-249-ivf-pruning/vectors-storage/build/libs/vectors-storage-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-249-ivf-pruning/vectors-quantization/build/libs/vectors-quantization-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-249-ivf-pruning/vectors-hnsw/build/libs/vectors-hnsw-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-249-ivf-pruning/vectors-vamana/build/libs/vectors-vamana-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-249-ivf-pruning/vectors-ivf/build/libs/vectors-ivf-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-249-ivf-pruning/vectors-db/build/libs/vectors-db-0.1.49.jar:/Users/briansam-bodden/.gradle/caches/modules-2/files-2.1/org.slf4j/slf4j-api/2.0.20/7fea9d92ba67e9b3c8f03515fb202b86a1fe44f6/slf4j-api-2.0.20.jar",
+      "IvfQualification",
+      "open",
+      "/Users/briansam-bodden/Code/java-ai/research/vectors-vps-search-20261003/published-inputs/fashion-mnist-784-euclidean-train.fbin",
+      "/Users/briansam-bodden/Code/java-ai/research/vectors-vps-search-20261003/published-inputs/fashion-mnist-784-euclidean-test.fbin",
+      "/Users/briansam-bodden/Code/java-ai/audit-artifacts/release-2026-12-20/vectors-249-250/published-diagnostics-v2/fashion10k-IVF_PQ-fixture",
+      "IVF_PQ"
+    ]
+  },
+  {
+    "label": "fashion10k-IVF_PQ-baseline-1",
+    "command": [
+      "/usr/bin/time",
+      "-l",
+      "/Users/briansam-bodden/.sdkman/candidates/java/25.0.3-tem/bin/java",
+      "--add-modules=jdk.incubator.vector",
+      "--enable-native-access=ALL-UNNAMED",
+      "-Xms128m",
+      "-Xmx2g",
+      "-cp",
+      "/Users/briansam-bodden/Code/java-ai/audit-artifacts/release-2026-12-20/vectors-249-250/published-diagnostics-v2/classes:/Users/briansam-bodden/Code/java-ai/projects/vectors-release-0.1.49/vectors-core/build/libs/vectors-core-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-release-0.1.49/vectors-storage/build/libs/vectors-storage-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-release-0.1.49/vectors-quantization/build/libs/vectors-quantization-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-release-0.1.49/vectors-hnsw/build/libs/vectors-hnsw-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-release-0.1.49/vectors-vamana/build/libs/vectors-vamana-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-release-0.1.49/vectors-ivf/build/libs/vectors-ivf-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-release-0.1.49/vectors-db/build/libs/vectors-db-0.1.49.jar:/Users/briansam-bodden/.gradle/caches/modules-2/files-2.1/org.slf4j/slf4j-api/2.0.20/7fea9d92ba67e9b3c8f03515fb202b86a1fe44f6/slf4j-api-2.0.20.jar",
+      "IvfQualification",
+      "open",
+      "/Users/briansam-bodden/Code/java-ai/research/vectors-vps-search-20261003/published-inputs/fashion-mnist-784-euclidean-train.fbin",
+      "/Users/briansam-bodden/Code/java-ai/research/vectors-vps-search-20261003/published-inputs/fashion-mnist-784-euclidean-test.fbin",
+      "/Users/briansam-bodden/Code/java-ai/audit-artifacts/release-2026-12-20/vectors-249-250/published-diagnostics-v2/fashion10k-IVF_PQ-fixture",
+      "IVF_PQ"
+    ]
+  },
+  {
+    "label": "fashion10k-IVF_PQ-baseline-2",
+    "command": [
+      "/usr/bin/time",
+      "-l",
+      "/Users/briansam-bodden/.sdkman/candidates/java/25.0.3-tem/bin/java",
+      "--add-modules=jdk.incubator.vector",
+      "--enable-native-access=ALL-UNNAMED",
+      "-Xms128m",
+      "-Xmx2g",
+      "-cp",
+      "/Users/briansam-bodden/Code/java-ai/audit-artifacts/release-2026-12-20/vectors-249-250/published-diagnostics-v2/classes:/Users/briansam-bodden/Code/java-ai/projects/vectors-release-0.1.49/vectors-core/build/libs/vectors-core-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-release-0.1.49/vectors-storage/build/libs/vectors-storage-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-release-0.1.49/vectors-quantization/build/libs/vectors-quantization-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-release-0.1.49/vectors-hnsw/build/libs/vectors-hnsw-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-release-0.1.49/vectors-vamana/build/libs/vectors-vamana-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-release-0.1.49/vectors-ivf/build/libs/vectors-ivf-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-release-0.1.49/vectors-db/build/libs/vectors-db-0.1.49.jar:/Users/briansam-bodden/.gradle/caches/modules-2/files-2.1/org.slf4j/slf4j-api/2.0.20/7fea9d92ba67e9b3c8f03515fb202b86a1fe44f6/slf4j-api-2.0.20.jar",
+      "IvfQualification",
+      "open",
+      "/Users/briansam-bodden/Code/java-ai/research/vectors-vps-search-20261003/published-inputs/fashion-mnist-784-euclidean-train.fbin",
+      "/Users/briansam-bodden/Code/java-ai/research/vectors-vps-search-20261003/published-inputs/fashion-mnist-784-euclidean-test.fbin",
+      "/Users/briansam-bodden/Code/java-ai/audit-artifacts/release-2026-12-20/vectors-249-250/published-diagnostics-v2/fashion10k-IVF_PQ-fixture",
+      "IVF_PQ"
+    ]
+  },
+  {
+    "label": "fashion10k-IVF_PQ-candidate-2",
+    "command": [
+      "/usr/bin/time",
+      "-l",
+      "/Users/briansam-bodden/.sdkman/candidates/java/25.0.3-tem/bin/java",
+      "--add-modules=jdk.incubator.vector",
+      "--enable-native-access=ALL-UNNAMED",
+      "-Xms128m",
+      "-Xmx2g",
+      "-cp",
+      "/Users/briansam-bodden/Code/java-ai/audit-artifacts/release-2026-12-20/vectors-249-250/published-diagnostics-v2/classes:/Users/briansam-bodden/Code/java-ai/projects/vectors-249-ivf-pruning/vectors-core/build/libs/vectors-core-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-249-ivf-pruning/vectors-storage/build/libs/vectors-storage-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-249-ivf-pruning/vectors-quantization/build/libs/vectors-quantization-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-249-ivf-pruning/vectors-hnsw/build/libs/vectors-hnsw-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-249-ivf-pruning/vectors-vamana/build/libs/vectors-vamana-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-249-ivf-pruning/vectors-ivf/build/libs/vectors-ivf-0.1.49.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-249-ivf-pruning/vectors-db/build/libs/vectors-db-0.1.49.jar:/Users/briansam-bodden/.gradle/caches/modules-2/files-2.1/org.slf4j/slf4j-api/2.0.20/7fea9d92ba67e9b3c8f03515fb202b86a1fe44f6/slf4j-api-2.0.20.jar",
+      "IvfQualification",
+      "open",
+      "/Users/briansam-bodden/Code/java-ai/research/vectors-vps-search-20261003/published-inputs/fashion-mnist-784-euclidean-train.fbin",
+      "/Users/briansam-bodden/Code/java-ai/research/vectors-vps-search-20261003/published-inputs/fashion-mnist-784-euclidean-test.fbin",
+      "/Users/briansam-bodden/Code/java-ai/audit-artifacts/release-2026-12-20/vectors-249-250/published-diagnostics-v2/fashion10k-IVF_PQ-fixture",
+      "IVF_PQ"
+    ]
+  }
+]

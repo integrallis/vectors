@@ -1,0 +1,509 @@
+{
+  "scope": "shared-host diagnostics; no cold-page-cache or speed qualification",
+  "cases": {
+    "siftsmall": {
+      "pruning": [
+        {
+          "keys": 16,
+          "probe": 8,
+          "queries": 100,
+          "baseline_full": 133642,
+          "pruned_full": 113631,
+          "skipped": 20011,
+          "recall_at_10": 0.983,
+          "baseline_median_ns": 144841.0,
+          "pruned_median_ns": 433132.0
+        },
+        {
+          "keys": 16,
+          "probe": 16,
+          "queries": 100,
+          "baseline_full": 261147,
+          "pruned_full": 210983,
+          "skipped": 50164,
+          "recall_at_10": 0.997,
+          "baseline_median_ns": 112923.5,
+          "pruned_median_ns": 506254.0
+        },
+        {
+          "keys": 32,
+          "probe": 8,
+          "queries": 100,
+          "baseline_full": 133642,
+          "pruned_full": 69224,
+          "skipped": 64418,
+          "recall_at_10": 0.983,
+          "baseline_median_ns": 73087.0,
+          "pruned_median_ns": 427589.0
+        },
+        {
+          "keys": 32,
+          "probe": 16,
+          "queries": 100,
+          "baseline_full": 261147,
+          "pruned_full": 111814,
+          "skipped": 149333,
+          "recall_at_10": 0.997,
+          "baseline_median_ns": 122871.5,
+          "pruned_median_ns": 799118.0
+        }
+      ],
+      "IVF_FLAT": {
+        "baseline": [
+          {
+            "kind": "open",
+            "cycle": 0,
+            "open_ns": 189591292,
+            "heap_delta": 7999992,
+            "median_ns": 76387,
+            "p95_ns": 152319
+          },
+          {
+            "kind": "open",
+            "cycle": 1,
+            "open_ns": 45814685,
+            "heap_delta": 7382648,
+            "median_ns": 75764,
+            "p95_ns": 134708
+          },
+          {
+            "kind": "open",
+            "cycle": 0,
+            "open_ns": 177205432,
+            "heap_delta": 7999896,
+            "median_ns": 81389,
+            "p95_ns": 136544
+          },
+          {
+            "kind": "open",
+            "cycle": 1,
+            "open_ns": 16428034,
+            "heap_delta": 7382648,
+            "median_ns": 76180,
+            "p95_ns": 118174
+          },
+          {
+            "kind": "open",
+            "cycle": 0,
+            "open_ns": 265825913,
+            "heap_delta": 7999392,
+            "median_ns": 85486,
+            "p95_ns": 146165
+          },
+          {
+            "kind": "open",
+            "cycle": 1,
+            "open_ns": 16762855,
+            "heap_delta": 7382648,
+            "median_ns": 71275,
+            "p95_ns": 110534
+          }
+        ],
+        "candidate": [
+          {
+            "kind": "open",
+            "cycle": 0,
+            "open_ns": 163152367,
+            "heap_delta": 2672232,
+            "median_ns": 122779,
+            "p95_ns": 456841
+          },
+          {
+            "kind": "open",
+            "cycle": 1,
+            "open_ns": 13444465,
+            "heap_delta": 2054352,
+            "median_ns": 107699,
+            "p95_ns": 160255
+          },
+          {
+            "kind": "open",
+            "cycle": 0,
+            "open_ns": 163287208,
+            "heap_delta": 2672200,
+            "median_ns": 177077,
+            "p95_ns": 298781
+          },
+          {
+            "kind": "open",
+            "cycle": 1,
+            "open_ns": 14477124,
+            "heap_delta": 2054352,
+            "median_ns": 107394,
+            "p95_ns": 181219
+          },
+          {
+            "kind": "open",
+            "cycle": 0,
+            "open_ns": 162425243,
+            "heap_delta": 2671320,
+            "median_ns": 135868,
+            "p95_ns": 299777
+          },
+          {
+            "kind": "open",
+            "cycle": 1,
+            "open_ns": 12450264,
+            "heap_delta": 2054352,
+            "median_ns": 110257,
+            "p95_ns": 171814
+          }
+        ]
+      },
+      "IVF_PQ": {
+        "baseline": [
+          {
+            "kind": "open",
+            "cycle": 0,
+            "open_ns": 208956015,
+            "heap_delta": 8918152,
+            "median_ns": 125392,
+            "p95_ns": 493364
+          },
+          {
+            "kind": "open",
+            "cycle": 1,
+            "open_ns": 55534629,
+            "heap_delta": 7751704,
+            "median_ns": 122554,
+            "p95_ns": 156318
+          },
+          {
+            "kind": "open",
+            "cycle": 0,
+            "open_ns": 194061439,
+            "heap_delta": 8918472,
+            "median_ns": 135538,
+            "p95_ns": 390799
+          },
+          {
+            "kind": "open",
+            "cycle": 1,
+            "open_ns": 19363443,
+            "heap_delta": 7751568,
+            "median_ns": 126234,
+            "p95_ns": 154730
+          },
+          {
+            "kind": "open",
+            "cycle": 0,
+            "open_ns": 202492969,
+            "heap_delta": 8393560,
+            "median_ns": 232619,
+            "p95_ns": 579423
+          },
+          {
+            "kind": "open",
+            "cycle": 1,
+            "open_ns": 18297094,
+            "heap_delta": 7751568,
+            "median_ns": 127413,
+            "p95_ns": 147662
+          }
+        ],
+        "candidate": [
+          {
+            "kind": "open",
+            "cycle": 0,
+            "open_ns": 190089153,
+            "heap_delta": 3068296,
+            "median_ns": 211490,
+            "p95_ns": 1141078
+          },
+          {
+            "kind": "open",
+            "cycle": 1,
+            "open_ns": 14988666,
+            "heap_delta": 2423816,
+            "median_ns": 109894,
+            "p95_ns": 132794
+          },
+          {
+            "kind": "open",
+            "cycle": 0,
+            "open_ns": 204423218,
+            "heap_delta": 3068312,
+            "median_ns": 397027,
+            "p95_ns": 1145898
+          },
+          {
+            "kind": "open",
+            "cycle": 1,
+            "open_ns": 17013754,
+            "heap_delta": 2423816,
+            "median_ns": 120819,
+            "p95_ns": 210954
+          },
+          {
+            "kind": "open",
+            "cycle": 0,
+            "open_ns": 177922704,
+            "heap_delta": 3068328,
+            "median_ns": 609831,
+            "p95_ns": 1514497
+          },
+          {
+            "kind": "open",
+            "cycle": 1,
+            "open_ns": 15121958,
+            "heap_delta": 2423816,
+            "median_ns": 110344,
+            "p95_ns": 128095
+          }
+        ]
+      }
+    },
+    "fashion10k": {
+      "pruning": [
+        {
+          "keys": 98,
+          "probe": 8,
+          "queries": 100,
+          "baseline_full": 150855,
+          "pruned_full": 94740,
+          "skipped": 56115,
+          "recall_at_10": 1.0,
+          "baseline_median_ns": 389131.0,
+          "pruned_median_ns": 2093939.0
+        },
+        {
+          "keys": 98,
+          "probe": 16,
+          "queries": 100,
+          "baseline_full": 278875,
+          "pruned_full": 161076,
+          "skipped": 117799,
+          "recall_at_10": 1.0,
+          "baseline_median_ns": 659789.0,
+          "pruned_median_ns": 3882395.0
+        },
+        {
+          "keys": 196,
+          "probe": 8,
+          "queries": 100,
+          "baseline_full": 150855,
+          "pruned_full": 38464,
+          "skipped": 112391,
+          "recall_at_10": 1.0,
+          "baseline_median_ns": 422952.5,
+          "pruned_median_ns": 3132424.5
+        },
+        {
+          "keys": 196,
+          "probe": 16,
+          "queries": 100,
+          "baseline_full": 278875,
+          "pruned_full": 55301,
+          "skipped": 223574,
+          "recall_at_10": 1.0,
+          "baseline_median_ns": 706149.5,
+          "pruned_median_ns": 5721505.0
+        }
+      ],
+      "IVF_FLAT": {
+        "baseline": [
+          {
+            "kind": "open",
+            "cycle": 0,
+            "open_ns": 205952044,
+            "heap_delta": 34794808,
+            "median_ns": 445761,
+            "p95_ns": 654591
+          },
+          {
+            "kind": "open",
+            "cycle": 1,
+            "open_ns": 38823879,
+            "heap_delta": 34179520,
+            "median_ns": 425614,
+            "p95_ns": 640123
+          },
+          {
+            "kind": "open",
+            "cycle": 0,
+            "open_ns": 204385351,
+            "heap_delta": 34796800,
+            "median_ns": 458827,
+            "p95_ns": 682047
+          },
+          {
+            "kind": "open",
+            "cycle": 1,
+            "open_ns": 39173580,
+            "heap_delta": 34179520,
+            "median_ns": 467366,
+            "p95_ns": 755028
+          },
+          {
+            "kind": "open",
+            "cycle": 0,
+            "open_ns": 207783867,
+            "heap_delta": 34793720,
+            "median_ns": 431114,
+            "p95_ns": 659883
+          },
+          {
+            "kind": "open",
+            "cycle": 1,
+            "open_ns": 39432228,
+            "heap_delta": 34179520,
+            "median_ns": 424963,
+            "p95_ns": 617611
+          }
+        ],
+        "candidate": [
+          {
+            "kind": "open",
+            "cycle": 0,
+            "open_ns": 179824041,
+            "heap_delta": 3176016,
+            "median_ns": 523606,
+            "p95_ns": 971568
+          },
+          {
+            "kind": "open",
+            "cycle": 1,
+            "open_ns": 23544909,
+            "heap_delta": 2558296,
+            "median_ns": 512241,
+            "p95_ns": 802578
+          },
+          {
+            "kind": "open",
+            "cycle": 0,
+            "open_ns": 175759203,
+            "heap_delta": 3175248,
+            "median_ns": 499381,
+            "p95_ns": 721821
+          },
+          {
+            "kind": "open",
+            "cycle": 1,
+            "open_ns": 20354310,
+            "heap_delta": 2558296,
+            "median_ns": 483649,
+            "p95_ns": 690071
+          },
+          {
+            "kind": "open",
+            "cycle": 0,
+            "open_ns": 181206872,
+            "heap_delta": 3175648,
+            "median_ns": 480730,
+            "p95_ns": 692673
+          },
+          {
+            "kind": "open",
+            "cycle": 1,
+            "open_ns": 20694196,
+            "heap_delta": 2558296,
+            "median_ns": 497573,
+            "p95_ns": 838314
+          }
+        ]
+      },
+      "IVF_PQ": {
+        "baseline": [
+          {
+            "kind": "open",
+            "cycle": 0,
+            "open_ns": 323901876,
+            "heap_delta": 35493584,
+            "median_ns": 422638,
+            "p95_ns": 614673
+          },
+          {
+            "kind": "open",
+            "cycle": 1,
+            "open_ns": 40610319,
+            "heap_delta": 34592672,
+            "median_ns": 192862,
+            "p95_ns": 228760
+          },
+          {
+            "kind": "open",
+            "cycle": 0,
+            "open_ns": 232046960,
+            "heap_delta": 35495344,
+            "median_ns": 233866,
+            "p95_ns": 553939
+          },
+          {
+            "kind": "open",
+            "cycle": 1,
+            "open_ns": 41061151,
+            "heap_delta": 34592672,
+            "median_ns": 202404,
+            "p95_ns": 239797
+          },
+          {
+            "kind": "open",
+            "cycle": 0,
+            "open_ns": 224405050,
+            "heap_delta": 35495224,
+            "median_ns": 215916,
+            "p95_ns": 602117
+          },
+          {
+            "kind": "open",
+            "cycle": 1,
+            "open_ns": 40930334,
+            "heap_delta": 34592672,
+            "median_ns": 193452,
+            "p95_ns": 232500
+          }
+        ],
+        "candidate": [
+          {
+            "kind": "open",
+            "cycle": 0,
+            "open_ns": 192756558,
+            "heap_delta": 3614640,
+            "median_ns": 355405,
+            "p95_ns": 568763
+          },
+          {
+            "kind": "open",
+            "cycle": 1,
+            "open_ns": 24284921,
+            "heap_delta": 2969328,
+            "median_ns": 187043,
+            "p95_ns": 222510
+          },
+          {
+            "kind": "open",
+            "cycle": 0,
+            "open_ns": 193462877,
+            "heap_delta": 3614608,
+            "median_ns": 341627,
+            "p95_ns": 533282
+          },
+          {
+            "kind": "open",
+            "cycle": 1,
+            "open_ns": 90177150,
+            "heap_delta": 2969328,
+            "median_ns": 184983,
+            "p95_ns": 303172
+          },
+          {
+            "kind": "open",
+            "cycle": 0,
+            "open_ns": 192532468,
+            "heap_delta": 3614608,
+            "median_ns": 348133,
+            "p95_ns": 476921
+          },
+          {
+            "kind": "open",
+            "cycle": 1,
+            "open_ns": 24867460,
+            "heap_delta": 2752576,
+            "median_ns": 191085,
+            "p95_ns": 260302
+          }
+        ]
+      }
+    }
+  }
+}
