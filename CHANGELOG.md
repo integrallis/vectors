@@ -4,6 +4,8 @@ All notable changes to java-vectors are documented here.
 
 ## [Unreleased]
 
+## [0.1.49] - 2026-12-26
+
 ### Fixed
 
 - Generation shipping publishes CURRENT conditionally, so a timed-out conditional request cannot
