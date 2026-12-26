@@ -390,6 +390,11 @@ class IncrementalShippingContractTest {
 
     @Override
     public void put(String key, byte[] value) throws IOException {
+      beforePut(key, value);
+      delegate.put(key, value);
+    }
+
+    private void beforePut(String key, byte[] value) throws IOException {
       if (key.equals(failedPut)) {
         throw new IOException("injected upload failure");
       }
@@ -406,7 +411,6 @@ class IncrementalShippingContractTest {
       }
       bytes.addAndGet(value.length);
       puts.incrementAndGet();
-      delegate.put(key, value);
     }
 
     @Override
@@ -449,6 +453,7 @@ class IncrementalShippingContractTest {
     @Override
     public ConditionalPutResult conditionalPut(String key, byte[] value, String expected)
         throws IOException {
+      beforePut(key, value);
       return delegate.conditionalPut(key, value, expected);
     }
   }

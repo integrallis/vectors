@@ -27,6 +27,7 @@ import java.io.IOException;
 import java.nio.file.Path;
 import java.util.List;
 import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -89,7 +90,8 @@ class GenerationPublicationRecoveryTest {
     var backend = new DelayedBackend();
     var root = directory.resolve("producer");
     var wrongRoot = directory.resolve("conflicting-recovery");
-    try (var producer = builder(root).build(); var wrong = builder(wrongRoot).build()) {
+    try (var producer = builder(root).build();
+        var wrong = builder(wrongRoot).build()) {
       producer.add(document(0, 0));
       producer.commit();
       assertThat(ship(backend, incremental, event(producer, root)).shipFailureCount()).isZero();
@@ -107,6 +109,81 @@ class GenerationPublicationRecoveryTest {
     }
   }
 
+  @ParameterizedTest
+  @ValueSource(booleans = {false, true})
+  void watermarkOnlyTracksThisSubscribersConfirmedUploads(boolean incremental) throws Exception {
+    var backend = new DelayedBackend();
+    var root = directory.resolve("producer");
+    var observer =
+        incremental
+            ? GenerationShippingSubscriber.incrementalWithExternalRetention(backend, "repl")
+            : new GenerationShippingSubscriber(backend, "repl");
+    try (observer;
+        var producer = builder(root).build()) {
+      assertThat(observer.lastSuccessfullyShippedGeneration()).isEqualTo(-1);
+      producer.add(document(0, 0));
+      producer.commit();
+      assertThat(ship(backend, incremental, event(producer, root)).shipFailureCount()).isZero();
+      assertThat(observer.lastSuccessfullyShippedGeneration())
+          .as("another subscriber's CURRENT is not a success for this one")
+          .isEqualTo(-1);
+      submitAndAwait(observer, event(producer, root));
+      long first = producer.generationNumber();
+      assertThat(observer.lastSuccessfullyShippedGeneration()).isEqualTo(first);
+      producer.add(document(1, 0));
+      producer.commit();
+      backend.delayPointer = true;
+      submitAndAwait(observer, event(producer, root));
+      assertThat(observer.shipFailureCount()).isEqualTo(1);
+      assertThat(observer.lastSuccessfullyShippedGeneration()).isEqualTo(first);
+      backend.finishLate();
+      assertThat(GenerationSync.currentGeneration(backend, "repl"))
+          .isEqualTo(producer.generationNumber());
+      assertThat(observer.lastSuccessfullyShippedGeneration())
+          .as("a late ambiguous request remains unconfirmed")
+          .isEqualTo(first);
+      submitAndAwait(observer, event(producer, root));
+      assertThat(observer.lastSuccessfullyShippedGeneration())
+          .isEqualTo(producer.generationNumber());
+      assertThat(observer.shipFailureCount()).isEqualTo(1);
+    }
+    assertThat(observer.lastSuccessfullyShippedGeneration()).isGreaterThan(0);
+  }
+
+  @Test
+  void retryRepairsAnIncrementalPointerWithAMismatchedRecipeHash() throws Exception {
+    var backend = new DelayedBackend();
+    var root = directory.resolve("producer");
+    try (var producer = builder(root).build()) {
+      producer.add(document(0, 0));
+      producer.commit();
+      var event = event(producer, root);
+      assertThat(ship(backend, true, event).shipFailureCount()).isZero();
+      byte[] valid = backend.get("repl/CURRENT");
+      byte[] damaged = valid.clone();
+      damaged[damaged.length - 1] ^= 1;
+      backend.put("repl/CURRENT", damaged);
+      var retry = ship(backend, true, event);
+      assertThat(retry.shipFailureCount()).isZero();
+      assertThat(backend.get("repl/CURRENT"))
+          .as("success requires a pointer to the verified recipe")
+          .isEqualTo(valid);
+      var copy = directory.resolve("follower");
+      GenerationSync.pull(backend, "repl", copy);
+      try (var follower = builder(copy).build()) {
+        assertEquivalent(producer, follower);
+      }
+    }
+  }
+
+  private static void submitAndAwait(
+      GenerationShippingSubscriber shipper, GenerationCommitEvent event)
+      throws InterruptedException {
+    var finished = new java.util.concurrent.CountDownLatch(1);
+    shipper.onGenerationCommitted(event, finished::countDown);
+    assertThat(finished.await(10, java.util.concurrent.TimeUnit.SECONDS)).isTrue();
+  }
+
   private static GenerationCommitEvent event(VectorCollection producer, Path root) {
     long generation = producer.generationNumber();
     return new GenerationCommitEvent(
@@ -115,9 +192,10 @@ class GenerationPublicationRecoveryTest {
 
   private static GenerationShippingSubscriber ship(
       StorageBackend backend, boolean incremental, GenerationCommitEvent event) {
-    var shipper = incremental
-        ? GenerationShippingSubscriber.incrementalWithExternalRetention(backend, "repl")
-        : new GenerationShippingSubscriber(backend, "repl");
+    var shipper =
+        incremental
+            ? GenerationShippingSubscriber.incrementalWithExternalRetention(backend, "repl")
+            : new GenerationShippingSubscriber(backend, "repl");
     try (shipper) {
       shipper.onGenerationCommitted(event);
     }
@@ -132,7 +210,8 @@ class GenerationPublicationRecoveryTest {
     private String lateEtag;
     private boolean lateConditional;
 
-    private void delay(String key, byte[] value, String etag, boolean conditional) throws IOException {
+    private void delay(String key, byte[] value, String etag, boolean conditional)
+        throws IOException {
       delayPointer = false;
       lateKey = key;
       lateValue = value.clone();
@@ -152,15 +231,37 @@ class GenerationPublicationRecoveryTest {
       if (delayPointer && key.equals("repl/CURRENT")) delay(key, value, null, false);
       delegate.put(key, value);
     }
+
     @Override
-    public ConditionalPutResult conditionalPut(String key, byte[] value, String expected) throws IOException {
+    public ConditionalPutResult conditionalPut(String key, byte[] value, String expected)
+        throws IOException {
       if (delayPointer && key.equals("repl/CURRENT")) delay(key, value, expected, true);
       return delegate.conditionalPut(key, value, expected);
     }
-    @Override public byte[] get(String key) throws IOException { return delegate.get(key); }
-    @Override public StoredValue getWithEtag(String key) throws IOException { return delegate.getWithEtag(key); }
-    @Override public byte[] getRange(String key, long offset, int length) throws IOException { return delegate.getRange(key, offset, length); }
-    @Override public List<String> list(String prefix) throws IOException { return delegate.list(prefix); }
-    @Override public void delete(String key) throws IOException { delegate.delete(key); }
+
+    @Override
+    public byte[] get(String key) throws IOException {
+      return delegate.get(key);
+    }
+
+    @Override
+    public StoredValue getWithEtag(String key) throws IOException {
+      return delegate.getWithEtag(key);
+    }
+
+    @Override
+    public byte[] getRange(String key, long offset, int length) throws IOException {
+      return delegate.getRange(key, offset, length);
+    }
+
+    @Override
+    public List<String> list(String prefix) throws IOException {
+      return delegate.list(prefix);
+    }
+
+    @Override
+    public void delete(String key) throws IOException {
+      delegate.delete(key);
+    }
   }
 }

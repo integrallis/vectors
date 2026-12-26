@@ -192,8 +192,9 @@ class GenerationShippingFailureVisibilityTest {
     public void delete(String key) {}
 
     @Override
-    public ConditionalPutResult conditionalPut(String key, byte[] value, String expectedEtag) {
-      return new ConditionalPutResult(false, null);
+    public ConditionalPutResult conditionalPut(String key, byte[] value, String expectedEtag)
+        throws IOException {
+      throw toThrow;
     }
   }
 }

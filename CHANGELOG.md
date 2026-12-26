@@ -4,6 +4,21 @@ All notable changes to java-vectors are documented here.
 
 ## [Unreleased]
 
+### Fixed
+
+- Generation shipping publishes CURRENT conditionally, so a timed-out conditional request cannot
+  replace a newer publication. Full shipping also rejects older events and conflicting retries;
+  generation payloads and incremental recipes are written immutably (#246).
+- An identical incremental retry repairs a CURRENT pointer whose recipe hash disagrees with the
+  verified recipe. Fault tests cover delayed requests, conflicting content and exact follower parity.
+
+### Added
+
+- `GenerationShippingSubscriber.lastSuccessfullyShippedGeneration()` reports this subscriber's
+  highest confirmed complete upload, including successful identical retries. Failed or ambiguous
+  attempts and publications by another subscriber do not advance it. This is an observation, not
+  a distributed writer lease; the single-publisher requirement remains.
+
 ## [0.1.48] - 2026-12-22
 
 ### Changed

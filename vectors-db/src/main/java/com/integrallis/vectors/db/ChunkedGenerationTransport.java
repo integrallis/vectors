@@ -63,7 +63,8 @@ final class ChunkedGenerationTransport {
 
   static void ship(StorageBackend backend, String prefix, GenerationCommitEvent event, int retain)
       throws IOException {
-    byte[] current = backend.get(prefix + FileFormat.CURRENT_FILE);
+    var observed = backend.getWithEtag(prefix + FileFormat.CURRENT_FILE);
+    byte[] current = observed == null ? null : observed.value();
     long previous = -1;
     if (current != null) {
       previous = pointer(current).generation(); // Explicitly refuse legacy-prefix migration.
@@ -98,10 +99,13 @@ final class ChunkedGenerationTransport {
         throw new IOException("generation already published with different content");
       }
     } else {
-      backend.put(recipeKey, encoded);
-      backend.put(
-          prefix + FileFormat.CURRENT_FILE, encodePointer(event.generationNumber(), encoded));
+      GenerationPublication.immutable(backend, recipeKey, encoded);
     }
+    GenerationPublication.current(
+        backend,
+        prefix + FileFormat.CURRENT_FILE,
+        encodePointer(event.generationNumber(), encoded),
+        observed);
     if (retain > 0) {
       prune(backend, prefix, event.generationNumber(), retain, -1);
     }
@@ -276,7 +280,7 @@ final class ChunkedGenerationTransport {
           String hash = digest(bytes);
           String key = prefix + OBJECTS + hash;
           if (existing.add(key)) {
-            backend.put(key, bytes);
+            GenerationPublication.immutable(backend, key, bytes);
           }
           chunks.add(new Chunk(hash, bytes.length));
         }
