@@ -2,6 +2,11 @@
 
 Candidate: `b72c806425f5a4ff9c54bad8056b6a5453683b25`.
 Baseline: `b53890c6746de052a8b4b187bbdbee4c49a9dbf8` (0.1.49 production code).
+These measurements precede the scalar-only batch-tail correction found by portability
+CI. The measured 256-bit Panama scorer is unchanged by that correction. Scalar
+performance was not measured; its correctness is checked separately. The consistency
+test now exercises scalar kernels directly even in a SIMD build, and portability CI
+also runs IVF and its public database integration tests on all three runtime modes.
 The [protocol](README.md) was committed before measurement. The complete attempt
 passed all 800 pruning on/off comparisons and 4,800 persistent-open neighbor
 observations (two corpora, two indexes, two runtimes, three forks, two opens,
