@@ -29,8 +29,8 @@ import java.util.Objects;
  *
  * <p>This is the persistent IVF-PQ analogue of {@link
  * com.integrallis.vectors.db.index.IvfPqAdapter}: {@code VectorCollectionImpl.openIvfPqAdapter}
- * reads {@code graph.bin} and the mmap'd vector matrix, then calls {@link IvfIndex#decode} to
- * reconstruct the full index.
+ * reads {@code graph.bin} and borrows the mmap'd vector source, then calls {@link IvfIndex#decode}
+ * to reconstruct the full index.
  *
  * <p><b>Build not supported.</b> This adapter is always constructed from a pre-built {@link
  * IvfIndex}; calling {@link #build} throws {@link UnsupportedOperationException}.

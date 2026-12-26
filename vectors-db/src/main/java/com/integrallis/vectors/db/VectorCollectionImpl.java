@@ -61,6 +61,7 @@ import com.integrallis.vectors.hnsw.HnswGraphMerger;
 import com.integrallis.vectors.hnsw.InMemoryVectors;
 import com.integrallis.vectors.ivf.IvfBuildParams;
 import com.integrallis.vectors.ivf.IvfIndex;
+import com.integrallis.vectors.ivf.SegmentIvfVectors;
 import com.integrallis.vectors.quantization.ArrayVectorDataset;
 import com.integrallis.vectors.quantization.BinaryMode;
 import com.integrallis.vectors.quantization.BinaryQuantizer;
@@ -611,7 +612,8 @@ final class VectorCollectionImpl implements VectorCollection {
       }
       case IVF_FLAT -> {
         VectorCollectionConfig.IvfParams p = config.ivfParams();
-        yield new IvfFlatAdapter(p.k(), p.nprobe(), p.maxIter(), p.gamma(), p.soar(), p.seed());
+        yield new IvfFlatAdapter(
+            p.k(), p.nprobe(), p.maxIter(), p.gamma(), p.soar(), p.seed(), p.harmonyKeyDims());
       }
       case IVF_PQ -> {
         VectorCollectionConfig.IvfPqParams p = config.ivfPqParams();
@@ -856,15 +858,12 @@ final class VectorCollectionImpl implements VectorCollection {
           "IVF_FLAT generation " + manifest.generationNumber() + " has no graph.bin recorded");
     }
     byte[] ivfBytes = java.nio.file.Files.readAllBytes(genDir.resolve(FileFormat.GRAPH_FILE));
-    // Hydrate the full vector matrix from the mmap'd vectors.bin so IvfIndex can score them.
-    int n = (int) (manifest.liveCount() + manifest.tombstoneCount());
     int dim = config.dimension();
-    float[][] matrix = new float[n][dim];
-    for (int i = 0; i < n; i++) {
-      java.lang.foreign.MemorySegment.copy(
-          mapped.vectorSlice(i), java.lang.foreign.ValueLayout.JAVA_FLOAT, 0L, matrix[i], 0, dim);
-    }
-    IvfIndex ivfIndex = IvfIndex.decode(ivfBytes, matrix, indexMetric());
+    IvfIndex ivfIndex =
+        IvfIndex.decode(
+            ivfBytes,
+            new SegmentIvfVectors(mapped.size(), dim, mapped::vectorSlice),
+            indexMetric());
     VectorCollectionConfig.IvfParams p = config.ivfParams();
     return new MappedIvfFlatAdapter(ivfIndex, p.nprobe(), p.gamma(), dim);
   }
@@ -876,14 +875,12 @@ final class VectorCollectionImpl implements VectorCollection {
           "IVF_PQ generation " + manifest.generationNumber() + " has no graph.bin recorded");
     }
     byte[] ivfBytes = java.nio.file.Files.readAllBytes(genDir.resolve(FileFormat.GRAPH_FILE));
-    int n = (int) (manifest.liveCount() + manifest.tombstoneCount());
     int dim = config.dimension();
-    float[][] matrix = new float[n][dim];
-    for (int i = 0; i < n; i++) {
-      java.lang.foreign.MemorySegment.copy(
-          mapped.vectorSlice(i), java.lang.foreign.ValueLayout.JAVA_FLOAT, 0L, matrix[i], 0, dim);
-    }
-    IvfIndex ivfIndex = IvfIndex.decode(ivfBytes, matrix, indexMetric());
+    IvfIndex ivfIndex =
+        IvfIndex.decode(
+            ivfBytes,
+            new SegmentIvfVectors(mapped.size(), dim, mapped::vectorSlice),
+            indexMetric());
     VectorCollectionConfig.IvfPqParams p = config.ivfPqParams();
     return new MappedIvfPqAdapter(ivfIndex, p.nprobe(), p.gamma(), p.rescoreFactor(), dim);
   }
@@ -2268,7 +2265,8 @@ final class VectorCollectionImpl implements VectorCollection {
         }
         VectorCollectionConfig.IvfParams p = config.ivfParams();
         int effectiveK = Math.min(p.k(), matrix.length);
-        IvfBuildParams bp = new IvfBuildParams(effectiveK, p.maxIter(), 0f, p.soar(), p.seed(), 0);
+        IvfBuildParams bp =
+            new IvfBuildParams(effectiveK, p.maxIter(), 0f, p.soar(), p.seed(), p.harmonyKeyDims());
         IvfIndex idx = IvfIndex.build(matrix, null, indexMetric(), bp);
         yield idx.encode();
       }

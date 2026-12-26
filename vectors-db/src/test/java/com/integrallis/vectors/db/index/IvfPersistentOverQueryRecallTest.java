@@ -129,7 +129,7 @@ class IvfPersistentOverQueryRecallTest {
   }
 
   private static IvfFlatAdapter inMemoryFlat() {
-    IvfFlatAdapter a = new IvfFlatAdapter(IVF_K, NPROBE_BASE, 25, 0f, false, SEED);
+    IvfFlatAdapter a = new IvfFlatAdapter(IVF_K, NPROBE_BASE, 25, 0f, false, SEED, 0);
     a.build(DATA, SimilarityFunction.EUCLIDEAN);
     return a;
   }

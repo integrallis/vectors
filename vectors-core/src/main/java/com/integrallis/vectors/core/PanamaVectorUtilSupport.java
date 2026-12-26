@@ -7676,7 +7676,21 @@ final class PanamaVectorUtilSupport implements VectorUtilSupport {
     }
 
     for (int r = rowGroup; r < numRows; r++) {
-      out[r] = squareDistance(query, 0, matrix[r], 0, dim);
+      // Match the four-row kernel exactly: candidate packing must not change scores/ties.
+      FloatVector acc = FloatVector.zero(FLOAT_SPECIES);
+      float[] row = matrix[r];
+      for (int i = 0; i < limit; i += FLOAT_SPECIES.length()) {
+        FloatVector diff =
+            FloatVector.fromArray(FLOAT_SPECIES, query, i)
+                .sub(FloatVector.fromArray(FLOAT_SPECIES, row, i));
+        acc = fma(diff, diff, acc);
+      }
+      float sum = acc.reduceLanes(VectorOperators.ADD);
+      for (int i = limit; i < dim; i++) {
+        float diff = query[i] - row[i];
+        sum = MathUtil.fma(diff, diff, sum);
+      }
+      out[r] = sum;
     }
   }
 

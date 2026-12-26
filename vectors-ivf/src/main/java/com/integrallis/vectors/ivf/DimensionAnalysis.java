@@ -38,8 +38,8 @@ public final class DimensionAnalysis {
    * across the given vector subset.
    *
    * <p>The returned array is sorted in <em>descending variance order</em> so the caller can use a
-   * prefix to trade recall for speed (fewer key dimensions → less pruning work but also a looser
-   * lower bound).
+   * prefix to trade partial-scoring work for pruning strength (fewer keys give a looser lower
+   * bound).
    *
    * @param subVectors vectors belonging to one cluster; may be a subset view (references into the
    *     global array — no copy needed)
@@ -85,8 +85,8 @@ public final class DimensionAnalysis {
    * Computes the partial squared-Euclidean distance between {@code query} and {@code candidate}
    * using only the given {@code keyDimensions}.
    *
-   * <p>This is always ≤ the full squared-Euclidean distance, making it a valid lower bound for
-   * EUCLIDEAN pruning.
+   * <p>This raw float sum can exceed a differently ordered full SIMD sum through rounding. Use
+   * {@link #partialSquaredDistanceLowerBound} for pruning.
    *
    * @param query query vector
    * @param candidate candidate vector
@@ -101,5 +101,29 @@ public final class DimensionAnalysis {
       sum += diff * diff;
     }
     return sum;
+  }
+
+  /**
+   * Conservative lower bound on the float full-distance kernel, including different reduction
+   * orders. Accumulates squared float differences downward in double, then discounts by the
+   * standard gamma(n) bound for at most dimension + 2 float rounding steps along any term's
+   * accumulation path. The absolute allowance covers subnormal rounding. Nonfinite arithmetic
+   * disables pruning. Callers must supply distinct, valid key dimensions.
+   */
+  public static double partialSquaredDistanceLowerBound(
+      float[] query, float[] candidate, int[] keyDimensions) {
+    double sum = 0;
+    for (int d : keyDimensions) {
+      float diff = query[d] - candidate[d];
+      sum = Math.max(0, Math.nextDown(sum + (double) diff * diff));
+    }
+    return conservativeSquaredDistanceBound(sum, query.length);
+  }
+
+  static double conservativeSquaredDistanceBound(double sum, int dimension) {
+    double nu = (dimension + 2.0) * 0x1.0p-24;
+    if (!Double.isFinite(sum) || nu >= 1) return 0;
+    double gamma = nu / (1 - nu);
+    return Math.max(0, Math.nextDown(sum * (1 - gamma) - (dimension + 2.0) * Float.MIN_VALUE));
   }
 }

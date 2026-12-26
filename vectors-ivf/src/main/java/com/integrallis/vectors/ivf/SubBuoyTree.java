@@ -137,6 +137,7 @@ public final class SubBuoyTree {
     PriorityQueue<IvfHit> heap =
         new PriorityQueue<>(k + 1, (a, b) -> Float.compare(a.score(), b.score()));
     int clustersSearched = 0;
+    int fullDistances = 0;
 
     for (int cid : clusterIds) {
       if (splitNodes[cid] != null) {
@@ -145,15 +146,17 @@ public final class SubBuoyTree {
         scanPartition(node.left(), query, k, request.minScore(), heap, ids);
         scanPartition(node.right(), query, k, request.minScore(), heap, ids);
         clustersSearched += 2;
+        fullDistances += node.left().size() + node.right().size();
       } else if (leafPartitions[cid] != null) {
         scanPartition(leafPartitions[cid], query, k, request.minScore(), heap, ids);
         clustersSearched++;
+        fullDistances += leafPartitions[cid].size();
       }
     }
 
     IvfHit[] arr = heap.toArray(new IvfHit[0]);
     Arrays.sort(arr);
-    return new IvfSearchResult(List.of(arr), clustersSearched);
+    return new IvfSearchResult(List.of(arr), clustersSearched, fullDistances, 0);
   }
 
   /** Number of clusters in the root BuoyIndex. */

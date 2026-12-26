@@ -28,16 +28,16 @@ import java.util.Objects;
  *
  * <p>This is the persistent IVF_FLAT analogue of {@link
  * com.integrallis.vectors.db.index.IvfFlatAdapter} and the open-path terminus: {@code
- * VectorCollectionImpl.openIvfFlatAdapter} reads {@code graph.bin}, extracts the vectors from the
- * mmap'd {@code vectors.bin} into a {@code float[][]}, and calls {@link IvfIndex#decode} to
- * reconstruct the full index without re-running K-Means.
+ * VectorCollectionImpl.openIvfFlatAdapter} reads {@code graph.bin}, borrows a segment scoring
+ * source over mmap'd {@code vectors.bin}, and calls {@link IvfIndex#decode} to reconstruct the full
+ * index without re-running K-Means.
  *
  * <p><b>Build not supported.</b> This adapter is always constructed from a pre-built {@link
  * IvfIndex}; calling {@link #build} throws {@link UnsupportedOperationException}.
  *
  * <p><b>Close semantics.</b> {@link #close()} is a no-op. The mmap'd vectors' lifetime is owned by
  * the per-generation {@link java.lang.foreign.Arena}; {@code VectorCollectionImpl} closes that
- * arena exactly once when its refcount drops to zero. {@link IvfIndex} holds only on-heap state.
+ * arena exactly once when its refcount drops to zero. {@link IvfIndex} borrows that mapping.
  */
 public final class MappedIvfFlatAdapter implements IndexSpi {
 

@@ -90,7 +90,7 @@ class IndexMemoryEstimatorTest {
             null,
             null,
             null,
-            new VectorCollectionConfig.IvfParams(16, 4, 30, 0f, false, 42L),
+            new VectorCollectionConfig.IvfParams(16, 4, 30, 0f, false, 42L, 0),
             null,
             null);
     VectorCollectionConfig ivfPq =

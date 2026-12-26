@@ -51,17 +51,20 @@ Graph indexes add adjacency lists per node. Approximate overhead in bytes:
 | `FLAT`    | `0`                                | no graph
 | `HNSW`    | `≈ 12 × M`                         | M=16 → ~192 B; M=32 → ~384 B
 | `VAMANA`  | `≈ 4 × R`                          | R=32 → ~128 B; R=64 → ~256 B
-| `IVF_FLAT`| `≈ 4 × k` (centroid ids only)      | k=√n; tiny per vector
+| `IVF_FLAT`| `≈ 4` (posting ordinal)             | plus `4 × clusters × dim` centroid bytes per index
 | `IVF_PQ`  | `M + 4` (PQ code + partition id)   | M=48 → ~52 B per vector
 |===
 
 The `12 × M` factor for HNSW reflects level-0 adjacency (`2 × M` neighbours × 4 bytes)
 plus upper-level contributions amortised across the node population. Vamana is single-layer.
 
-`IVF_PQ` is the compression-dominated row: the payload is the `M`-byte PQ code rather
-than the `4 × dim` float vector, so the per-vector footprint is roughly `dim / 8` when
-the default `M = dim / 8` is used. Add `4 × dim` per vector if you retain full-precision
-vectors for rescore.
+IVF-PQ keeps its `M`-byte codes and posting ordinals on heap, together with codebooks
+and routing centroids. The current implementation also retains full-precision
+vectors for reranking: include `4 × dim` bytes per vector in heap-resident capacity.
+Persistent IVF-flat and IVF-PQ map that full-precision payload instead of making a
+second heap copy. Mapped pages still consume operating-system page cache and may
+contribute to RSS; mapping is not zero total-memory usage. Optional pruning keys
+add roughly `4 × keyDims × clusters` encoded bytes, plus array overhead on heap.
 
 == Capacity tables (heap-resident)
 

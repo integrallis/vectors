@@ -42,6 +42,7 @@ public final class IvfFlatAdapter implements IndexSpi {
   private final float gamma;
   private final boolean soar;
   private final long seed;
+  private final int harmonyKeyDims;
 
   // Null until build() is called or when built from an empty array.
   private IvfIndex index;
@@ -56,9 +57,11 @@ public final class IvfFlatAdapter implements IndexSpi {
    * @param maxIter maximum K-Means iterations (must be positive)
    * @param gamma SOAR spill ratio at search time
    * @param soar enable SOAR spill at search time
+   * @param harmonyKeyDims dimensions for EUCLIDEAN partial-distance pruning; 0 disables it
    * @param seed RNG seed for K-Means++
    */
-  public IvfFlatAdapter(int k, int nprobe, int maxIter, float gamma, boolean soar, long seed) {
+  public IvfFlatAdapter(
+      int k, int nprobe, int maxIter, float gamma, boolean soar, long seed, int harmonyKeyDims) {
     if (k <= 0) throw new IllegalArgumentException("k must be positive: " + k);
     if (nprobe <= 0) throw new IllegalArgumentException("nprobe must be positive: " + nprobe);
     if (maxIter <= 0) throw new IllegalArgumentException("maxIter must be positive: " + maxIter);
@@ -68,6 +71,9 @@ public final class IvfFlatAdapter implements IndexSpi {
     this.gamma = gamma;
     this.soar = soar;
     this.seed = seed;
+    if (harmonyKeyDims < 0)
+      throw new IllegalArgumentException("harmonyKeyDims must be nonnegative");
+    this.harmonyKeyDims = harmonyKeyDims;
   }
 
   @Override
@@ -81,7 +87,7 @@ public final class IvfFlatAdapter implements IndexSpi {
       return;
     }
     int effectiveK = Math.min(k, vectors.length);
-    IvfBuildParams params = new IvfBuildParams(effectiveK, maxIter, 0f, soar, seed, 0);
+    IvfBuildParams params = new IvfBuildParams(effectiveK, maxIter, 0f, soar, seed, harmonyKeyDims);
     this.index = IvfIndex.build(vectors, null, metric, params);
   }
 

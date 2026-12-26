@@ -526,7 +526,13 @@ final class ScalarVectorUtilSupport implements VectorUtilSupport {
     }
 
     for (int r = rowGroup; r < numRows; r++) {
-      out[r] = squareDistance(query, 0, matrix[r], 0, dim);
+      // Match the four-row kernel's reduction order when candidate packing changes.
+      float sum = 0f;
+      for (int i = 0; i < dim; i++) {
+        float diff = query[i] - matrix[r][i];
+        sum = MathUtil.fma(diff, diff, sum);
+      }
+      out[r] = sum;
     }
   }
 }

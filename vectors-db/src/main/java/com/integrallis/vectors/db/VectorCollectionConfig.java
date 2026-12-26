@@ -286,6 +286,12 @@ public record VectorCollectionConfig(
               + (ivfParams == null ? "null" : "set")
               + ")");
     }
+    if (ivfParams != null
+        && ivfParams.harmonyKeyDims() > 0
+        && (metric != SimilarityFunction.EUCLIDEAN || ivfParams.harmonyKeyDims() > dimension)) {
+      throw new IllegalArgumentException(
+          "harmonyKeyDims requires EUCLIDEAN and cannot exceed dimension");
+    }
     if ((indexType == IndexType.IVF_PQ) != (ivfPqParams != null)) {
       throw new IllegalArgumentException(
           "ivfPqParams must be non-null iff indexType == IVF_PQ (indexType="
@@ -588,9 +594,13 @@ public record VectorCollectionConfig(
    * @param gamma SOAR spill ratio in [0, 1] (0 = no spill)
    * @param soar enable SOAR-style cluster spill during search
    * @param seed RNG seed for K-Means++ initialisation
+   * @param harmonyKeyDims high-variance dimensions for EUCLIDEAN pruning; 0 disables it
    */
-  public record IvfParams(int k, int nprobe, int maxIter, float gamma, boolean soar, long seed) {
+  public record IvfParams(
+      int k, int nprobe, int maxIter, float gamma, boolean soar, long seed, int harmonyKeyDims) {
     public IvfParams {
+      if (harmonyKeyDims < 0)
+        throw new IllegalArgumentException("harmonyKeyDims must be nonnegative");
       if (k <= 0) throw new IllegalArgumentException("k must be positive: " + k);
       if (nprobe <= 0 || nprobe > k)
         throw new IllegalArgumentException("nprobe must be in [1, k]: " + nprobe);
@@ -608,7 +618,7 @@ public record VectorCollectionConfig(
      * ivfMaxIter} now takes effect.
      */
     public static IvfParams defaults(int k) {
-      return new IvfParams(k, Math.max(1, k / 4), 50, 0f, false, 42L);
+      return new IvfParams(k, Math.max(1, k / 4), 50, 0f, false, 42L, 0);
     }
   }
 
