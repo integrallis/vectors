@@ -39,7 +39,9 @@ import java.util.zip.CRC32;
  * content hash that version 5 introduced is derived from stored text on read rather than persisted.
  * (That stayed true of this migration, which never writes a payload file. Since then a collection
  * that holds a hash it cannot derive from stored text writes {@code metadata.bin} in {@code
- * VERSION_METADATA_WITH_HASHES}; see {@link MappedMetadataStore}.)
+ * VERSION_METADATA_WITH_HASHES}; see {@link MappedMetadataStore}.) Version 6 adds a flag for
+ * segmented payloads. Upgrading an ordinary version 5 generation preserves its recipe and
+ * normalization flags and leaves its contiguous payload files intact.
  *
  * <p>So the upgrade is a few hundred bytes per generation, not a rebuild. That distinction matters
  * because the alternative is re-running an embedding model over the whole corpus: migrating the
@@ -167,7 +169,7 @@ public final class ManifestMigration {
         results.add(new Result(generation, version, Outcome.UNSUPPORTED));
       } else {
         if (apply) {
-          upgradeV4ToV5(generation, version);
+          upgradeToCurrent(generation, version);
         }
         results.add(
             new Result(generation, version, apply ? Outcome.MIGRATED : Outcome.NEEDS_MIGRATION));
@@ -177,26 +179,35 @@ public final class ManifestMigration {
   }
 
   /**
-   * Rewrites one version 4 manifest as version 5.
+   * Rewrites one version 4 or 5 manifest as the current version.
    *
    * <p>The old header is copied forward verbatim up to the recipe fields, so every value the
    * collection already carried — offsets, lengths, per-file CRCs, the creation timestamp — survives
    * exactly. Only the version, the header length, the new recipe region and the self CRC are
-   * written. The recipe flag is 0: a collection written before recipes existed has no provenance to
-   * claim, and inventing one here would make {@code attested} meaningless.
+   * written. Version 4 has no recipe to claim; version 5's recipe survives unchanged. Neither older
+   * format used segmented payloads, so only the normalization flag is accepted.
    */
-  private static void upgradeV4ToV5(Path generation, int fromVersion) throws IOException {
+  private static void upgradeToCurrent(Path generation, int fromVersion) throws IOException {
     Path manifestFile = generation.resolve(FileFormat.MANIFEST_FILE);
     byte[] old = Files.readAllBytes(manifestFile);
-    if (old.length < V4_HEADER_SIZE) {
+    int oldHeaderSize = fromVersion == 4 ? V4_HEADER_SIZE : 200;
+    int oldSelfCrcOffset = fromVersion == 4 ? V4_SELF_CRC_OFFSET : 196;
+    if (old.length != oldHeaderSize) {
       throw new IOException(
-          "manifest at " + manifestFile + " is " + old.length + " bytes, too short for version 4");
+          "manifest at " + manifestFile + " has invalid length for version " + fromVersion);
     }
 
     ByteBuffer oldBuf = ByteBuffer.wrap(old).order(ByteOrder.LITTLE_ENDIAN);
-    int storedSelfCrc = oldBuf.getInt(V4_SELF_CRC_OFFSET);
+    if (oldBuf.getInt(0) != FileFormat.MAGIC_MANIFEST
+        || oldBuf.getInt(4) != fromVersion
+        || oldBuf.getInt(8) != oldHeaderSize
+        || (oldBuf.getInt(12) & ~1) != 0) {
+      throw new IOException(
+          "invalid version " + fromVersion + " manifest header at " + manifestFile);
+    }
+    int storedSelfCrc = oldBuf.getInt(oldSelfCrcOffset);
     CRC32 check = new CRC32();
-    check.update(old, 0, V4_SELF_CRC_OFFSET);
+    check.update(old, 0, oldSelfCrcOffset);
     if ((int) check.getValue() != storedSelfCrc) {
       // Refuse rather than propagate: migrating a corrupt header would launder the corruption into
       // a manifest that passes its own checksum.
@@ -209,15 +220,15 @@ public final class ManifestMigration {
     }
 
     byte[] upgraded = new byte[Manifest.HEADER_SIZE];
-    System.arraycopy(old, 0, upgraded, 0, Manifest.RECIPE_FLAG_OFFSET);
+    System.arraycopy(old, 0, upgraded, 0, oldSelfCrcOffset);
     ByteBuffer out = ByteBuffer.wrap(upgraded).order(ByteOrder.LITTLE_ENDIAN);
     out.putInt(4, FileFormat.VERSION_MANIFEST);
     out.putInt(8, Manifest.HEADER_SIZE);
-    out.putInt(Manifest.RECIPE_FLAG_OFFSET, 0);
-    // Bytes RECIPE_HASH_OFFSET .. SELF_CRC_OFFSET stay zero: no recipe, so no hash to anchor.
+    // v4's absent recipe stays zero; v5's complete recipe region was copied above.
     CRC32 self = new CRC32();
     self.update(upgraded, 0, Manifest.SELF_CRC_OFFSET);
     out.putInt(Manifest.SELF_CRC_OFFSET, (int) self.getValue());
+    Manifest.fromBytes(upgraded); // Validate semantic fields before writing anything.
 
     // Keep the original so the collection can go back to the build that wrote it.
     Path backup = generation.resolve(FileFormat.MANIFEST_FILE + ".v" + fromVersion + ".bak");

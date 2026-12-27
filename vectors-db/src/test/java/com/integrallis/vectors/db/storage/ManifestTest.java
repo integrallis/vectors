@@ -229,16 +229,35 @@ class ManifestTest {
 
     @Test
     void unknownFlagsRejected() {
-      byte[] encoded = sample().toBytes();
-      ByteBuffer buf = ByteBuffer.wrap(encoded).order(ByteOrder.LITTLE_ENDIAN);
-      // 0x1 (bit 0 = vectorsNormalized, #A) is a defined flag now; use an undefined bit to trip
-      // the "unknown flags" rejection.
-      buf.putInt(12, 0x2);
-      long selfCrc = Checksums.ofBytes(encoded, 0, Manifest.SELF_CRC_OFFSET);
-      buf.putInt(Manifest.SELF_CRC_OFFSET, (int) selfCrc);
-      assertThatIOException()
-          .isThrownBy(() -> Manifest.fromBytes(encoded))
-          .withMessageContaining("flags");
+      // Bits 0 and 1 are defined. Every other bit must be rejected, even alongside valid flags.
+      for (int bit = 2; bit < Integer.SIZE; bit++) {
+        for (int definedFlags = 0; definedFlags < 4; definedFlags++) {
+          byte[] encoded = sample().toBytes();
+          ByteBuffer buf = ByteBuffer.wrap(encoded).order(ByteOrder.LITTLE_ENDIAN);
+          buf.putInt(12, (1 << bit) | definedFlags);
+          long selfCrc = Checksums.ofBytes(encoded, 0, Manifest.SELF_CRC_OFFSET);
+          buf.putInt(Manifest.SELF_CRC_OFFSET, (int) selfCrc);
+          assertThatIOException()
+              .isThrownBy(() -> Manifest.fromBytes(encoded))
+              .withMessageContaining("flags");
+        }
+      }
+    }
+
+    @Test
+    void definedFlagsRoundTripIndependently() throws IOException {
+      for (int flags = 0; flags < 4; flags++) {
+        byte[] encoded = sample().toBytes();
+        ByteBuffer buf = ByteBuffer.wrap(encoded).order(ByteOrder.LITTLE_ENDIAN);
+        buf.putInt(12, flags);
+        buf.putInt(
+            Manifest.SELF_CRC_OFFSET,
+            (int) Checksums.ofBytes(encoded, 0, Manifest.SELF_CRC_OFFSET));
+        Manifest decoded = Manifest.fromBytes(encoded);
+        assertThat(decoded.vectorsNormalized()).isEqualTo((flags & 1) != 0);
+        assertThat(decoded.segmentedPayloads()).isEqualTo((flags & 2) != 0);
+        assertThat(decoded.toBytes()).isEqualTo(encoded);
+      }
     }
 
     @Test

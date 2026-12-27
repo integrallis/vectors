@@ -42,10 +42,10 @@ jobs:
         env:
           JAVA_TOOL_OPTIONS: ${{ matrix.java_options }}
         run: ./gradlew :vectors-core:test :vectors-hnsw:test :vectors-quantization:test :vectors-ivf:test --rerun-tasks --max-workers=4 --no-daemon
-      - name: Execute flat scheduling and deletion persistence contracts
+      - name: Execute flat scheduling and persistent snapshot contracts
         env:
           JAVA_TOOL_OPTIONS: ${{ matrix.java_options }}
-        run: ./gradlew :vectors-db:test --tests '*ParallelFlatScanTest' --tests '*FlatCollectionBatchTest' --tests '*DeletionGenerationReuseTest' --tests '*TombstoneGenerationSourceTest' --tests '*FilteredSearchCompletenessTest' --tests '*IvfPruningIntegrationTest' --tests '*IvfMappedOpenTest' --max-workers=4 --no-daemon
+        run: ./gradlew :vectors-db:test --tests '*ParallelFlatScanTest' --tests '*FlatCollectionBatchTest' --tests '*DeletionGenerationReuseTest' --tests '*TombstoneGenerationSourceTest' --tests '*FilteredSearchCompletenessTest' --tests '*IvfPruningIntegrationTest' --tests '*IvfMappedOpenTest' --tests '*MutationGenerationReuseTest' --tests '*SegmentedGenerationRecoveryTest' --tests '*GenerationPublicationInvariantsTest' --tests '*SegmentedPayloadTest' --tests '*ImmutableGenerationFilesTest' --max-workers=4 --no-daemon
       - name: Retain portability evidence
         if: always()
         uses: actions/upload-artifact@v7
@@ -86,6 +86,11 @@ jobs:
         run: |
           python3 scripts/test-dependency-policy.py
           python3 scripts/test-published-consumers.py
+
+      - name: Verify retained mutation payload evidence
+        run: |
+          python3 benchmark-results/2026-12-27-local-mutation-segments/summarize.py
+          git diff --exit-code -- benchmark-results/2026-12-27-local-mutation-segments/summary.json
 
       - name: Validate performance reproduction command
         run: |

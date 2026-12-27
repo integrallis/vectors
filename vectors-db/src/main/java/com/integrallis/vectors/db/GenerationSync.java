@@ -19,6 +19,7 @@ import com.integrallis.vectors.db.storage.Checksums;
 import com.integrallis.vectors.db.storage.FileFormat;
 import com.integrallis.vectors.db.storage.GenerationDirectory;
 import com.integrallis.vectors.db.storage.Manifest;
+import com.integrallis.vectors.db.storage.SegmentedPayload;
 import com.integrallis.vectors.storage.backend.StorageBackend;
 import java.io.IOException;
 import java.nio.ByteBuffer;
@@ -201,6 +202,7 @@ public final class GenerationSync {
     @Override
     public void writeVectors(Path path) throws IOException {
       copy(path, manifest.vectorsBinLength(), manifest.vectorsBinCrc32());
+      copyParts(path, SegmentedPayload.Kind.VECTORS);
     }
 
     @Override
@@ -211,6 +213,7 @@ public final class GenerationSync {
     @Override
     public void writeMetadata(Path path) throws IOException {
       copy(path, manifest.metadataBinLength(), manifest.metadataBinCrc32());
+      copyParts(path, SegmentedPayload.Kind.METADATA);
     }
 
     @Override
@@ -226,6 +229,18 @@ public final class GenerationSync {
     @Override
     public void writeTombstones(Path path) throws IOException {
       copy(path, manifest.tombstonesBinLength(), manifest.tombstonesBinCrc32());
+    }
+
+    private void copyParts(Path descriptor, SegmentedPayload.Kind kind) throws IOException {
+      if (!manifest.segmentedPayloads()) {
+        return;
+      }
+      var parts = SegmentedPayload.read(descriptor, kind);
+      parts.verifyShape(manifest);
+      for (int i = 0; i < parts.parts().size(); i++) {
+        var part = parts.parts().get(i);
+        copy(descriptor.resolveSibling(kind.partName(i)), part.length(), part.crc32());
+      }
     }
 
     private void copy(Path path, long length, long checksum) throws IOException {
@@ -291,6 +306,13 @@ public final class GenerationSync {
             directory.resolve(FileFormat.TOMBSTONES_FILE),
             manifest.tombstonesBinLength(),
             manifest.tombstonesBinCrc32());
+      }
+      if (manifest.segmentedPayloads()) {
+        for (var kind : SegmentedPayload.Kind.values()) {
+          var parts = SegmentedPayload.read(directory.resolve(kind.descriptorName()), kind);
+          parts.verifyShape(manifest);
+          parts.verify(directory);
+        }
       }
     }
 

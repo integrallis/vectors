@@ -72,6 +72,8 @@ import java.util.Objects;
 public final class MemorySegmentVectors implements AutoCloseable {
 
   private final MemorySegment segment;
+  private final MemorySegmentVectors[] parts;
+  private final long[] partStarts;
   private final int size;
   private final int dimension;
   private final long stride;
@@ -81,6 +83,8 @@ public final class MemorySegmentVectors implements AutoCloseable {
   private MemorySegmentVectors(
       MemorySegment segment, int size, int dimension, long stride, long dataOffset) {
     this.segment = segment;
+    this.parts = null;
+    this.partStarts = null;
     this.size = size;
     this.dimension = dimension;
     this.stride = stride;
@@ -150,6 +154,77 @@ public final class MemorySegmentVectors implements AutoCloseable {
     }
   }
 
+  private MemorySegmentVectors(MemorySegmentVectors[] parts, int size, int dimension) {
+    this.segment = null;
+    this.parts = parts.clone();
+    this.partStarts = new long[parts.length];
+    this.size = size;
+    this.dimension = dimension;
+    this.stride = parts[0].stride();
+    this.dataOffset = 0;
+    this.rawVectorByteSize = dimension * Float.BYTES;
+    long position = 0;
+    for (int i = 0; i < parts.length; i++) {
+      partStarts[i] = position;
+      position += parts[i].stride() * parts[i].size();
+    }
+  }
+
+  /** Maps immutable parts into one ordinal space without copying their payloads. */
+  public static MemorySegmentVectors openSegmented(
+      Path descriptor, int size, int dimension, Arena arena) throws IOException {
+    var directory = SegmentedPayload.read(descriptor, SegmentedPayload.Kind.VECTORS);
+    if (directory.rows() != size) {
+      throw new IOException("vector segment row count mismatch");
+    }
+    var parts = new MemorySegmentVectors[directory.parts().size()];
+    for (int i = 0; i < parts.length; i++) {
+      parts[i] =
+          open(
+              descriptor.resolveSibling(directory.kind().partName(i)),
+              directory.parts().get(i).rows(),
+              dimension,
+              arena);
+      if (parts[i].segment().byteSize() != directory.parts().get(i).length()) {
+        throw new IOException("vector segment extent mismatch");
+      }
+    }
+    return new MemorySegmentVectors(parts, size, dimension);
+  }
+
+  /** Whether whole-store segment scoring can use a single base address. */
+  public boolean isContiguous() {
+    return segment != null;
+  }
+
+  /** Copies logical vector bytes across part boundaries, including row padding. */
+  public void copyBytes(long offset, byte[] target, int targetOffset, int length) {
+    Objects.checkFromIndexSize(targetOffset, length, target.length);
+    if (offset < 0 || offset > stride * size - length) {
+      throw new IndexOutOfBoundsException("vector byte extent");
+    }
+    if (segment != null) {
+      MemorySegment.copy(
+          segment, java.lang.foreign.ValueLayout.JAVA_BYTE, offset, target, targetOffset, length);
+      return;
+    }
+    int remaining = length;
+    while (remaining > 0) {
+      int part = partAt(offset);
+      long local = offset - partStarts[part];
+      int count = (int) Math.min(remaining, parts[part].stride() * parts[part].size() - local);
+      parts[part].copyBytes(local, target, targetOffset, count);
+      offset += count;
+      targetOffset += count;
+      remaining -= count;
+    }
+  }
+
+  private int partAt(long byteOffset) {
+    int found = java.util.Arrays.binarySearch(partStarts, byteOffset);
+    return found >= 0 ? found : -found - 2;
+  }
+
   /** Returns the number of vectors stored. */
   public int size() {
     return size;
@@ -183,7 +258,12 @@ public final class MemorySegmentVectors implements AutoCloseable {
    */
   public MemorySegment vectorSlice(int ordinal) {
     checkOrdinal(ordinal);
-    return segment.asSlice(dataOffset + (long) ordinal * stride, rawVectorByteSize);
+    long offset = dataOffset + (long) ordinal * stride;
+    if (segment != null) {
+      return segment.asSlice(offset, rawVectorByteSize);
+    }
+    int part = partAt(offset);
+    return parts[part].segment().asSlice(offset - partStarts[part], rawVectorByteSize);
   }
 
   /**
@@ -196,6 +276,9 @@ public final class MemorySegmentVectors implements AutoCloseable {
    * caller-provided {@link Arena} passed to {@link #open(Path, int, int, Arena)}.
    */
   public MemorySegment segment() {
+    if (segment == null) {
+      throw new IllegalStateException("segmented vectors have no single base address");
+    }
     return segment;
   }
 
@@ -209,6 +292,9 @@ public final class MemorySegmentVectors implements AutoCloseable {
    */
   public long vectorOffsetFor(int ordinal) {
     checkOrdinal(ordinal);
+    if (!isContiguous()) {
+      throw new IllegalStateException("segmented vectors have no single base address");
+    }
     return dataOffset + (long) ordinal * stride;
   }
 

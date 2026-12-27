@@ -41,6 +41,9 @@ val shippingScalarTest by tasks.registering(Test::class) {
         includeTestsMatching("*IncrementalShippingContractTest")
         includeTestsMatching("*ChunkedGenerationTransportTest")
         includeTestsMatching("*DeletionGenerationReuseTest")
+        includeTestsMatching("*MutationGenerationReuseTest")
+        includeTestsMatching("*SegmentedGenerationRecoveryTest")
+        includeTestsMatching("*GenerationPublicationInvariantsTest")
     }
     systemProperty("vectors.forceScalar", "true")
     maxParallelForks = 1

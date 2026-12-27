@@ -53,6 +53,7 @@ import com.integrallis.vectors.db.storage.MemorySegmentRandomAccessVectors;
 import com.integrallis.vectors.db.storage.MemorySegmentVectors;
 import com.integrallis.vectors.db.storage.PagedVamanaTopology;
 import com.integrallis.vectors.db.storage.QuantizedVectorsCodec;
+import com.integrallis.vectors.db.storage.SegmentedPayload;
 import com.integrallis.vectors.db.storage.TombstoneCodec;
 import com.integrallis.vectors.db.storage.VamanaGraphCodec;
 import com.integrallis.vectors.hnsw.ConcurrentHnswGraphBuilder;
@@ -703,14 +704,22 @@ final class VectorCollectionImpl implements VectorCollection {
       MemorySegmentVectors mapped =
           quantizedOnly
               ? null
-              : MemorySegmentVectors.open(
-                  genDir.resolve(FileFormat.VECTORS_FILE),
-                  physicalCount,
-                  manifest.dimension(),
-                  arena);
+              : manifest.segmentedPayloads()
+                  ? MemorySegmentVectors.openSegmented(
+                      genDir.resolve(FileFormat.VECTORS_FILE),
+                      physicalCount,
+                      manifest.dimension(),
+                      arena)
+                  : MemorySegmentVectors.open(
+                      genDir.resolve(FileFormat.VECTORS_FILE),
+                      physicalCount,
+                      manifest.dimension(),
+                      arena);
       IdMapper idMapper = MappedIdMapper.open(genDir.resolve(FileFormat.IDMAP_FILE), arena);
       MappedMetadataStore metadataStore =
-          MappedMetadataStore.open(genDir.resolve(FileFormat.METADATA_FILE), arena);
+          manifest.segmentedPayloads()
+              ? MappedMetadataStore.openSegmented(genDir.resolve(FileFormat.METADATA_FILE), arena)
+              : MappedMetadataStore.open(genDir.resolve(FileFormat.METADATA_FILE), arena);
       if (metadataStore.storesContentHashes()) {
         // This generation holds hashes that cannot be re-derived; the next commit must store them
         // too or they are gone.
@@ -821,7 +830,7 @@ final class VectorCollectionImpl implements VectorCollection {
           "HNSW generation " + manifest.generationNumber() + " has no graph.bin recorded");
     }
     HnswGraph graph;
-    long physicalCount = manifest.vectorsBinLength() / ((long) manifest.dimension() * Float.BYTES);
+    long physicalCount = manifest.liveCount() + manifest.tombstoneCount();
     if (prebuiltGraph != null && prebuiltGraph.size() == physicalCount) {
       graph = prebuiltGraph; // already in memory, and with real neighbour scores
     } else {
@@ -1338,6 +1347,16 @@ final class VectorCollectionImpl implements VectorCollection {
       return;
     }
 
+    if (stagedCount > 0
+        && oldPhysicalCount > 0
+        && oldGen.mappedVectors != null
+        && config.quantizerKind() == QuantizerKind.NONE
+        && (config.indexType() == IndexType.FLAT || canAppendHnswGraph(oldGen))
+        && (!subscribers.isEmpty() || !oldGen.mappedVectors.isContiguous())
+        && tryCommitSegments(oldGen, newTombstones)) {
+      return;
+    }
+
     // 1. Build the ordered (id, document) lists for the successor generation.
     //    ALL ordinals 0..physicalCount-1 are included (including tombstoned).
     List<String> newIds = new ArrayList<>(newPhysicalCount);
@@ -1376,7 +1395,10 @@ final class VectorCollectionImpl implements VectorCollection {
     SuccessorVectors successor =
         new SuccessorVectors(oldGen.mappedVectors, oldPhysicalCount, staging.documents(), dim);
     boolean appendOnly = canAppendHnswGraph(oldGen) && config.quantizerKind() == QuantizerKind.NONE;
-    if (appendOnly && subscribers.isEmpty() && oldGen.directory != null) {
+    if (appendOnly
+        && subscribers.isEmpty()
+        && oldGen.directory != null
+        && oldGen.mappedVectors.isContiguous()) {
       // Hand the predecessor's payload over so this commit writes the batch, not the collection.
       // Withheld whenever anything subscribes to generations: a shipper uploads a generation's
       // vectors.bin as one object, and a hard-linked file can carry a successor's tail beyond this
@@ -1534,6 +1556,72 @@ final class VectorCollectionImpl implements VectorCollection {
         manifest);
   }
 
+  private boolean tryCommitSegments(Generation oldGen, BitSet tombstones) {
+    try {
+      Manifest previous = Manifest.readFrom(oldGen.directory.resolve(FileFormat.MANIFEST_FILE));
+      if (previous.dimension() != config.dimension()
+          || previous.metric() != config.metric()
+          || previous.indexType() != config.indexType()
+          || previous.quantizerKind() != QuantizerKind.NONE) {
+        return false;
+      }
+      if (previous.segmentedPayloads()) {
+        for (var kind : SegmentedPayload.Kind.values()) {
+          var parts = SegmentedPayload.read(oldGen.directory.resolve(kind.descriptorName()), kind);
+          parts.verifyShape(previous);
+          if (parts.parts().size() == SegmentedPayload.MAX_PARTS) {
+            return false;
+          }
+        }
+      }
+      var staged = staging.documents();
+      var ids = new ArrayList<String>(oldGen.physicalCount + staged.size());
+      for (int i = 0; i < oldGen.physicalCount; i++) {
+        ids.add(oldGen.idMapper.idOf(i));
+      }
+      for (Document document : staged) {
+        ids.add(document.id());
+      }
+      byte[] idmap = MappedIdMapper.Writer.toBytes(ids);
+      byte[] graph =
+          config.indexType() == IndexType.HNSW
+              ? encodeGraphBytesAppending(
+                  new SuccessorVectors(
+                      oldGen.mappedVectors, oldGen.physicalCount, staged, config.dimension()),
+                  oldGen)
+              : null;
+      byte[] dead = TombstoneCodec.encode(tombstones, ids.size());
+      var source =
+          new SegmentedGenerationSource(
+              oldGen.directory, previous, staged, storeContentHashes, idmap, graph, dead);
+      byte[] vectors = source.vectorDescriptor();
+      byte[] metadata = source.metadataDescriptor();
+      Manifest manifest =
+          Manifest.buildWithTombstones(
+                  config,
+                  nextGenerationNumber,
+                  liveCountFrom(ids.size(), tombstones),
+                  vectors.length,
+                  Checksums.ofBytes(vectors),
+                  metadata.length,
+                  Checksums.ofBytes(metadata),
+                  idmap.length,
+                  Checksums.ofBytes(idmap),
+                  graph == null ? 0L : graph.length,
+                  graph == null ? 0L : Checksums.ofBytes(graph),
+                  0L,
+                  0L,
+                  tombstones.cardinality(),
+                  dead.length,
+                  dead.length == 0 ? 0L : Checksums.ofBytes(dead))
+              .withSegmentedPayloads();
+      publishGeneration(oldGen, source, manifest);
+      return true;
+    } catch (IOException e) {
+      throw new UncheckedIOException("Failed to build immutable mutation segments", e);
+    }
+  }
+
   private boolean tryCommitTombstones(Generation oldGen, BitSet tombstones) {
     Manifest previous;
     try {
@@ -1573,6 +1661,9 @@ final class VectorCollectionImpl implements VectorCollection {
             Checksums.ofBytes(encoded),
             previous.vectorsNormalized(),
             config.recipe().map(com.integrallis.vectors.core.EmbeddingRecipe::recipeHash));
+    if (previous.segmentedPayloads()) {
+      manifest = manifest.withSegmentedPayloads();
+    }
     publishGeneration(
         oldGen, new TombstoneGenerationSource(oldGen.directory, previous, encoded), manifest);
     return true;
@@ -1580,6 +1671,7 @@ final class VectorCollectionImpl implements VectorCollection {
 
   private void publishGeneration(
       Generation oldGen, GenerationDirectory.GenerationSource source, Manifest manifest) {
+    manifest = manifest.withVectorsNormalized(normalizeForCosine);
     long newGenNumber = manifest.generationNumber();
     GenerationDirectory.WriteResult wr;
     try {
@@ -1954,30 +2046,11 @@ final class VectorCollectionImpl implements VectorCollection {
             0L,
             0L);
 
-    GenerationDirectory.WriteResult wr;
-    try {
-      wr =
-          GenerationDirectory.writeGeneration(
-              config.storageRoot(),
-              newGenNumber,
-              new BufferedGenerationSource(
-                  vectorsBin, idmapBin, metadataBin, graphBin, quantizedBin, null),
-              manifest);
-    } catch (IOException e) {
-      throw new UncheckedIOException("Failed to write compacted generation " + newGenNumber, e);
-    }
-
-    nextGenerationNumber = newGenNumber + 1L;
-
-    Generation newGen;
-    try {
-      newGen = openGeneration(wr.generationDir(), wr.manifest());
-    } catch (IOException e) {
-      throw new UncheckedIOException("Compacted generation cannot be opened", e);
-    }
-
-    this.generation = newGen;
-    retire(oldGen);
+    publishGeneration(
+        oldGen,
+        new BufferedGenerationSource(
+            vectorsBin, idmapBin, metadataBin, graphBin, quantizedBin, null),
+        manifest);
   }
 
   /** Builds a vectors.bin byte image from a float[][] matrix. */
@@ -2036,7 +2109,7 @@ final class VectorCollectionImpl implements VectorCollection {
     if (physicalCount > 0 && oldMapped != null) {
       long oldBytes = strideL * physicalCount;
       if (needBytes) {
-        MemorySegment.copy(oldMapped.segment(), ValueLayout.JAVA_BYTE, 0L, out, 0, (int) oldBytes);
+        oldMapped.copyBytes(0L, out, 0, (int) oldBytes);
       }
       if (needMatrix) {
         for (int i = 0; i < physicalCount; i++) {

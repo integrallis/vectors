@@ -230,6 +230,24 @@ public final class MappedMetadataStore implements MetadataStore {
     return new MappedMetadataStore(count, docs, hashes);
   }
 
+  /** Opens immutable metadata parts in the same physical ordinal order as their vectors. */
+  public static MappedMetadataStore openSegmented(Path descriptor, Arena arena) throws IOException {
+    var directory = SegmentedPayload.read(descriptor, SegmentedPayload.Kind.METADATA);
+    Document[] documents = new Document[directory.rows()];
+    int offset = 0;
+    boolean hashes = false;
+    for (int i = 0; i < directory.parts().size(); i++) {
+      var part = open(descriptor.resolveSibling(directory.kind().partName(i)), arena);
+      if (part.count != directory.parts().get(i).rows()) {
+        throw new IOException("metadata segment row count mismatch");
+      }
+      System.arraycopy(part.byOrdinal, 0, documents, offset, part.count);
+      offset += part.count;
+      hashes |= part.storesContentHashes();
+    }
+    return new MappedMetadataStore(documents.length, documents, hashes);
+  }
+
   private static Document readDocument(
       MemorySegment seg, long startOffset, long heapEnd, int ord, boolean hashes)
       throws IOException {
