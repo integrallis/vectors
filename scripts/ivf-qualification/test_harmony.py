@@ -7,7 +7,7 @@ import unittest
 from pathlib import Path
 
 from prepare_harmony import JavaRandom, cache_read, hotpot_vectors, text_key, write_fbin
-from summarize_harmony import summarize_forks, validate
+from summarize_harmony import summarize_directory, summarize_forks, validate
 from run_harmony import validate_inputs
 from prepare_harmony import sha
 
@@ -84,6 +84,33 @@ class EvidenceTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 validate(bad)
 
+    def test_directory_rejects_failed_missing_and_modified_forks(self):
+        import json
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            receipt = {"cases": ["fixture"], "runs": []}
+            for backend in ["scalar", "simd"]:
+                for fork in range(3):
+                    raw = records()
+                    raw[0]["simd"] = backend == "simd"
+                    raw[0]["provider"] = backend
+                    path = root / f"{backend}-{fork}.jsonl"
+                    path.write_text("".join(json.dumps(r) + "\n" for r in raw))
+                    receipt["runs"].append({"case": "fixture", "backend": backend, "fork": fork,
+                                            "file": path.name, "sha256": sha(path)})
+            (root / "run.json").write_text(json.dumps(receipt))
+            with self.assertRaisesRegex(ValueError, "incomplete"):
+                summarize_directory(root)
+            (root / "COMPLETE").write_text("complete")
+            self.assertEqual(2, len(summarize_directory(root)["results"]))
+            (root / "FAILED").write_text("failure after subprocesses")
+            with self.assertRaisesRegex(ValueError, "incomplete"):
+                summarize_directory(root)
+            (root / "FAILED").unlink()
+            path.write_text("modified")
+            with self.assertRaisesRegex(ValueError, "hash mismatch"):
+                summarize_directory(root)
+
 
 class InputTest(unittest.TestCase):
     def test_manifest_count_is_separate_from_query_file_and_hashes_are_checked(self):
@@ -132,6 +159,10 @@ class InputTest(unittest.TestCase):
                 path.write_bytes(corrupt)
                 with self.assertRaises(ValueError):
                     cache_read(path)
+            zero = record[:-4] + struct.pack(">f", 0.)
+            path.write_bytes(zero + zero[:-4] + struct.pack(">f", -0.))
+            with self.assertRaisesRegex(ValueError, "conflicting"):
+                cache_read(path)
 
     def test_fbin_shape_and_no_overwrite(self):
         with tempfile.TemporaryDirectory() as temp:

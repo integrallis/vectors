@@ -69,7 +69,8 @@ public final class HarmonyPayoff {
       var b = on.hits().get(i);
       if (a.ordinal() != b.ordinal()
           || Float.floatToIntBits(a.score()) != Float.floatToIntBits(b.score())) {
-        throw new AssertionError("ranked ordinal/score bits changed at " + i);
+        throw new AssertionError("ranked ordinal/score bits changed at " + i
+            + "; off=" + hits(off) + "; on=" + hits(on));
       }
     }
     if (off.clustersSearched() != on.clustersSearched()
@@ -196,7 +197,11 @@ public final class HarmonyPayoff {
                 start = System.nanoTime(); b = on.search(req); bNs = System.nanoTime() - start;
                 start = System.nanoTime(); a = off.search(req); aNs = System.nanoTime() - start;
               }
-              requireParity(a, b);
+              try {
+                requireParity(a, b);
+              } catch (AssertionError failure) {
+                throw new AssertionError("keys=" + keys + " query=" + q + " pass=" + pass, failure);
+              }
               System.out.println("{\"kind\":\"query\",\"keys\":" + keys + ",\"q\":" + q
                   + ",\"pass\":" + pass + ",\"off_first\":" + ((q + pass) % 2 == 0)
                   + ",\"off_ns\":" + aNs + ",\"on_ns\":" + bNs
