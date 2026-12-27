@@ -12,6 +12,25 @@ from pathlib import Path
 from summarize_harmony import sha, summarize_directory, validate
 
 
+def validate_inputs(manifest, root):
+    if manifest["schema"] != 1 or {c["name"] for c in manifest["cases"]} != {
+            "gist10k", "hotpot-gemma", "synthetic-dominant4"} or len(manifest["cases"]) != 3:
+        raise ValueError("frozen three-corpus manifest required")
+    files = set()
+    for case in manifest["cases"]:
+        if case["query_count"] != 100:
+            raise ValueError("100 frozen queries required")
+        for part in ["train", "queries"]:
+            relative = Path(case[part]["file"])
+            if relative.is_absolute() or len(relative.parts) != 1:
+                raise ValueError("input path must be a filename")
+            path = root / relative
+            if sha(path) != case[part]["sha256"]:
+                raise ValueError("input digest mismatch")
+            files.add(path)
+    return files
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--repo", type=Path, required=True)
@@ -29,23 +48,10 @@ def main():
         raise ValueError("runner must belong to selected source checkout")
     manifest_file = args.inputs.resolve() / "manifest.json"
     manifest = json.loads(manifest_file.read_text())
-    if manifest["schema"] != 1 or {c["name"] for c in manifest["cases"]} != {
-            "gist10k", "hotpot-gemma", "synthetic-dominant4"} or len(manifest["cases"]) != 3:
-        raise ValueError("frozen three-corpus manifest required")
     files = {manifest_file, args.java.resolve(), args.java.with_name("javac").resolve(),
              args.slf4j.resolve(), *source.glob("*harmony*.py"), source / "HarmonyPayoff.java",
              source / "HARMONY-PROTOCOL.md"}
-    for case in manifest["cases"]:
-        if case["queries"] != 100:
-            raise ValueError("100 frozen queries required")
-        for part in ["train", "queries"]:
-            relative = Path(case[part]["file"])
-            if relative.is_absolute() or len(relative.parts) != 1:
-                raise ValueError("input path must be a filename")
-            path = manifest_file.parent / relative
-            if sha(path) != case[part]["sha256"]:
-                raise ValueError("input digest mismatch")
-            files.add(path)
+    files.update(validate_inputs(manifest, manifest_file.parent))
     jars = []
     for module in ["core", "storage", "quantization", "ivf"]:
         candidates = [p for p in (repo / f"vectors-{module}/build/libs").glob("*.jar")
@@ -104,7 +110,7 @@ def main():
                     runtime, _, _ = validate(records)
                     if runtime["simd"] != (backend == "simd"):
                         raise ValueError("SIMD fallback invalidates requested matrix")
-                    if any(runtime[k] != case[k] for k in ["rows", "queries", "dimension"]):
+                    if any(runtime[k] != case[k] for k in ["rows", "dimension"]) or runtime["queries"] != case["query_count"]:
                         raise ValueError("input dimensions do not match manifest")
                     receipt["runs"].append({"case": case["name"], "backend": backend, "fork": fork,
                                             "file": path.name, "sha256": sha(path),
