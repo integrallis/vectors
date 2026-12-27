@@ -7626,6 +7626,9 @@ final class PanamaVectorUtilSupport implements VectorUtilSupport {
    *
    * <p>Same strategy as {@link #matVecDot}: loads each query SIMD chunk once and accumulates
    * squared differences for 4 rows simultaneously.
+   *
+   * <p>The fixed-order lane sum must be shared by grouped and tail rows. An unordered ADD
+   * reduction can change across JIT tiers, making HARMONY survivor packing change score bits.
    */
   @Override
   public void matVecSquaredL2(float[] query, float[][] matrix, float[] out, int numRows) {
@@ -7652,10 +7655,10 @@ final class PanamaVectorUtilSupport implements VectorUtilSupport {
         acc3 = fma(d3, d3, acc3);
       }
 
-      float s0 = acc0.reduceLanes(VectorOperators.ADD);
-      float s1 = acc1.reduceLanes(VectorOperators.ADD);
-      float s2 = acc2.reduceLanes(VectorOperators.ADD);
-      float s3 = acc3.reduceLanes(VectorOperators.ADD);
+      float s0 = reduceFloatLanes(acc0);
+      float s1 = reduceFloatLanes(acc1);
+      float s2 = reduceFloatLanes(acc2);
+      float s3 = reduceFloatLanes(acc3);
 
       for (int i = limit; i < dim; i++) {
         float q = query[i];
@@ -7685,7 +7688,7 @@ final class PanamaVectorUtilSupport implements VectorUtilSupport {
                 .sub(FloatVector.fromArray(FLOAT_SPECIES, row, i));
         acc = fma(diff, diff, acc);
       }
-      float sum = acc.reduceLanes(VectorOperators.ADD);
+      float sum = reduceFloatLanes(acc);
       for (int i = limit; i < dim; i++) {
         float diff = query[i] - row[i];
         sum = MathUtil.fma(diff, diff, sum);
@@ -7803,10 +7806,10 @@ final class PanamaVectorUtilSupport implements VectorUtilSupport {
         acc3 = fma(d3, d3, acc3);
       }
 
-      float s0 = acc0.reduceLanes(VectorOperators.ADD);
-      float s1 = acc1.reduceLanes(VectorOperators.ADD);
-      float s2 = acc2.reduceLanes(VectorOperators.ADD);
-      float s3 = acc3.reduceLanes(VectorOperators.ADD);
+      float s0 = reduceFloatLanes(acc0);
+      float s1 = reduceFloatLanes(acc1);
+      float s2 = reduceFloatLanes(acc2);
+      float s3 = reduceFloatLanes(acc3);
 
       for (int i = limit; i < dim; i++) {
         float q = query[i];
@@ -7860,7 +7863,7 @@ final class PanamaVectorUtilSupport implements VectorUtilSupport {
                       FLOAT_SPECIES, row, (long) i * Float.BYTES, ByteOrder.LITTLE_ENDIAN));
       acc = fma(d, d, acc);
     }
-    float s = acc.reduceLanes(VectorOperators.ADD);
+    float s = reduceFloatLanes(acc);
     for (int i = limit; i < dim; i++) {
       float e = query[i] - row.getAtIndex(ValueLayout.JAVA_FLOAT, i);
       s = MathUtil.fma(e, e, s);
