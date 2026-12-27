@@ -1,5 +1,33 @@
 # IVF qualification protocol — frozen before the first run
 
+The separate [HARMONY payoff protocol](HARMONY-PROTOCOL.md) tracks issue #259.
+It retains this report's negative results and the disabled default. Its first
+slice tests fixed key counts and calibration-only index selection; query-time
+adaptation and mapped/cold-cache qualification remain outstanding.
+
+Run its bounded harness checks after building the core/storage/quantization/IVF jars:
+
+```sh
+python3 -m unittest discover -s scripts/ivf-qualification -p 'test_*.py'
+python3 scripts/ivf-qualification/check_harmony_java.py --java /path/to/jdk25/bin/java
+```
+
+Prepare cached inputs (requires `h5py` only for the local HDF5 export), then run
+from a committed clean checkout. Neither command downloads inputs. Existing output
+directories are refused. The full run uses three forks per scorer and corpus.
+
+```sh
+python3 scripts/ivf-qualification/prepare_harmony.py \
+  --gist /cache/gist-960-euclidean.hdf5 --hotpot /cache/hotpotqa.json \
+  --embeddings /cache/8abc2805873cd76c6771768874f08411.vec --output /new/inputs
+python3 scripts/ivf-qualification/run_harmony.py --repo "$PWD" \
+  --inputs /new/inputs --java /path/to/jdk25/bin/java \
+  --slf4j /cache/slf4j-api-2.0.20.jar --output /new/attempt
+python3 scripts/ivf-qualification/summarize_harmony.py /new/attempt
+```
+
+## Historical #249/#250 protocol
+
 Baseline: Vectors 0.1.49 source (`b53890c6746de052a8b4b187bbdbee4c49a9dbf8`,
 release metadata branch; production code matches tag v0.1.49). Candidate: the commit
 containing this protocol and the #249/#250 implementation. Runtime jars, Java,
