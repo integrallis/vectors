@@ -4,6 +4,40 @@ All notable changes to java-vectors are documented here.
 
 ## [Unreleased]
 
+## [0.1.51] - 2026-12-27
+
+### Changed
+
+- Persistent unquantized FLAT/HNSW append and replacement commits with generation subscribers
+  reuse immutable vector and metadata parts. Each generation is self-contained; a fixed 32-part
+  limit triggers consolidation. Full and incremental shipping validate and restore every part
+  before publishing the follower's CURRENT pointer (#232).
+- Manifest format 6 records segmented payloads. Upgrade all readers before publishing this format.
+  Explicit `ManifestMigration` supports contiguous version 4/5 stores, preserving version 5 recipes
+  and normalization flags. Ordinary open still refuses older formats; migration is not implicit.
+  Already-published remote generations must not be overwritten during an application upgrade.
+
+### Fixed
+
+- Compaction notifies generation subscribers and retains snapshot ownership through the normal
+  publication path, so a quiet producer ships its compacted generation (#253).
+- Reopened collections preserve the normalization flag actually restored from the manifest when
+  committing or compacting, including after automatic segment consolidation (#254).
+
+### Validation
+
+- Recovery tests cover missing, corrupt and truncated parts; delayed shipping; pinned readers;
+  pruning; copy fallback; consolidation; and cold writers. All defined manifest flag combinations
+  round-trip, and each reserved bit is rejected.
+- The committed 96-commit qualification includes consolidation and all generation files. It records
+  94.793%–95.549% fewer newly written local payload bytes than the full-rewrite baseline. These are
+  application byte counts, not latency or physical I/O measurements. Full snapshot shipping still
+  uploads complete logical payloads.
+- Published GloVe/Fashion fixtures preserve files, documents and ranked IDs across all eight states;
+  15,360 scalar ranking/score rows match the historical baseline exactly. Known default-SIMD
+  low-score-bit variability remains recorded under #237. Raw results and recomputation live in
+  `benchmark-results/2026-12-27-local-mutation-segments/`.
+
 ## [0.1.50] - 2026-12-26
 
 ### Fixed
