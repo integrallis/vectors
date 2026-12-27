@@ -151,9 +151,12 @@ public final class HarmonyPayoff {
       throw new IllegalArgumentException("invalid bounded run configuration");
     }
     int k = 10, nprobe = 8;
+    var capabilities = VectorUtil.runtimeCapabilities();
     System.out.println("{\"kind\":\"runtime\",\"provider\":\""
         + VectorizationProvider.getProviderName() + "\",\"simd\":"
-        + VectorizationProvider.isPanamaEnabled() + ",\"rows\":" + data.length
+        + VectorizationProvider.isPanamaEnabled() + ",\"vector_bits\":" + capabilities.activeVectorBits()
+        + ",\"fast_vector_fma\":" + capabilities.fastVectorFma()
+        + ",\"fast_scalar_fma\":" + capabilities.fastScalarFma() + ",\"rows\":" + data.length
         + ",\"queries\":" + queries.length + ",\"dimension\":" + data[0].length
         + ",\"keys\":" + Arrays.toString(keyCounts(data[0].length))
         + ",\"warmup\":" + warmup + ",\"passes\":" + passes + "}");

@@ -124,6 +124,7 @@ def main():
                         raise ValueError("input dimensions do not match manifest")
                     receipt["runs"].append({"case": case["name"], "backend": backend, "fork": fork,
                                             "file": path.name, "sha256": sha(path),
+                                            "stderr_sha256": sha(output / (label + ".stderr")),
                                             "load_average_end": os.getloadavg()})
                     save()
         if any(sha(Path(path)) != digest for path, digest in receipt["source_runtime_inputs_sha256"].items()):
