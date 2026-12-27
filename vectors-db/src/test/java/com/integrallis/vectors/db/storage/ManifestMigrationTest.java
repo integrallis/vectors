@@ -19,6 +19,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.integrallis.vectors.core.Document;
+import com.integrallis.vectors.core.EmbeddingRecipe;
 import com.integrallis.vectors.core.SimilarityFunction;
 import com.integrallis.vectors.db.IndexType;
 import com.integrallis.vectors.db.SearchRequest;
@@ -250,5 +251,92 @@ class ManifestMigrationTest {
           .reduce((a, b) -> b)
           .orElseThrow(() -> new IOException("no generation directory under " + root));
     }
+  }
+
+  @Test
+  void migratesV5WithoutDroppingRecipeNormalizationOrPayloads(@TempDir Path root) throws Exception {
+    try (VectorCollection collection = open(root, false)) {
+      collection.addAll(CORPUS);
+      collection.commit();
+    }
+    Path generation = root.resolve(latestGeneration(root));
+    Path file = generation.resolve(FileFormat.MANIFEST_FILE);
+    byte[] old = Files.readAllBytes(file);
+    ByteBuffer buffer = ByteBuffer.wrap(old).order(ByteOrder.LITTLE_ENDIAN);
+    buffer.putInt(4, 5);
+    buffer.putInt(12, 1); // v5 normalization flag
+    buffer.putInt(160, 1); // v5 recipe-present flag
+    var recipe =
+        new EmbeddingRecipe(
+            "migration-fixture",
+            "1",
+            java.util.Optional.empty(),
+            3,
+            SimilarityFunction.COSINE,
+            true,
+            EmbeddingRecipe.Pooling.MEAN,
+            java.util.Optional.empty(),
+            java.util.Optional.empty(),
+            128,
+            EmbeddingRecipe.Truncation.REJECT,
+            java.util.Map.of());
+    RecipeStore.write(root, recipe);
+    System.arraycopy(java.util.HexFormat.of().parseHex(recipe.recipeHash()), 0, old, 164, 32);
+    CRC32 crc = new CRC32();
+    crc.update(old, 0, 196);
+    buffer.putInt(196, (int) crc.getValue());
+    Files.write(file, old);
+    byte[] vectorBytes = Files.readAllBytes(generation.resolve(FileFormat.VECTORS_FILE));
+    byte[] metadataBytes = Files.readAllBytes(generation.resolve(FileFormat.METADATA_FILE));
+
+    assertThat(ManifestMigration.inspect(root))
+        .anySatisfy(
+            r -> {
+              assertThat(r.fromVersion()).isEqualTo(5);
+              assertThat(r.outcome()).isEqualTo(ManifestMigration.Outcome.NEEDS_MIGRATION);
+            });
+    assertThat(Files.readAllBytes(file)).isEqualTo(old);
+    try (VectorCollection collection = open(root, true)) {
+      assertThat(collection.documents())
+          .extracting(Document::id)
+          .containsExactlyInAnyOrder("a", "b", "c");
+      assertThat(
+              collection
+                  .search(SearchRequest.builder(new float[] {1, 0, 0}, 1).build())
+                  .hits()
+                  .get(0)
+                  .id())
+          .isEqualTo("a");
+    }
+    Manifest migrated = Manifest.readFrom(file);
+    assertThat(migrated.vectorsNormalized()).isTrue();
+    assertThat(migrated.segmentedPayloads()).isFalse();
+    assertThat(migrated.recipeHash()).contains(recipe.recipeHash());
+    assertThat(Files.readAllBytes(generation.resolve("manifest.bin.v5.bak"))).isEqualTo(old);
+    assertThat(Files.readAllBytes(generation.resolve(FileFormat.VECTORS_FILE)))
+        .isEqualTo(vectorBytes);
+    assertThat(Files.readAllBytes(generation.resolve(FileFormat.METADATA_FILE)))
+        .isEqualTo(metadataBytes);
+    assertThat(ManifestMigration.migrate(root))
+        .allSatisfy(
+            r -> assertThat(r.outcome()).isEqualTo(ManifestMigration.Outcome.ALREADY_CURRENT));
+  }
+
+  @Test
+  void refusesCorruptV5BeforeWritingBackupOrManifest(@TempDir Path root) throws Exception {
+    try (VectorCollection collection = open(root, false)) {
+      collection.addAll(CORPUS);
+      collection.commit();
+    }
+    Path generation = root.resolve(latestGeneration(root));
+    Path file = generation.resolve(FileFormat.MANIFEST_FILE);
+    byte[] old = Files.readAllBytes(file);
+    ByteBuffer.wrap(old).order(ByteOrder.LITTLE_ENDIAN).putInt(4, 5);
+    Files.write(file, old); // deliberately leave the v6 self CRC
+    assertThatThrownBy(() -> ManifestMigration.migrate(root))
+        .isInstanceOf(IOException.class)
+        .hasMessageContaining("self CRC");
+    assertThat(Files.readAllBytes(file)).isEqualTo(old);
+    assertThat(generation.resolve("manifest.bin.v5.bak")).doesNotExist();
   }
 }

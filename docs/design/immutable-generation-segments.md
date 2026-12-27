@@ -14,6 +14,11 @@ as paths from a descriptor. The enclosing manifest checksums the descriptors. Re
 and both replication formats validate each referenced part, including its exact extent,
 before accepting a generation. Vector rows retain their physical ordinals; tombstones
 remain separate. An older manifest format is not silently accepted as version 6.
+The existing explicit `migrateOlderFormats(true)` option or `ManifestMigration.migrate`
+upgrades contiguous version 4/5 generations. Version 5 recipe hashes and normalization
+flags are preserved, payload files are untouched, and the original manifest is backed up.
+Producers and followers must use readers supporting version 6 before exchanging new
+generations; migration of local files does not upgrade an older remote reader.
 
 The 33rd part is avoided by writing a consolidated contiguous generation. That full copy
 is included in the registered 96-commit byte workload. Explicit compaction also produces
