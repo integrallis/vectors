@@ -15,7 +15,9 @@ import java.io.BufferedInputStream;
 import java.io.DataInputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.security.MessageDigest;
 import java.util.Arrays;
+import java.util.HexFormat;
 import java.util.List;
 import java.util.TreeSet;
 
@@ -113,6 +115,10 @@ public final class HarmonyPayoff {
     return out.append(']').toString();
   }
 
+  static String sha(byte[] bytes) throws Exception {
+    return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes));
+  }
+
   /** Wrap the real heap scorer only for a separate, untimed diagnostic pass. */
   static final class CountedVectors implements IvfVectors {
     final ArrayIvfVectors delegate;
@@ -165,7 +171,8 @@ public final class HarmonyPayoff {
     long start = System.nanoTime();
     try (var off = IvfIndex.build(data, null, METRIC, new IvfBuildParams(16, 8, 0, false, 42, 0))) {
       System.out.println("{\"kind\":\"build\",\"ns\":" + (System.nanoTime() - start)
-          + ",\"bytes\":" + off.encode().length + "}");
+          + ",\"bytes\":" + off.encode().length + ",\"metadata_sha256\":\""
+          + sha(off.encode()) + "\",\"routing_sha256\":\"" + sha(off.buoyIndex().encode()) + "\"}");
       for (int c = 0; c < off.k(); c++) {
         if (off.partition(c).hasKeyDimensions()) throw new AssertionError("off has keys");
       }
@@ -180,7 +187,8 @@ public final class HarmonyPayoff {
             }
           }
           System.out.println("{\"kind\":\"metadata\",\"keys\":" + keys + ",\"ns\":"
-              + metadataNs + ",\"bytes\":" + (on.encode().length - off.encode().length) + "}");
+              + metadataNs + ",\"bytes\":" + (on.encode().length - off.encode().length)
+              + ",\"metadata_sha256\":\"" + sha(on.encode()) + "\"}");
           for (int pass = 0; pass < warmup; pass++) {
             for (int q = 0; q < queries.length; q++) {
               var req = IvfSearchRequest.of(queries[q], k, nprobe);
