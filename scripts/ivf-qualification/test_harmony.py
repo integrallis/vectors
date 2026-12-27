@@ -14,7 +14,8 @@ from prepare_harmony import sha
 
 def records(ratio=.8):
     output = [{"kind": "runtime", "keys": [1, 2], "queries": 4, "passes": 2,
-               "rows": 64, "dimension": 8, "simd": False, "provider": "ScalarVectorUtilSupport"},
+               "rows": 64, "dimension": 8, "simd": False, "vector_bits": 0,
+               "provider": "ScalarVectorUtilSupport"},
               {"kind": "build", "ns": 100, "bytes": 100}]
     for key in [1, 2]:
         output.append({"kind": "metadata", "keys": key, "ns": 10, "bytes": key * 4})
@@ -74,6 +75,7 @@ class EvidenceTest(unittest.TestCase):
     def test_backend_config_mismatch(self):
         forks = [records() for _ in range(3)]
         forks[2][0]["simd"] = True
+        forks[2][0]["vector_bits"] = 256
         with self.assertRaisesRegex(ValueError, "runtime/config"):
             summarize_forks(forks)
 
@@ -93,11 +95,14 @@ class EvidenceTest(unittest.TestCase):
                 for fork in range(3):
                     raw = records()
                     raw[0]["simd"] = backend == "simd"
+                    raw[0]["vector_bits"] = 256 if backend == "simd" else 0
                     raw[0]["provider"] = backend
                     path = root / f"{backend}-{fork}.jsonl"
                     path.write_text("".join(json.dumps(r) + "\n" for r in raw))
+                    path.with_suffix(".stderr").write_text("provider diagnostic")
                     receipt["runs"].append({"case": "fixture", "backend": backend, "fork": fork,
-                                            "file": path.name, "sha256": sha(path)})
+                                            "file": path.name, "sha256": sha(path),
+                                            "stderr_sha256": sha(path.with_suffix(".stderr"))})
             (root / "run.json").write_text(json.dumps(receipt))
             with self.assertRaisesRegex(ValueError, "incomplete"):
                 summarize_directory(root)

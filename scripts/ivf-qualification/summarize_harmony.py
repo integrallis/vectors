@@ -29,6 +29,8 @@ def validate(records):
         raise ValueError("invalid key sweep")
     if queries < 2 or queries % 2 or passes < 1:
         raise ValueError("invalid query/pass dimensions")
+    if runtime["simd"] != (runtime["vector_bits"] > 0):
+        raise ValueError("runtime vector width mismatch")
     if sum(r["kind"] == "complete" for r in records) != 1:
         raise ValueError("duplicate completion record")
     builds = [r for r in records if r["kind"] == "build"]
@@ -149,6 +151,8 @@ def summarize_directory(directory):
         path = directory / relative
         if sha(path) != entry["sha256"]:
             raise ValueError("raw fork hash mismatch")
+        if sha(path.with_suffix(".stderr")) != entry["stderr_sha256"]:
+            raise ValueError("runtime stderr hash mismatch")
         records = [json.loads(line) for line in path.read_text().splitlines()]
         group = (entry["case"], entry["backend"])
         if entry["fork"] in grouped.setdefault(group, {}):
