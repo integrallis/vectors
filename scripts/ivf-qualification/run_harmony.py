@@ -5,6 +5,7 @@ import json
 import os
 import platform
 import resource
+import struct
 import subprocess
 import time
 from pathlib import Path
@@ -20,6 +21,10 @@ def validate_inputs(manifest, root):
     for case in manifest["cases"]:
         if case["query_count"] != 100:
             raise ValueError("100 frozen queries required")
+        if case["name"] != "hotpot-gemma" and (case["rows"] != 10000 or case["dimension"] != 960):
+            raise ValueError("GIST/synthetic shape must match frozen protocol")
+        if case["name"] == "hotpot-gemma" and not (16 <= case["rows"] <= 1000 and case["dimension"] == 768):
+            raise ValueError("invalid bounded application input shape")
         for part in ["train", "queries"]:
             relative = Path(case[part]["file"])
             if relative.is_absolute() or len(relative.parts) != 1:
@@ -27,6 +32,11 @@ def validate_inputs(manifest, root):
             path = root / relative
             if sha(path) != case[part]["sha256"]:
                 raise ValueError("input digest mismatch")
+            with path.open("rb") as stream:
+                header = stream.read(8)
+            expected_rows = case["rows"] if part == "train" else case["query_count"]
+            if len(header) != 8 or struct.unpack("<ii", header) != (expected_rows, case["dimension"]) or path.stat().st_size != 8 + 4 * expected_rows * case["dimension"]:
+                raise ValueError("input shape/header mismatch")
             files.add(path)
     return files
 
