@@ -45,6 +45,9 @@ import org.junit.jupiter.api.Test;
 class StudioServerSmokeIT {
 
   private static final int DIM = 4;
+  // The first rendered request compiles JTE templates. This is a bounded functional smoke test,
+  // not a five-second cold-start performance gate on a runner also executing the release build.
+  private static final Duration REQUEST_TIMEOUT = Duration.ofSeconds(30);
   private StudioServerHandle handle;
   private HttpClient client;
 
@@ -73,12 +76,13 @@ class StudioServerSmokeIT {
   @AfterEach
   void tearDown() {
     if (handle != null) handle.close();
+    if (client != null) client.close();
   }
 
   private HttpResponse<String> get(String path) throws Exception {
     return client.send(
         HttpRequest.newBuilder(URI.create("http://localhost:" + handle.port() + path))
-            .timeout(Duration.ofSeconds(5))
+            .timeout(REQUEST_TIMEOUT)
             .GET()
             .build(),
         BodyHandlers.ofString());
@@ -91,7 +95,7 @@ class StudioServerSmokeIT {
   private HttpResponse<String> postJson(int port, String path, String json) throws Exception {
     return client.send(
         HttpRequest.newBuilder(URI.create("http://localhost:" + port + path))
-            .timeout(Duration.ofSeconds(5))
+            .timeout(REQUEST_TIMEOUT)
             .header("content-type", "application/json")
             .POST(HttpRequest.BodyPublishers.ofString(json))
             .build(),
@@ -170,7 +174,7 @@ class StudioServerSmokeIT {
         client.send(
             HttpRequest.newBuilder(
                     URI.create("http://localhost:" + handle.port() + "/collections/docs/search"))
-                .timeout(Duration.ofSeconds(5))
+                .timeout(REQUEST_TIMEOUT)
                 .header("content-type", "application/x-www-form-urlencoded")
                 .POST(HttpRequest.BodyPublishers.ofString("query=text&k=3"))
                 .build(),
