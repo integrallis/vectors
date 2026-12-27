@@ -131,6 +131,8 @@ def summarize_forks(forks):
     result["selection_rule"] = "smallest key count with >=5% median and p95 gains in all calibration forks"
     result["selected_held_out"] = result["fixed"][str(selected)]["held_out"] if selected else {
         "policy": "off", "median_ratio": 1.0, "p95_ratio": 1.0}
+    result["selected_held_out_gains_in_every_fork"] = bool(selected) and all(
+        r["median_ratio"] < 1 and r["p95_ratio"] < 1 for r in result["selected_held_out"])
     result["scope"] = "shared-host diagnostic; no production opt-in or query-adaptive policy qualified"
     return result
 
@@ -141,7 +143,10 @@ def summarize_directory(directory):
         raise ValueError("runner incomplete")
     grouped = {}
     for entry in receipt["runs"]:
-        path = directory / entry["file"]
+        relative = Path(entry["file"])
+        if relative.is_absolute() or len(relative.parts) != 1:
+            raise ValueError("fork evidence must be a filename")
+        path = directory / relative
         if sha(path) != entry["sha256"]:
             raise ValueError("raw fork hash mismatch")
         records = [json.loads(line) for line in path.read_text().splitlines()]

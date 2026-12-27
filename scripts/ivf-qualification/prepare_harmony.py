@@ -22,6 +22,7 @@ def text_key(text):
 def cache_read(path):
     """Memory cache v1: ASCII digest via writeUTF, then big-endian dimension/floats."""
     result = {}
+    vector_bytes = {}
     with path.open("rb") as stream:
         while True:
             length = stream.read(2)
@@ -47,9 +48,10 @@ def cache_read(path):
             vector = struct.unpack(">" + "f" * dimension, raw)
             if not all(map(math.isfinite, vector)):
                 raise ValueError("nonfinite cached vector")
-            if key in result and result[key] != vector:
+            if key in vector_bytes and vector_bytes[key] != raw:
                 raise ValueError("conflicting cache vectors")
             result[key] = vector
+            vector_bytes[key] = raw
 
 
 def hotpot_vectors(dataset, cache):
