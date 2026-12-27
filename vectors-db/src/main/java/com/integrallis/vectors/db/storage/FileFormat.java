@@ -88,7 +88,7 @@ public final class FileFormat {
    * tombstone-based deletion. Readers refuse v1/v2/v3 files; there is no on-disk compat shim
    * because {@code vectors-db} is unreleased.
    */
-  public static final int VERSION_MANIFEST = 5;
+  public static final int VERSION_MANIFEST = 6;
 
   /** Current idmap format version. */
   public static final int VERSION_IDMAP = 1;

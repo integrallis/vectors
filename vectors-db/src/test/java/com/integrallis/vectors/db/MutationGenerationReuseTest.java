@@ -44,11 +44,15 @@ class MutationGenerationReuseTest {
       IndexType index, int count, boolean incremental, String operation) throws Exception {
     var backend = new IncrementalShippingContractTest.ObservedBackend();
     Path root = directory.resolve("producer");
-    try (var shipper = incremental
-            ? GenerationShippingSubscriber.incremental(backend, "repl", 2)
-            : new GenerationShippingSubscriber(backend, "repl");
-        var producer = IncrementalShippingContractTest.builder(root)
-            .indexType(index).replicateTo(shipper).build()) {
+    try (var shipper =
+            incremental
+                ? GenerationShippingSubscriber.incremental(backend, "repl", 2)
+                : new GenerationShippingSubscriber(backend, "repl");
+        var producer =
+            IncrementalShippingContractTest.builder(root)
+                .indexType(index)
+                .replicateTo(shipper)
+                .build()) {
       for (int i = 0; i < count; i++) {
         producer.add(IncrementalShippingContractTest.document(i, 0));
       }
@@ -90,14 +94,16 @@ class MutationGenerationReuseTest {
       }
       Path replica = directory.resolve("replica");
       GenerationSync.pull(backend, "repl", replica);
-      try (var follower = IncrementalShippingContractTest.builder(replica).indexType(index).build()) {
+      try (var follower =
+          IncrementalShippingContractTest.builder(replica).indexType(index).build()) {
         IncrementalShippingContractTest.assertEquivalent(producer, follower);
       }
       assertThat(shipper.shipFailureCount()).isZero();
       System.out.printf(
           "MUTATION_REUSE index=%s count=%d incremental=%s operation=%s baseline=%d written=%d%n",
           index, count, incremental, operation, baseline, written);
-      assertThat(written).as("small mutation must not rewrite the collection payload")
+      assertThat(written)
+          .as("small mutation must not rewrite the collection payload")
           .isLessThan(baseline / 2);
     }
   }

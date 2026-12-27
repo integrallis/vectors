@@ -810,6 +810,13 @@ public final class GenerationDirectory {
           genDir.resolve(FileFormat.TOMBSTONES_FILE),
           manifest.tombstonesBinLength(),
           manifest.tombstonesBinCrc32());
+      if (manifest.segmentedPayloads()) {
+        for (var kind : SegmentedPayload.Kind.values()) {
+          var parts = SegmentedPayload.read(genDir.resolve(kind.descriptorName()), kind);
+          parts.verifyShape(manifest);
+          parts.verify(genDir);
+        }
+      }
       return true;
     } catch (IOException e) {
       LOGGER.log(

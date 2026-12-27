@@ -167,7 +167,7 @@ public final class MemorySegmentRandomAccessVectors
 
   @Override
   public MemorySegment vectorSegmentStorage() {
-    return mapped.segment();
+    return mapped.isContiguous() ? mapped.segment() : null;
   }
 
   @Override

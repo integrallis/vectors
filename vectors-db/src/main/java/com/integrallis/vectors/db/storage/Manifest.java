@@ -37,7 +37,7 @@ import java.util.Optional;
  * offset so a reader can decide whether the generation is intact by reading exactly {@link
  * #HEADER_SIZE} bytes and validating the self-CRC — no heap allocation, no schema parsing.
  *
- * <p>Layout (little-endian throughout, version 5 — added the embedding-recipe anchor):
+ * <p>Layout (little-endian throughout, version 6 — immutable segmented payload flag):
  *
  * <p><b>Why the recipe's hash is in here rather than only in its own file.</b> The self-CRC covers
  * everything before it, so a value inside this header cannot be altered without detection, while a
@@ -50,10 +50,10 @@ import java.util.Optional;
  * Offset  Size  Field                       Notes
  * ------  ----  --------------------------  --------------------------------
  *   0      4    magic                       FileFormat.MAGIC_MANIFEST
- *   4      4    format version              FileFormat.VERSION_MANIFEST (= 5); exact match, not a floor
+ *   4      4    format version              FileFormat.VERSION_MANIFEST (= 6); exact match, not a floor
  *   8      4    header length               bytes from offset 0 to end of header (= 200)
  *  12      4    flags                        bit 0 = vectorsNormalized (#A cosine unit-norm);
- *                                            all other bits reserved, must be 0
+ *                                            bit 1 = segmentedPayloads; all other bits reserved
  *  16      4    dimension                   vector dimension
  *  20      4    metric ordinal              SimilarityFunction.ordinal()
  *  24      4    index type ordinal          IndexType.ordinal()
@@ -114,7 +114,117 @@ public record Manifest(
     long tombstonesBinLength,
     long tombstonesBinCrc32,
     boolean vectorsNormalized,
-    Optional<String> recipeHash) {
+    Optional<String> recipeHash,
+    boolean segmentedPayloads) {
+
+  /** Constructs a generation with ordinary contiguous payload files. */
+  public Manifest(
+      int dimension,
+      SimilarityFunction metric,
+      IndexType indexType,
+      QuantizerKind quantizerKind,
+      long generationNumber,
+      long createdEpochMillis,
+      long liveCount,
+      long vectorsBinLength,
+      long vectorsBinCrc32,
+      long metadataBinLength,
+      long metadataBinCrc32,
+      long idmapBinLength,
+      long idmapBinCrc32,
+      long graphBinLength,
+      long graphBinCrc32,
+      long quantizedBinLength,
+      long quantizedBinCrc32,
+      long tombstoneCount,
+      long tombstonesBinLength,
+      long tombstonesBinCrc32,
+      boolean vectorsNormalized,
+      Optional<String> recipeHash) {
+    this(
+        dimension,
+        metric,
+        indexType,
+        quantizerKind,
+        generationNumber,
+        createdEpochMillis,
+        liveCount,
+        vectorsBinLength,
+        vectorsBinCrc32,
+        metadataBinLength,
+        metadataBinCrc32,
+        idmapBinLength,
+        idmapBinCrc32,
+        graphBinLength,
+        graphBinCrc32,
+        quantizedBinLength,
+        quantizedBinCrc32,
+        tombstoneCount,
+        tombstonesBinLength,
+        tombstonesBinCrc32,
+        vectorsNormalized,
+        recipeHash,
+        false);
+  }
+
+  /** Marks vector and metadata files as bounded immutable segment directories. */
+  public Manifest withSegmentedPayloads() {
+    return new Manifest(
+        dimension,
+        metric,
+        indexType,
+        quantizerKind,
+        generationNumber,
+        createdEpochMillis,
+        liveCount,
+        vectorsBinLength,
+        vectorsBinCrc32,
+        metadataBinLength,
+        metadataBinCrc32,
+        idmapBinLength,
+        idmapBinCrc32,
+        graphBinLength,
+        graphBinCrc32,
+        quantizedBinLength,
+        quantizedBinCrc32,
+        tombstoneCount,
+        tombstonesBinLength,
+        tombstonesBinCrc32,
+        vectorsNormalized,
+        recipeHash,
+        true);
+  }
+
+  /** Preserves the normalization actually used by the payload, including after reopen. */
+  public Manifest withVectorsNormalized(boolean normalized) {
+    return new Manifest(
+        dimension,
+        metric,
+        indexType,
+        quantizerKind,
+        generationNumber,
+        createdEpochMillis,
+        liveCount,
+        vectorsBinLength,
+        vectorsBinCrc32,
+        metadataBinLength,
+        metadataBinCrc32,
+        idmapBinLength,
+        idmapBinCrc32,
+        graphBinLength,
+        graphBinCrc32,
+        quantizedBinLength,
+        quantizedBinCrc32,
+        tombstoneCount,
+        tombstonesBinLength,
+        tombstonesBinCrc32,
+        normalized,
+        recipeHash,
+        segmentedPayloads);
+  }
+
+  /** Flag for vector and metadata segment descriptors instead of contiguous payloads. */
+  public static final int FLAG_SEGMENTED_PAYLOADS = 0x2;
 
   /** Total fixed header size on disk, including the self CRC. */
   public static final int HEADER_SIZE = 200;
@@ -418,7 +528,9 @@ public record Manifest(
     buf.putInt(FileFormat.MAGIC_MANIFEST);
     buf.putInt(FileFormat.VERSION_MANIFEST);
     buf.putInt(HEADER_SIZE);
-    buf.putInt(vectorsNormalized ? FLAG_VECTORS_NORMALIZED : 0); // flags: bit 0 = vectorsNormalized
+    buf.putInt(
+        (vectorsNormalized ? FLAG_VECTORS_NORMALIZED : 0)
+            | (segmentedPayloads ? FLAG_SEGMENTED_PAYLOADS : 0));
     buf.putInt(dimension);
     buf.putInt(metric.ordinal());
     buf.putInt(indexType.ordinal());
@@ -483,10 +595,9 @@ public record Manifest(
           "Manifest header length mismatch: expected " + HEADER_SIZE + ", got " + headerLength);
     }
     int flags = buf.getInt();
-    if ((flags & ~FLAG_VECTORS_NORMALIZED) != 0) {
+    if ((flags & ~(FLAG_VECTORS_NORMALIZED | FLAG_SEGMENTED_PAYLOADS)) != 0) {
       throw new IOException(
-          "Manifest flags has unknown bits set (only bit 0 = vectorsNormalized is defined): "
-              + flags);
+          "Manifest flags has unknown bits set (bits 0 and 1 are defined): " + flags);
     }
     boolean vectorsNormalized = (flags & FLAG_VECTORS_NORMALIZED) != 0;
 
@@ -566,7 +677,8 @@ public record Manifest(
         tombstonesBinLength,
         tombstonesBinCrc32,
         vectorsNormalized,
-        recipeHash);
+        recipeHash,
+        (flags & FLAG_SEGMENTED_PAYLOADS) != 0);
   }
 
   /**

@@ -93,7 +93,7 @@ public final class MappedFlatScanAdapter implements IndexSpi, ExactOrdinalScorer
     this.store = Objects.requireNonNull(store, "store must not be null");
     this.metric = Objects.requireNonNull(metric, "metric must not be null");
     this.dimension = store.dimension();
-    this.segment = store.segment();
+    this.segment = store.isContiguous() ? store.segment() : null;
     this.rawVectorByteSize = store.rawVectorByteSize();
   }
 
@@ -141,8 +141,10 @@ public final class MappedFlatScanAdapter implements IndexSpi, ExactOrdinalScorer
       MemorySegment.copy(query, 0, queryBuf, ValueLayout.JAVA_FLOAT, 0, dimension);
 
       for (int ord = 0; ord < size; ord++) {
-        long off = store.vectorOffsetFor(ord);
-        MemorySegment vec = segment.asSlice(off, rawVectorByteSize);
+        MemorySegment vec =
+            segment == null
+                ? store.vectorSlice(ord)
+                : segment.asSlice(store.vectorOffsetFor(ord), rawVectorByteSize);
         // Switch expression (not statement) so the compiler enforces exhaustiveness over
         // SimilarityFunction at build time — adding a new enum constant without a new case
         // here becomes a compile error, not a silent runtime IllegalStateException.

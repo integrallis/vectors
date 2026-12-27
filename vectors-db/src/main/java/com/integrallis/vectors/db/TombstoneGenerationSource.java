@@ -19,14 +19,8 @@ import com.integrallis.vectors.db.storage.FileFormat;
 import com.integrallis.vectors.db.storage.GenerationDirectory;
 import com.integrallis.vectors.db.storage.Manifest;
 import com.integrallis.vectors.db.storage.MappedIdMapper;
-import java.io.EOFException;
 import java.io.IOException;
-import java.nio.ByteBuffer;
-import java.nio.channels.FileChannel;
-import java.nio.file.FileSystemException;
-import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardOpenOption;
 
 /**
  * A deletion changes only tombstones and the manifest. Reuse already-durable payloads without
@@ -71,41 +65,22 @@ final class TombstoneGenerationSource implements GenerationDirectory.GenerationS
 
   private void reuse(String name, Path destination, long length, boolean permitsTail)
       throws IOException {
-    Path source = predecessor.resolve(name);
-    long actualLength = Files.size(source);
-    if (actualLength < length || (!permitsTail && actualLength != length)) {
-      throw new IOException("predecessor payload length differs from manifest: " + name);
-    }
-    if (actualLength == length) {
-      try {
-        Files.createLink(destination, source);
-        // Source contents were fsynced at publication. GenerationDirectory fsyncs the new entry.
-        return;
-      } catch (UnsupportedOperationException | FileSystemException unsupported) {
-        // Filesystems without hard links retain the same format and durability via copying.
+    ImmutableGenerationFiles.reuse(predecessor.resolve(name), destination, length, permitsTail);
+    if (manifest.segmentedPayloads()
+        && (name.equals(FileFormat.VECTORS_FILE) || name.equals(FileFormat.METADATA_FILE))) {
+      var kind =
+          name.equals(FileFormat.VECTORS_FILE)
+              ? com.integrallis.vectors.db.storage.SegmentedPayload.Kind.VECTORS
+              : com.integrallis.vectors.db.storage.SegmentedPayload.Kind.METADATA;
+      var parts =
+          com.integrallis.vectors.db.storage.SegmentedPayload.read(predecessor.resolve(name), kind);
+      for (int i = 0; i < parts.parts().size(); i++) {
+        ImmutableGenerationFiles.reuse(
+            predecessor.resolve(kind.partName(i)),
+            destination.resolveSibling(kind.partName(i)),
+            parts.parts().get(i).length(),
+            false);
       }
-    }
-    // A recovered HNSW source may contain an abandoned append tail beyond its manifest extent.
-    // Copy exactly that extent; do not truncate a file which another generation may still use.
-    try (var input = FileChannel.open(source, StandardOpenOption.READ);
-        var output =
-            FileChannel.open(
-                destination, StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE)) {
-      ByteBuffer buffer = ByteBuffer.allocate(64 * 1024);
-      long remaining = length;
-      while (remaining > 0) {
-        buffer.clear().limit((int) Math.min(buffer.capacity(), remaining));
-        int read = input.read(buffer);
-        if (read < 0) {
-          throw new EOFException("truncated predecessor payload: " + name);
-        }
-        remaining -= read;
-        buffer.flip();
-        while (buffer.hasRemaining()) {
-          output.write(buffer);
-        }
-      }
-      output.force(true);
     }
   }
 }

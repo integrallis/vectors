@@ -15,8 +15,10 @@
  */
 package com.integrallis.vectors.db;
 
+import com.integrallis.vectors.db.storage.Checksums;
 import com.integrallis.vectors.db.storage.FileFormat;
 import com.integrallis.vectors.db.storage.Manifest;
+import com.integrallis.vectors.db.storage.SegmentedPayload;
 import com.integrallis.vectors.storage.backend.StorageBackend;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
@@ -50,14 +52,6 @@ final class ChunkedGenerationTransport {
   private static final int MAX_RECIPE_BYTES = 16 * 1024 * 1024;
   private static final String OBJECTS = "replication-v1/objects/";
   private static final String RECIPES = "replication-v1/generations/";
-  private static final Set<String> FILES =
-      Set.of(
-          "vectors.bin",
-          "idmap.bin",
-          "metadata.bin",
-          "graph.bin",
-          "quantized.bin",
-          "tombstones.bin");
 
   private ChunkedGenerationTransport() {}
 
@@ -79,8 +73,18 @@ final class ChunkedGenerationTransport {
       throw new IOException("source manifest and event generations disagree");
     }
     var existing = new HashSet<>(backend.list(prefix + OBJECTS));
+    var descriptors = new LinkedHashMap<String, byte[]>();
+    if (manifest.segmentedPayloads()) {
+      for (var kind : SegmentedPayload.Kind.values()) {
+        var path = event.generationDir().resolve(kind.descriptorName());
+        if (Files.size(path) > SegmentedPayload.MAX_BYTES) {
+          throw new IOException("segment descriptor too large");
+        }
+        descriptors.put(kind.descriptorName(), Files.readAllBytes(path));
+      }
+    }
     var files = new LinkedHashMap<String, FileRecipe>();
-    for (var entry : expectedFiles(manifest).entrySet()) {
+    for (var entry : expectedFiles(manifest, descriptors).entrySet()) {
       files.put(
           entry.getKey(),
           uploadFile(
@@ -88,9 +92,10 @@ final class ChunkedGenerationTransport {
               prefix,
               event.generationDir().resolve(entry.getKey()),
               existing,
-              entry.getValue()));
+              entry.getValue(),
+              manifest.segmentedPayloads()));
     }
-    var recipe = new Recipe(manifestBytes, manifest, Map.copyOf(files));
+    var recipe = new Recipe(manifestBytes, manifest, Map.copyOf(files), Map.copyOf(descriptors));
     byte[] encoded = encode(recipe);
     String recipeKey = recipeKey(prefix, event.generationNumber());
     if (previous == event.generationNumber()) {
@@ -154,7 +159,11 @@ final class ChunkedGenerationTransport {
     return recipe;
   }
 
-  record Recipe(byte[] manifestBytes, Manifest manifest, Map<String, FileRecipe> files) {
+  record Recipe(
+      byte[] manifestBytes,
+      Manifest manifest,
+      Map<String, FileRecipe> files,
+      Map<String, byte[]> descriptors) {
     InputStream open(StorageBackend backend, String prefix, String name) throws IOException {
       var file = files.get(name);
       if (file == null) {
@@ -224,7 +233,8 @@ final class ChunkedGenerationTransport {
 
   private record Pointer(long generation, String hash) {}
 
-  private static Map<String, Expected> expectedFiles(Manifest manifest) {
+  private static Map<String, Expected> expectedFiles(
+      Manifest manifest, Map<String, byte[]> descriptors) throws IOException {
     var files = new LinkedHashMap<String, Expected>();
     files.put("vectors.bin", new Expected(manifest.vectorsBinLength(), manifest.vectorsBinCrc32()));
     files.put("idmap.bin", new Expected(manifest.idmapBinLength(), manifest.idmapBinCrc32()));
@@ -243,11 +253,33 @@ final class ChunkedGenerationTransport {
           "tombstones.bin",
           new Expected(manifest.tombstonesBinLength(), manifest.tombstonesBinCrc32()));
     }
+    if (manifest.segmentedPayloads()) {
+      for (var kind : SegmentedPayload.Kind.values()) {
+        byte[] bytes = descriptors.get(kind.descriptorName());
+        var expected = files.get(kind.descriptorName());
+        if (bytes == null
+            || bytes.length != expected.length()
+            || Checksums.ofBytes(bytes) != expected.crc()) {
+          throw new IOException("segment descriptor differs from manifest");
+        }
+        var parts = SegmentedPayload.decode(bytes, kind);
+        parts.verifyShape(manifest);
+        for (int i = 0; i < parts.parts().size(); i++) {
+          var part = parts.parts().get(i);
+          files.put(kind.partName(i), new Expected(part.length(), part.crc32()));
+        }
+      }
+    }
     return files;
   }
 
   private static FileRecipe uploadFile(
-      StorageBackend backend, String prefix, Path path, Set<String> existing, Expected expected)
+      StorageBackend backend,
+      String prefix,
+      Path path,
+      Set<String> existing,
+      Expected expected,
+      boolean segmented)
       throws IOException {
     var chunks = new ArrayList<Chunk>();
     var crc = new CRC32();
@@ -259,7 +291,10 @@ final class ChunkedGenerationTransport {
       List<Long> ends = new ArrayList<>();
       String name =
           java.util.Objects.requireNonNull(path.getFileName(), "payload filename").toString();
-      if ((name.equals("idmap.bin") || name.equals("metadata.bin")) && size >= 16) {
+      if ((name.equals("idmap.bin")
+              || name.startsWith("metadata-part-")
+              || name.equals("metadata.bin") && !segmented)
+          && size >= 16) {
         var header = ByteBuffer.allocate(16).order(ByteOrder.LITTLE_ENDIAN);
         readFully(input, header);
         int count = header.getInt(8);
@@ -307,6 +342,13 @@ final class ChunkedGenerationTransport {
       output.writeInt(VERSION);
       output.writeInt(recipe.manifestBytes().length);
       output.write(recipe.manifestBytes());
+      if (recipe.manifest().segmentedPayloads()) {
+        for (var kind : SegmentedPayload.Kind.values()) {
+          byte[] descriptor = recipe.descriptors().get(kind.descriptorName());
+          output.writeInt(descriptor.length);
+          output.write(descriptor);
+        }
+      }
       output.writeInt(recipe.files().size());
       for (String name : recipe.files().keySet().stream().sorted().toList()) {
         var file = recipe.files().get(name);
@@ -346,7 +388,17 @@ final class ChunkedGenerationTransport {
       }
       byte[] manifestBytes = input.readNBytes(manifestLength);
       Manifest manifest = Manifest.fromBytes(manifestBytes);
-      var expected = expectedFiles(manifest);
+      var descriptors = new LinkedHashMap<String, byte[]>();
+      if (manifest.segmentedPayloads()) {
+        for (var kind : SegmentedPayload.Kind.values()) {
+          int length = input.readInt();
+          if (length < 36 || length > SegmentedPayload.MAX_BYTES || length > input.available()) {
+            throw new IOException("invalid embedded segment descriptor length");
+          }
+          descriptors.put(kind.descriptorName(), input.readNBytes(length));
+        }
+      }
+      var expected = expectedFiles(manifest, descriptors);
       int count = input.readInt();
       if (count != expected.size()) {
         throw new IOException("recipe files do not match manifest");
@@ -354,7 +406,7 @@ final class ChunkedGenerationTransport {
       var files = new LinkedHashMap<String, FileRecipe>();
       for (int i = 0; i < count; i++) {
         String name = input.readUTF();
-        if (!FILES.contains(name) || !expected.containsKey(name) || files.containsKey(name)) {
+        if (!expected.containsKey(name) || files.containsKey(name)) {
           throw new IOException("invalid or duplicate recipe filename");
         }
         long length = input.readLong();
@@ -383,7 +435,7 @@ final class ChunkedGenerationTransport {
       if (input.available() != 0) {
         throw new IOException("trailing bytes in generation recipe");
       }
-      return new Recipe(manifestBytes, manifest, Map.copyOf(files));
+      return new Recipe(manifestBytes, manifest, Map.copyOf(files), Map.copyOf(descriptors));
     }
   }
 

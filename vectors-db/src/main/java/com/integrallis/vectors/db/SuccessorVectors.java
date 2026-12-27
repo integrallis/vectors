@@ -146,7 +146,7 @@ final class SuccessorVectors {
     long offset = 0;
     while (offset < carriedBytes) {
       int n = (int) Math.min(CHUNK_BYTES, carriedBytes - offset);
-      MemorySegment.copy(carried.segment(), ValueLayout.JAVA_BYTE, offset, chunk, 0, n);
+      carried.copyBytes(offset, chunk, 0, n);
       crc.update(chunk, 0, n);
       offset += n;
     }
@@ -214,10 +214,11 @@ final class SuccessorVectors {
       long carriedBytes = (long) stride * carriedCount;
       if (carriedBytes > 0) {
         long offset = 0;
+        byte[] chunk = new byte[CHUNK_BYTES];
         while (offset < carriedBytes) {
-          long n = Math.min(CHUNK_BYTES, carriedBytes - offset);
-          MemorySegment slice = carried.segment().asSlice(offset, n);
-          writeFully(channel, slice.asByteBuffer());
+          int n = (int) Math.min(CHUNK_BYTES, carriedBytes - offset);
+          carried.copyBytes(offset, chunk, 0, n);
+          writeFully(channel, ByteBuffer.wrap(chunk, 0, n));
           offset += n;
         }
       }
