@@ -8,6 +8,8 @@ from pathlib import Path
 
 from prepare_harmony import JavaRandom, cache_read, hotpot_vectors, text_key, write_fbin
 from summarize_harmony import summarize_forks, validate
+from run_harmony import validate_inputs
+from prepare_harmony import sha
 
 
 def records(ratio=.8):
@@ -84,6 +86,24 @@ class EvidenceTest(unittest.TestCase):
 
 
 class InputTest(unittest.TestCase):
+    def test_manifest_count_is_separate_from_query_file_and_hashes_are_checked(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            path = root / "fixture.fbin"
+            write_fbin(path, [[1., 2.]])
+            cases = [{"name": name, "query_count": 100, "rows": 10000, "dimension": 2,
+                      "train": {"file": path.name, "sha256": sha(path)},
+                      "queries": {"file": path.name, "sha256": sha(path)}}
+                     for name in ["gist10k", "hotpot-gemma", "synthetic-dominant4"]]
+            self.assertEqual({path}, validate_inputs({"schema": 1, "cases": cases}, root))
+            cases[0]["query_count"] = 99
+            with self.assertRaisesRegex(ValueError, "100 frozen"):
+                validate_inputs({"schema": 1, "cases": cases}, root)
+            cases[0]["query_count"] = 100
+            path.write_bytes(b"changed")
+            with self.assertRaisesRegex(ValueError, "digest"):
+                validate_inputs({"schema": 1, "cases": cases}, root)
+
     def test_java_random_known_values(self):
         rng = JavaRandom(42)
         # Exact IEEE float values emitted by java.util.Random(42).nextFloat().

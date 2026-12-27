@@ -130,7 +130,7 @@ def main():
     def export(name, train, queries):
         if len(train) > 10000 or len(queries) != 100:
             raise ValueError("unexpected frozen input size")
-        entry = {"name": name, "rows": len(train), "queries": len(queries),
+        entry = {"name": name, "rows": len(train), "query_count": len(queries),
                  "dimension": len(train[0])}
         for part, rows in [("train", train), ("queries", queries)]:
             path = args.output / (name + "-" + part + ".fbin")
