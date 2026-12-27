@@ -21,14 +21,14 @@ import java.lang.foreign.MemorySegment;
 import java.util.Random;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.ValueSource;
+import org.junit.jupiter.params.provider.CsvSource;
 
 /** A compacted survivor must keep its score when its row position or JIT tier changes. */
 @Tag("unit")
 class BatchSquaredL2TierStabilityTest {
   @ParameterizedTest
-  @ValueSource(ints = {960, 961})
-  void packedArrayAndSegmentRowsKeepTheirFixedReductionBits(int dimension) {
+  @CsvSource({"960,false", "961,false", "960,true", "961,true"})
+  void packedArrayAndSegmentRowsKeepTheirFixedReductionBits(int dimension, boolean segmentPath) {
     var rng = new Random(260);
     float[] query = new float[dimension];
     float[][] rows = new float[7][dimension];
@@ -46,7 +46,7 @@ class BatchSquaredL2TierStabilityTest {
     }
     float[][] packed = new float[7][];
     MemorySegment[] segments = new MemorySegment[7];
-    float[] actual = new float[7], mapped = new float[7];
+    float[] actual = new float[7];
     // Cross compilation thresholds and move each row between group and tail positions.
     for (int iteration = 0; iteration < 2000; iteration++) {
       for (int r = 0; r < rows.length; r++) {
@@ -54,12 +54,14 @@ class BatchSquaredL2TierStabilityTest {
         segments[r] = MemorySegment.ofArray(packed[r]);
       }
       for (int count : new int[] {1, 2, 3, 4, 5, 7}) {
-        VectorUtil.batchSquaredL2(query, packed, actual, count);
-        VectorUtil.batchSquaredL2(query, segments, dimension, mapped, count);
+        if (segmentPath) {
+          VectorUtil.batchSquaredL2(query, segments, dimension, actual, count);
+        } else {
+          VectorUtil.batchSquaredL2(query, packed, actual, count);
+        }
         for (int r = 0; r < count; r++) {
           int bits = expected[(r + iteration) % rows.length];
-          assertEquals(bits, Float.floatToIntBits(actual[r]), "array packed/tier parity");
-          assertEquals(bits, Float.floatToIntBits(mapped[r]), "segment packed/tier parity");
+          assertEquals(bits, Float.floatToIntBits(actual[r]), "packed/tier parity");
         }
       }
     }
