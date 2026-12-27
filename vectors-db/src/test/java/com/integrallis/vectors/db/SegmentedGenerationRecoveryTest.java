@@ -311,6 +311,70 @@ class SegmentedGenerationRecoveryTest {
     }
   }
 
+  @ParameterizedTest
+  @CsvSource({"FLAT,false", "FLAT,true", "HNSW,false", "HNSW,true"})
+  void consolidationBoundaryAndRestoredSegmentedWritesPreserveSnapshots(
+      IndexType index, boolean incremental) throws Exception {
+    var backend = new IncrementalShippingContractTest.ObservedBackend();
+    Path root = directory.resolve("consolidation");
+    Map<Path, byte[]> retained = new java.util.LinkedHashMap<>();
+    try (var shipper = shipper(backend, incremental);
+        var producer =
+            IncrementalShippingContractTest.builder(root)
+                .indexType(index)
+                .replicateTo(shipper)
+                .build()) {
+      for (int i = 0; i < 12; i++) {
+        producer.add(IncrementalShippingContractTest.document(i, 0));
+      }
+      producer.commit();
+      for (int step = 1; step <= SegmentedPayload.MAX_PARTS + 1; step++) {
+        producer.upsert(IncrementalShippingContractTest.document(step % 12, step));
+        producer.commit();
+        IncrementalShippingContractTest.awaitGeneration(backend, producer.generationNumber());
+        Path snapshot = root.resolve(FileFormat.generationDirName(producer.generationNumber()));
+        if (step == SegmentedPayload.MAX_PARTS - 1) {
+          var parts =
+              SegmentedPayload.read(
+                  snapshot.resolve(FileFormat.VECTORS_FILE), SegmentedPayload.Kind.VECTORS);
+          assertThat(parts.parts()).hasSize(SegmentedPayload.MAX_PARTS);
+          try (var files = Files.list(snapshot)) {
+            for (Path file : files.toList()) retained.put(file, Files.readAllBytes(file));
+          }
+        }
+        if (step >= SegmentedPayload.MAX_PARTS - 1) {
+          assertThat(
+                  Manifest.readFrom(snapshot.resolve(FileFormat.MANIFEST_FILE)).segmentedPayloads())
+              .isEqualTo(step != SegmentedPayload.MAX_PARTS);
+          Path replica = directory.resolve("boundary-" + step);
+          GenerationSync.pull(backend, "repl", replica);
+          try (var reader =
+              IncrementalShippingContractTest.builder(replica).indexType(index).build()) {
+            IncrementalShippingContractTest.assertEquivalent(producer, reader);
+            if (step == SegmentedPayload.MAX_PARTS + 1) {
+              // A cold segmented follower can become a local writer without a subscriber.
+              reader.add(IncrementalShippingContractTest.document(99, 0));
+              reader.commit();
+              assertThat(reader.get("doc-99").vector())
+                  .containsExactly(IncrementalShippingContractTest.document(99, 0).vector());
+            }
+          }
+          if (step == SegmentedPayload.MAX_PARTS + 1) {
+            try (var reopened =
+                IncrementalShippingContractTest.builder(replica).indexType(index).build()) {
+              assertThat(reopened.contains("doc-99")).isTrue();
+              assertThat(reopened.size()).isEqualTo(13);
+            }
+          }
+        }
+      }
+      for (var entry : retained.entrySet()) {
+        assertThat(Files.readAllBytes(entry.getKey())).isEqualTo(entry.getValue());
+      }
+      assertThat(shipper.shipFailureCount()).isZero();
+    }
+  }
+
   private Path copySnapshot(Path snapshot) throws IOException {
     Path root = directory.resolve("failed-snapshot");
     Path target = root.resolve(snapshot.getFileName());
