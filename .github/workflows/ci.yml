@@ -87,6 +87,11 @@ jobs:
           python3 scripts/test-dependency-policy.py
           python3 scripts/test-published-consumers.py
 
+      - name: Verify retained mutation payload evidence
+        run: |
+          python3 benchmark-results/2026-12-27-local-mutation-segments/summarize.py
+          git diff --exit-code -- benchmark-results/2026-12-27-local-mutation-segments/summary.json
+
       - name: Validate performance reproduction command
         run: |
           python3 scripts/default-construction/run.py --help

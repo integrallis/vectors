@@ -1,0 +1,243 @@
+{
+  "amortized": [
+    {
+      "initialRecords": 128,
+      "incremental": false,
+      "baselineBytes": 26825988,
+      "candidateBytes": 1396932,
+      "reductionPercent": 94.793
+    },
+    {
+      "initialRecords": 512,
+      "incremental": false,
+      "baselineBytes": 85218564,
+      "candidateBytes": 3793092,
+      "reductionPercent": 95.549
+    },
+    {
+      "initialRecords": 128,
+      "incremental": true,
+      "baselineBytes": 26825988,
+      "candidateBytes": 1396932,
+      "reductionPercent": 94.793
+    },
+    {
+      "initialRecords": 512,
+      "incremental": true,
+      "baselineBytes": 85218564,
+      "candidateBytes": 3793092,
+      "reductionPercent": 95.549
+    }
+  ],
+  "scalarRankingRowsEqualToPriorBaseline": 15360,
+  "simdFollowerScoreRowsDifferentFromProducer": 1,
+  "tests": {
+    "baseline-amortized.xml.gz": {
+      "tests": 4,
+      "failures": 4,
+      "errors": 0,
+      "skipped": 0
+    },
+    "baseline-publication-failures.xml.gz": {
+      "tests": 8,
+      "failures": 8,
+      "errors": 0,
+      "skipped": 0
+    },
+    "baseline-reuse.xml.gz": {
+      "tests": 16,
+      "failures": 16,
+      "errors": 0,
+      "skipped": 0
+    },
+    "candidate-amortized.xml.gz": {
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "candidate-publication.xml.gz": {
+      "tests": 20,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "candidate-recovery.xml.gz": {
+      "tests": 28,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "candidate-reuse.xml.gz": {
+      "tests": 16,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "candidate-scalar-ChunkedGenerationTransportTest.xml.gz": {
+      "tests": 11,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "candidate-scalar-DeletionGenerationReuseTest.xml.gz": {
+      "tests": 16,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "candidate-scalar-GenerationPublicationInvariantsTest.xml.gz": {
+      "tests": 20,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "candidate-scalar-IncrementalShippingContractTest.xml.gz": {
+      "tests": 12,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "candidate-scalar-MutationGenerationReuseTest.xml.gz": {
+      "tests": 16,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "candidate-scalar-SegmentedGenerationRecoveryTest.xml.gz": {
+      "tests": 28,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "consolidation-boundaries.xml.gz": {
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "early-candidate-amortized.xml.gz": {
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "early-candidate-recovery-failure.xml.gz": {
+      "tests": 16,
+      "failures": 4,
+      "errors": 0,
+      "skipped": 0
+    },
+    "early-candidate-reuse.xml.gz": {
+      "tests": 16,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "migration-red.xml.gz": {
+      "tests": 10,
+      "failures": 1,
+      "errors": 0,
+      "skipped": 0
+    }
+  },
+  "shippingObservations": [
+    {
+      "records": 1024,
+      "operation": "append",
+      "incremental": false,
+      "remoteBytes": 1623713,
+      "puts": 9,
+      "localGenerationBytes": 1623705
+    },
+    {
+      "records": 1024,
+      "operation": "replace",
+      "incremental": false,
+      "remoteBytes": 1625441,
+      "puts": 12,
+      "localGenerationBytes": 1625433
+    },
+    {
+      "records": 1024,
+      "operation": "delete",
+      "incremental": false,
+      "remoteBytes": 1625441,
+      "puts": 12,
+      "localGenerationBytes": 1625433
+    },
+    {
+      "records": 4096,
+      "operation": "append",
+      "incremental": false,
+      "remoteBytes": 6498977,
+      "puts": 9,
+      "localGenerationBytes": 6498969
+    },
+    {
+      "records": 4096,
+      "operation": "replace",
+      "incremental": false,
+      "remoteBytes": 6500900,
+      "puts": 12,
+      "localGenerationBytes": 6500892
+    },
+    {
+      "records": 4096,
+      "operation": "delete",
+      "incremental": false,
+      "remoteBytes": 6500900,
+      "puts": 12,
+      "localGenerationBytes": 6500892
+    },
+    {
+      "records": 1024,
+      "operation": "append",
+      "incremental": true,
+      "remoteBytes": 22585,
+      "puts": 11,
+      "localGenerationBytes": 1623705
+    },
+    {
+      "records": 1024,
+      "operation": "replace",
+      "incremental": true,
+      "remoteBytes": 23034,
+      "puts": 11,
+      "localGenerationBytes": 1625433
+    },
+    {
+      "records": 1024,
+      "operation": "delete",
+      "incremental": true,
+      "remoteBytes": 4959,
+      "puts": 3,
+      "localGenerationBytes": 1625433
+    },
+    {
+      "records": 4096,
+      "operation": "append",
+      "incremental": true,
+      "remoteBytes": 20001,
+      "puts": 11,
+      "localGenerationBytes": 6498969
+    },
+    {
+      "records": 4096,
+      "operation": "replace",
+      "incremental": true,
+      "remoteBytes": 20629,
+      "puts": 10,
+      "localGenerationBytes": 6500892
+    },
+    {
+      "records": 4096,
+      "operation": "delete",
+      "incremental": true,
+      "remoteBytes": 15879,
+      "puts": 3,
+      "localGenerationBytes": 6500892
+    }
+  ],
+  "claims": "Application payload bytes on a hard-link filesystem; no latency or provider-cost claim."
+}
