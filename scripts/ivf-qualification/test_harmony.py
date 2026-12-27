@@ -89,17 +89,28 @@ class InputTest(unittest.TestCase):
     def test_manifest_count_is_separate_from_query_file_and_hashes_are_checked(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
-            path = root / "fixture.fbin"
-            write_fbin(path, [[1., 2.]])
-            cases = [{"name": name, "query_count": 100, "rows": 10000, "dimension": 2,
-                      "train": {"file": path.name, "sha256": sha(path)},
-                      "queries": {"file": path.name, "sha256": sha(path)}}
-                     for name in ["gist10k", "hotpot-gemma", "synthetic-dominant4"]]
-            self.assertEqual({path}, validate_inputs({"schema": 1, "cases": cases}, root))
+            cases, files = [], set()
+            for name in ["gist10k", "hotpot-gemma", "synthetic-dominant4"]:
+                dimension = 768 if name == "hotpot-gemma" else 960
+                count = 100 if name == "hotpot-gemma" else 10000
+                entry = {"name": name, "query_count": 100, "rows": count, "dimension": dimension}
+                for part, rows in [("train", count), ("queries", 100)]:
+                    path = root / (name + "-" + part + ".fbin")
+                    with path.open("wb") as stream:
+                        stream.write(struct.pack("<ii", rows, dimension))
+                        stream.truncate(8 + 4 * rows * dimension)
+                    entry[part] = {"file": path.name, "sha256": sha(path)}
+                    files.add(path)
+                cases.append(entry)
+            self.assertEqual(files, validate_inputs({"schema": 1, "cases": cases}, root))
             cases[0]["query_count"] = 99
             with self.assertRaisesRegex(ValueError, "100 frozen"):
                 validate_inputs({"schema": 1, "cases": cases}, root)
             cases[0]["query_count"] = 100
+            cases[0]["rows"] = 100
+            with self.assertRaisesRegex(ValueError, "frozen protocol"):
+                validate_inputs({"schema": 1, "cases": cases}, root)
+            cases[0]["rows"] = 10000
             path.write_bytes(b"changed")
             with self.assertRaisesRegex(ValueError, "digest"):
                 validate_inputs({"schema": 1, "cases": cases}, root)
