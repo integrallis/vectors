@@ -7627,8 +7627,8 @@ final class PanamaVectorUtilSupport implements VectorUtilSupport {
    * <p>Same strategy as {@link #matVecDot}: loads each query SIMD chunk once and accumulates
    * squared differences for 4 rows simultaneously.
    *
-   * <p>The fixed-order lane sum must be shared by grouped and tail rows. An unordered ADD
-   * reduction can change across JIT tiers, making HARMONY survivor packing change score bits.
+   * <p>The fixed-order lane sum must be shared by grouped and tail rows. An unordered ADD reduction
+   * can change across JIT tiers, making HARMONY survivor packing change score bits.
    */
   @Override
   public void matVecSquaredL2(float[] query, float[][] matrix, float[] out, int numRows) {
