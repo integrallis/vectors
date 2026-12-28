@@ -1,0 +1,1 @@
+The initial smoke-v1 omitted service resources from its classpath and ran scalar fallback. Its COMPLETE marker records that original smoke program finishing, not SIMD validation. The omission was found before measurement, corrected, and guarded by a requested-provider assertion. smoke-v2 and smoke-scalar-v2 are the valid prechecks. No timing attempt was rerun or discarded.
