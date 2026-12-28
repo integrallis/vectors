@@ -74,3 +74,46 @@ The protocol does not download data or provision infrastructure. Dedicated-host
 cold-cache/latency qualification remains separately identifiable; results must
 retain null or negative findings, and must not be advertised as speedups from
 this shared-host run.
+
+## Bound implementation experiment (#262)
+
+[Protocol](KERNEL-PROTOCOL.md), [results and limits](KERNEL-RESULTS.md), and
+[all fixed-setting ratios](KERNEL-TABLE.md). This is an experimental heap-only
+comparison around the unchanged production search. It changes no default.
+
+After building core/storage/quantization/IVF classes, run the bounded correctness
+checks without datasets. The smoke command also checks that the requested scorer
+really loaded; CI exercises ARM, x86-128 and forced scalar.
+
+```sh
+python3 -m unittest discover -s scripts/ivf-qualification -p 'test_*.py'
+python3 scripts/ivf-qualification/run_kernels.py smoke --output /path/to/new-smoke
+```
+
+The input exporter uses the existing cached SIFT/Fashion inputs and #259's frozen
+GIST/synthetic exports. Paths are explicit in the runner; no downloads occur.
+Commit source before measuring, build the four runtime JARs, and run one new
+attempt. Do not run another build or edit that checkout during measurement.
+
+```sh
+python3 scripts/ivf-qualification/run_kernels.py prepare \
+  --workspace /path/to/java-ai --output /path/to/new-inputs
+python3 scripts/ivf-qualification/run_kernels.py measure \
+  --java /path/to/jdk25/bin/java --inputs /path/to/new-inputs \
+  --output /path/to/new-attempt
+```
+
+Regenerate the retained summary without running inference or timing again:
+
+```sh
+python3 scripts/ivf-qualification/summarize_kernels.py \
+  scripts/ivf-qualification/evidence/2026-12-28-harmony-kernels/attempt-v1 \
+  > /path/to/regenerated-summary.json
+cmp /path/to/regenerated-summary.json \
+  scripts/ivf-qualification/evidence/2026-12-28-harmony-kernels/attempt-v1/summary.json
+```
+
+The exact measured source is retained on `measure/262-harmony-frozen-v1`. Later
+validation hardening adds archive integrity and cross-fork checks; the original
+summary regenerates byte-for-byte. This slice leaves the remaining #262 experiments
+open, including transposed candidate SIMD, progressive rejection and mapped storage.

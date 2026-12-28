@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Complete-matrix validation and descriptive summaries for #262; no policy tuning."""
 import argparse
+import gzip
 import hashlib
 import json
 import math
@@ -20,9 +21,18 @@ def p95(values):
     return sorted(values)[math.ceil(len(values) * .95) - 1]
 
 
+def raw_bytes(path):
+    compressed = path.with_name(path.name + ".gz")
+    if path.exists() and compressed.exists():
+        raise ValueError("ambiguous plain/compressed evidence")
+    return path.read_bytes() if path.exists() else gzip.decompress(compressed.read_bytes())
+
+
 def validate(records, smoke=False):
     runtime = [r for r in records if r["kind"] == "runtime"]
-    if len(runtime) != 1 or records[-1] != {"kind": "complete"}:
+    if (len(runtime) != 1 or records[0] != runtime[0]
+            or records[-1] != {"kind": "complete"}
+            or sum(r["kind"] == "complete" for r in records) != 1):
         raise ValueError("one runtime and final completion marker required")
     r = runtime[0]
     if not smoke and (r["rows"] != 10000 or r["queries"] != 100
@@ -42,7 +52,8 @@ def validate(records, smoke=False):
                 raise ValueError("duplicate query")
             rows[key] = item
             hits = item["hits"]
-            if (item["ns"] < 0 or item["allocated"] < -1 or item["full"] < 0
+            if (any(type(item[f]) is not int for f in ("ns", "allocated", "full", "rejected", "correct"))
+                    or item["ns"] <= 0 or item["allocated"] < -1 or item["full"] < 0
                     or item["rejected"] < 0 or not 0 <= item["correct"] <= 10
                     or len(hits) != 10 or len({h[0] for h in hits}) != 10
                     or any(not 0 <= h[0] < r["rows"] for h in hits)):
@@ -57,6 +68,7 @@ def validate(records, smoke=False):
                     or occupancy[0] != 0
                     or sum(i * n for i, n in enumerate(occupancy)) != item["scored"]
                     or item["attempts"] < item["rejected"]
+                    or item["attempts"] > item["scored"] + item["rejected"]
                     or item["coordinates"] != item["attempts"] * item["keys"]
                     or min(item["elapsed_ns"], item["bound_ns"], item["score_ns"]) < 0
                     or item["bound_ns"] + item["score_ns"] > item["elapsed_ns"]):
@@ -123,25 +135,42 @@ def validate(records, smoke=False):
     return r, summary
 
 
+def result_signature(records):
+    """Independent forks must preserve the same fixed search, not just within-fork parity."""
+    return {(r["keys"], r["q"], r["arm"]):
+            (r["hits"], r["correct"], r["full"], r["rejected"])
+            for r in records if r["kind"] == "query" and r["pass"] == 0}
+
+
 def summarize(directory):
     directory = Path(directory)
     if not (directory / "COMPLETE").is_file() or (directory / "FAILED").exists():
         raise ValueError("complete successful attempt required")
     receipt = json.loads((directory / "run.json").read_text())
     expected = {(case, backend, fork) for case in CASES for backend in ("scalar", "simd") for fork in range(3)}
-    observed, output = set(), []
+    observed, output, signatures = set(), [], {}
     for run in receipt["runs"]:
         key = (run["case"], run["backend"], run["fork"])
         if key in observed:
             raise ValueError("duplicate run")
         observed.add(key)
-        path = directory / run["file"]
-        if path.parent != directory or sha(path) != run["sha256"]:
+        relative = Path(run["file"])
+        if relative.is_absolute() or len(relative.parts) != 1:
+            raise ValueError("fork evidence must be a filename")
+        path = directory / relative
+        raw = raw_bytes(path)
+        if hashlib.sha256(raw).hexdigest() != run["sha256"]:
             raise ValueError("unsafe path or modified evidence")
-        records = [json.loads(line) for line in path.read_text().splitlines()]
+        if sha(path.with_suffix(".stderr")) != run["stderr_sha256"]:
+            raise ValueError("modified runtime stderr")
+        records = [json.loads(line) for line in raw.decode("utf-8").splitlines()]
         runtime, rows = validate(records)
         if runtime["simd"] != (run["backend"] == "simd") or runtime["fork"] != run["fork"]:
             raise ValueError("runtime/backend mismatch")
+        group = (run["case"], run["backend"])
+        signature = result_signature(records)
+        if signatures.setdefault(group, signature) != signature:
+            raise ValueError("independent forks changed results or scan accounting")
         output.append({"case": run["case"], "backend": run["backend"], "fork": run["fork"],
                        "runtime": runtime, "rows": rows})
     if observed != expected:

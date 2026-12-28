@@ -90,7 +90,6 @@ jobs:
         run: |
           python3 scripts/test-dependency-policy.py
           python3 scripts/test-published-consumers.py
-          python3 -m unittest discover -s scripts/ivf-qualification -p 'test_kernels.py'
 
       - name: Verify retained mutation payload evidence
         run: |
@@ -106,6 +105,8 @@ jobs:
           python3 scripts/ivf-qualification/check_harmony_java.py
           python3 scripts/ivf-qualification/summarize_harmony.py scripts/ivf-qualification/evidence/2026-12-27-harmony-payoff/attempt-v3 > build/harmony-summary.json
           cmp build/harmony-summary.json scripts/ivf-qualification/evidence/2026-12-27-harmony-payoff/attempt-v3/summary.json
+          python3 scripts/ivf-qualification/summarize_kernels.py scripts/ivf-qualification/evidence/2026-12-28-harmony-kernels/attempt-v1 > build/harmony-kernel-summary.json
+          cmp build/harmony-kernel-summary.json scripts/ivf-qualification/evidence/2026-12-28-harmony-kernels/attempt-v1/summary.json
 
       # S3 compare-and-swap and Studio SSE/HTTP workflows are outside the default test tags.
       - name: Storage and Studio integration tests

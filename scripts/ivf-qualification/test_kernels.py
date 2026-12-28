@@ -1,11 +1,14 @@
 """Evidence validation must reject partial runs, changed results and misleading counters."""
 import copy
+import gzip
+import hashlib
 import json
 import struct
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
-from summarize_kernels import ARMS, validate, summarize
+from summarize_kernels import ARMS, CASES, validate, summarize
 from run_kernels import export_prefix
 
 
@@ -56,6 +59,66 @@ class EvidenceTest(unittest.TestCase):
             row["hits"][0][column] += 100 if column == 0 else 1
             with self.assertRaises(ValueError):
                 validate(records, smoke=True)
+
+    def test_invalid_timings_and_excess_bound_attempts(self):
+        for value in (0, -1, True, 1.5, float("nan"), float("inf")):
+            records = fixture()
+            next(r for r in records if r["kind"] == "query")["ns"] = value
+            with self.assertRaises(ValueError):
+                validate(records, smoke=True)
+        records = fixture()
+        row = next(r for r in records if r["kind"] == "profile")
+        row["attempts"] = row["scored"] + row["rejected"] + 1
+        row["coordinates"] = row["attempts"] * row["keys"]
+        with self.assertRaises(ValueError):
+            validate(records, smoke=True)
+
+    def test_archive_integrity_and_cross_fork_semantics(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            receipt = {"commit": "fixture", "runs": []}
+            for case in CASES:
+                for backend in ("scalar", "simd"):
+                    for fork in range(3):
+                        records = fixture()
+                        records[0].update(fork=fork, simd=backend == "simd",
+                                          gather_bits=128 if backend == "simd" else 0)
+                        raw = "".join(json.dumps(r) + "\n" for r in records).encode()
+                        name = f"{case}-{backend}-{fork}"
+                        (root / (name + ".jsonl.gz")).write_bytes(gzip.compress(raw, mtime=0))
+                        stderr = b"fixture runtime\n"
+                        (root / (name + ".stderr")).write_bytes(stderr)
+                        receipt["runs"].append({"case": case, "backend": backend, "fork": fork,
+                                                "file": name + ".jsonl",
+                                                "sha256": hashlib.sha256(raw).hexdigest(),
+                                                "stderr_sha256": hashlib.sha256(stderr).hexdigest()})
+            (root / "run.json").write_text(json.dumps(receipt))
+            (root / "COMPLETE").write_text("fixture complete\n")
+            # Use the small smoke shape, retaining every real evidence/parity check.
+            with patch("summarize_kernels.validate", side_effect=lambda rs: validate(rs, smoke=True)):
+                self.assertEqual(24, len(summarize(root)["runs"]))
+                entry = receipt["runs"][1]
+                path = root / entry["file"]
+                path.write_bytes(b"ambiguous")
+                with self.assertRaisesRegex(ValueError, "ambiguous"):
+                    summarize(root)
+                path.unlink()
+                stderr_path = path.with_suffix(".stderr")
+                stderr_path.write_bytes(b"changed")
+                with self.assertRaisesRegex(ValueError, "stderr"):
+                    summarize(root)
+                stderr_path.write_bytes(b"fixture runtime\n")
+                compressed = path.with_name(path.name + ".gz")
+                records = [json.loads(line) for line in gzip.decompress(compressed.read_bytes()).splitlines()]
+                for row in records:
+                    if row["kind"] == "query":
+                        row["hits"][0][1] += 1
+                raw = "".join(json.dumps(r) + "\n" for r in records).encode()
+                compressed.write_bytes(gzip.compress(raw, mtime=0))
+                entry["sha256"] = hashlib.sha256(raw).hexdigest()
+                (root / "run.json").write_text(json.dumps(receipt))
+                with self.assertRaisesRegex(ValueError, "independent forks"):
+                    summarize(root)
 
     def test_instrumentation_and_payload_accounting(self):
         for field in ("coordinates", "scored", "rejected", "bound_ns"):
