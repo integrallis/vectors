@@ -1,0 +1,76 @@
+{
+  "schema": 1,
+  "experiment": "columns",
+  "commit": "38ef1490e49465b052954ea1777f7fd500fcbcf9",
+  "started_utc": "2026-12-28T16:57:43Z",
+  "platform": "macOS-26.6.2-x86_64-i386-64bit-Mach-O",
+  "machine": "x86_64",
+  "cpu_count": 12,
+  "load_start": [
+    5.41162109375,
+    5.21728515625,
+    4.61328125
+  ],
+  "runs": [],
+  "commands": [
+    {
+      "label": "compile",
+      "command": [
+        "/Users/briansam-bodden/.sdkman/candidates/java/25.0.3-tem/bin/javac",
+        "--add-modules=jdk.incubator.vector",
+        "-cp",
+        "/Users/briansam-bodden/Code/java-ai/projects/vectors-262-harmony-columns/vectors-core/build/classes/java/main:/Users/briansam-bodden/Code/java-ai/projects/vectors-262-harmony-columns/vectors-core/build/resources/main:/Users/briansam-bodden/Code/java-ai/projects/vectors-262-harmony-columns/vectors-storage/build/classes/java/main:/Users/briansam-bodden/Code/java-ai/projects/vectors-262-harmony-columns/vectors-storage/build/resources/main:/Users/briansam-bodden/Code/java-ai/projects/vectors-262-harmony-columns/vectors-quantization/build/classes/java/main:/Users/briansam-bodden/Code/java-ai/projects/vectors-262-harmony-columns/vectors-quantization/build/resources/main:/Users/briansam-bodden/Code/java-ai/projects/vectors-262-harmony-columns/vectors-ivf/build/classes/java/main:/Users/briansam-bodden/Code/java-ai/projects/vectors-262-harmony-columns/vectors-ivf/build/resources/main:/Users/briansam-bodden/.gradle/caches/modules-2/files-2.1/org.slf4j/slf4j-api/2.0.20/7fea9d92ba67e9b3c8f03515fb202b86a1fe44f6/slf4j-api-2.0.20.jar",
+        "-d",
+        "/Users/briansam-bodden/Code/java-ai/audit-artifacts/issues-2026-12-27/vectors-262/columns-numerics-v5/classes",
+        "/Users/briansam-bodden/Code/java-ai/projects/vectors-262-harmony-columns/scripts/ivf-qualification/HarmonyKernels.java",
+        "/Users/briansam-bodden/Code/java-ai/projects/vectors-262-harmony-columns/scripts/ivf-qualification/HarmonyColumns.java"
+      ],
+      "resource_delta": {
+        "ru_utime": 3.8370819999999997,
+        "ru_stime": 0.23468499999999998,
+        "ru_minflt": 44798,
+        "ru_majflt": 0,
+        "ru_nvcsw": 42,
+        "ru_nivcsw": 8568
+      }
+    },
+    {
+      "label": "smoke",
+      "command": [
+        "/Users/briansam-bodden/.sdkman/candidates/java/25.0.3-tem/bin/java",
+        "--add-modules=jdk.incubator.vector",
+        "--enable-native-access=ALL-UNNAMED",
+        "-Xms512m",
+        "-Xmx2g",
+        "-XX:ActiveProcessorCount=6",
+        "-cp",
+        "/Users/briansam-bodden/Code/java-ai/audit-artifacts/issues-2026-12-27/vectors-262/columns-numerics-v5/classes:/Users/briansam-bodden/Code/java-ai/projects/vectors-262-harmony-columns/vectors-core/build/classes/java/main:/Users/briansam-bodden/Code/java-ai/projects/vectors-262-harmony-columns/vectors-core/build/resources/main:/Users/briansam-bodden/Code/java-ai/projects/vectors-262-harmony-columns/vectors-storage/build/classes/java/main:/Users/briansam-bodden/Code/java-ai/projects/vectors-262-harmony-columns/vectors-storage/build/resources/main:/Users/briansam-bodden/Code/java-ai/projects/vectors-262-harmony-columns/vectors-quantization/build/classes/java/main:/Users/briansam-bodden/Code/java-ai/projects/vectors-262-harmony-columns/vectors-quantization/build/resources/main:/Users/briansam-bodden/Code/java-ai/projects/vectors-262-harmony-columns/vectors-ivf/build/classes/java/main:/Users/briansam-bodden/Code/java-ai/projects/vectors-262-harmony-columns/vectors-ivf/build/resources/main:/Users/briansam-bodden/.gradle/caches/modules-2/files-2.1/org.slf4j/slf4j-api/2.0.20/7fea9d92ba67e9b3c8f03515fb202b86a1fe44f6/slf4j-api-2.0.20.jar",
+        "com.integrallis.vectors.ivf.HarmonyColumns",
+        "--smoke"
+      ],
+      "resource_delta": {
+        "ru_utime": 3.6060499999999998,
+        "ru_stime": 0.325638,
+        "ru_minflt": 82081,
+        "ru_majflt": 2,
+        "ru_nvcsw": 53,
+        "ru_nivcsw": 6926
+      }
+    }
+  ],
+  "sha256": {
+    "/Users/briansam-bodden/.gradle/caches/modules-2/files-2.1/org.slf4j/slf4j-api/2.0.20/7fea9d92ba67e9b3c8f03515fb202b86a1fe44f6/slf4j-api-2.0.20.jar": "7e1446499b359675d8aabe6af2de86b85e72ae8a2a932c0b40d0e5ba57097439",
+    "/Users/briansam-bodden/.sdkman/candidates/java/25.0.3-tem/bin/java": "ff0a17a2dcfc613c3eff7ef1185b5bca0cf952fe4cf6cb9c82d83d90ca1f6234",
+    "/Users/briansam-bodden/.sdkman/candidates/java/25.0.3-tem/bin/javac": "422293b08141730f6f560b102a1bfee8b519afdad3f061321b18608c3241c961",
+    "/Users/briansam-bodden/Code/java-ai/projects/vectors-262-harmony-columns/scripts/ivf-qualification/COLUMN-PROTOCOL.md": "46609c4ec7e380f4783891bf8b2183c8ade7ad49be1399e0079f57a4a70325ec",
+    "/Users/briansam-bodden/Code/java-ai/projects/vectors-262-harmony-columns/scripts/ivf-qualification/HarmonyColumns.java": "8cc99b73f01f369b3b561652548e1290976adcd2ed36bcfeb5e0ba09942e41f3",
+    "/Users/briansam-bodden/Code/java-ai/projects/vectors-262-harmony-columns/scripts/ivf-qualification/HarmonyKernels.java": "f71c7b0909e27256bdc44a61fa22f878b95b7a35bb92e9f35cd2c22e66019fae",
+    "/Users/briansam-bodden/Code/java-ai/projects/vectors-262-harmony-columns/scripts/ivf-qualification/KERNEL-PROTOCOL.md": "c520e630cc2db62dc25969fb4129f05cc1299911c367314aee7f1f3ec552d939",
+    "/Users/briansam-bodden/Code/java-ai/projects/vectors-262-harmony-columns/scripts/ivf-qualification/run_kernels.py": "f857b5c79dcb34f2ec0c026f85d9b8c9cd6ae6f7808376b84d5e615232d9f92a",
+    "/Users/briansam-bodden/Code/java-ai/projects/vectors-262-harmony-columns/scripts/ivf-qualification/summarize_kernels.py": "e15bef421ddfb8a19c452e51d5976d05e9bb69b4dea730f8bef5bf5e977837dd"
+  },
+  "java_version": "openjdk version \"25.0.3\" 2026-04-21 LTS\nOpenJDK Runtime Environment Temurin-25.0.3+9 (build 25.0.3+9-LTS)\nOpenJDK 64-Bit Server VM Temurin-25.0.3+9 (build 25.0.3+9-LTS, mixed mode)\n",
+  "scope": "smoke correctness",
+  "java_tool_options": "",
+  "finished_utc": "2026-12-28T16:57:46Z"
+}

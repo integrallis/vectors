@@ -50,6 +50,10 @@ jobs:
         env:
           JAVA_TOOL_OPTIONS: ${{ matrix.java_options }}
         run: python3 scripts/ivf-qualification/run_kernels.py smoke --output build/core-portability/harmony-kernels
+      - name: Check HARMONY selected-column parity
+        env:
+          JAVA_TOOL_OPTIONS: ${{ matrix.java_options }}
+        run: python3 scripts/ivf-qualification/run_kernels.py smoke --experiment columns --output build/core-portability/harmony-columns
       - name: Retain portability evidence
         if: always()
         uses: actions/upload-artifact@v7
@@ -107,6 +111,8 @@ jobs:
           cmp build/harmony-summary.json scripts/ivf-qualification/evidence/2026-12-27-harmony-payoff/attempt-v3/summary.json
           python3 scripts/ivf-qualification/summarize_kernels.py scripts/ivf-qualification/evidence/2026-12-28-harmony-kernels/attempt-v1 > build/harmony-kernel-summary.json
           cmp build/harmony-kernel-summary.json scripts/ivf-qualification/evidence/2026-12-28-harmony-kernels/attempt-v1/summary.json
+          python3 scripts/ivf-qualification/summarize_kernels.py scripts/ivf-qualification/evidence/2026-12-28-harmony-columns/attempt-v1 > build/harmony-column-summary.json
+          cmp build/harmony-column-summary.json scripts/ivf-qualification/evidence/2026-12-28-harmony-columns/attempt-v1/summary.json
 
       # S3 compare-and-swap and Studio SSE/HTTP workflows are outside the default test tags.
       - name: Storage and Studio integration tests

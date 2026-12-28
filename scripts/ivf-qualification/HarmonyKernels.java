@@ -70,13 +70,13 @@ public final class HarmonyKernels {
     return result;
   }
 
-  static final class Source implements IvfVectors {
+  static class Source implements IvfVectors {
     final ArrayIvfVectors full;
     final float[][] data;
     final String arm;
     final float[][] sidecar;
     final boolean profile;
-    long boundNs, scoreNs, attempts, scored;
+    long boundNs, scoreNs, attempts, scored, physicalCoordinates;
     final int[] occupancy = new int[65];
 
     Source(float[][] data, String arm, ClusterPartition[] parts, boolean profile) {
@@ -104,12 +104,20 @@ public final class HarmonyKernels {
       for (var row : sidecar) if (row != null) bytes += 4L * row.length;
       return bytes;
     }
-    public Scorer scorer(float[] query, SimilarityFunction metric) {
+    long mapBytes() { return 0; }
+    int storedRows() { return sidecar == null ? 0 : sidecar.length; }
+    void beginProfile() { physicalCoordinates = 0; }
+    void profileBound(int ordinal, int[] keys) { physicalCoordinates += keys.length; }
+    Scorer unprofiledScorer(float[] query, SimilarityFunction metric) {
       Scorer delegate = full.scorer(query, metric);
-      Scorer selected = arm.equals("current") || arm.equals("off")
+      return arm.equals("current") || arm.equals("off")
           ? delegate : new BoundScorer(this, query, delegate);
+    }
+    public Scorer scorer(float[] query, SimilarityFunction metric) {
+      Scorer selected = unprofiledScorer(query, metric);
       if (!profile) return selected;
       boundNs = scoreNs = attempts = scored = 0;
+      beginProfile();
       Arrays.fill(occupancy, 0);
       return new Scorer() {
         public void score(int[] ordinals, int count, float[] output) {
@@ -124,6 +132,7 @@ public final class HarmonyKernels {
           double value = selected.lowerBound(ordinal, keys);
           boundNs += System.nanoTime() - start;
           attempts++;
+          profileBound(ordinal, keys);
           return value;
         }
       };
@@ -220,6 +229,15 @@ public final class HarmonyKernels {
   }
 
   static void run(float[][] data, float[][] queries, int fork, int warmup, int passes) throws Exception {
+    run(data, queries, fork, warmup, passes, ARMS, Source::new);
+  }
+
+  interface SourceFactory {
+    Source create(float[][] data, String arm, ClusterPartition[] parts, boolean profile);
+  }
+
+  static void run(float[][] data, float[][] queries, int fork, int warmup, int passes,
+      String[] arms, SourceFactory factory) throws Exception {
     int[] counts = new TreeSet<>(Arrays.asList(4, 16, 32, data[0].length / 8))
         .stream().filter(n -> n > 0 && n <= data[0].length).mapToInt(n -> n).toArray();
     var cap = VectorUtil.runtimeCapabilities();
@@ -228,7 +246,12 @@ public final class HarmonyKernels {
         + ",\"simd\":" + VectorizationProvider.isPanamaEnabled() + ",\"bits\":" + cap.activeVectorBits()
         + ",\"vector_fma\":" + cap.fastVectorFma() + ",\"scalar_fma\":" + cap.fastScalarFma()
         + ",\"gather_bits\":" + (VectorizationProvider.isPanamaEnabled() ? 128 : 0)
-        + ",\"warmup\":" + warmup + ",\"passes\":" + passes + ",\"fork\":" + fork + "}");
+        + ",\"warmup\":" + warmup + ",\"passes\":" + passes + ",\"fork\":" + fork
+        + ",\"arms\":[\"" + String.join("\",\"", arms) + "\"]"
+        + (Arrays.asList(arms).contains("columns-simd")
+            ? ",\"column_float_bits\":" + (VectorizationProvider.isPanamaEnabled() ? 128 : 0)
+              + ",\"column_double_bits\":" + (VectorizationProvider.isPanamaEnabled() ? 256 : 0)
+            : "") + "}");
     long buildStart = System.nanoTime();
     try (var base = IvfIndex.build(data, null, METRIC, new IvfBuildParams(16, 8, 0, false, 42, 0))) {
       System.out.println("{\"kind\":\"training\",\"ns\":" + (System.nanoTime() - buildStart) + "}");
@@ -238,44 +261,45 @@ public final class HarmonyKernels {
         long keysStart = System.nanoTime();
         var parts = partitions(base, data, keys);
         System.out.println("{\"kind\":\"keys\",\"keys\":" + keys + ",\"ns\":" + (System.nanoTime() - keysStart) + "}");
-        var indexes = new IvfIndex[ARMS.length];
-        for (int a = 0; a < ARMS.length; a++) {
+        var indexes = new IvfIndex[arms.length];
+        for (int a = 0; a < arms.length; a++) {
           long start = System.nanoTime();
           var p = a == 0 ? partitions(base, data, 0) : parts;
-          var source = new Source(data, ARMS[a], p, false);
+          var source = factory.create(data, arms[a], p, false);
           try (var encoded = IvfIndex.fromPrebuilt(base.buoyIndex(), p, data, METRIC)) {
             indexes[a] = IvfIndex.decode(encoded.encode(), source, METRIC);
           }
-          System.out.println("{\"kind\":\"build\",\"keys\":" + keys + ",\"arm\":\"" + ARMS[a]
-              + "\",\"ns\":" + (System.nanoTime() - start) + ",\"sidecar_payload_bytes\":" + source.payloadBytes() + "}");
+          System.out.println("{\"kind\":\"build\",\"keys\":" + keys + ",\"arm\":\"" + arms[a]
+              + "\",\"ns\":" + (System.nanoTime() - start) + ",\"sidecar_payload_bytes\":" + source.payloadBytes()
+              + ",\"map_bytes\":" + source.mapBytes() + ",\"stored_rows\":" + source.storedRows() + "}");
         }
         try {
           // Includes initial cold comparisons; exact parity remains active through warmup.
           for (int pass = -warmup; pass < passes; pass++) for (int q = 0; q < queries.length; q++) {
             var req = IvfSearchRequest.of(queries[q], 10, 8);
-            var results = new IvfSearchResult[ARMS.length];
-            long[] times = new long[ARMS.length], allocations = new long[ARMS.length];
-            for (int j = 0; j < ARMS.length; j++) {
-              int a = Math.floorMod(j + q + pass + fork, ARMS.length);
+            var results = new IvfSearchResult[arms.length];
+            long[] times = new long[arms.length], allocations = new long[arms.length];
+            for (int j = 0; j < arms.length; j++) {
+              int a = Math.floorMod(j + q + pass + fork, arms.length);
               long before = allocated(), start = System.nanoTime();
               results[a] = indexes[a].search(req);
               times[a] = System.nanoTime() - start;
               long after = allocated();
               allocations[a] = before < 0 || after < 0 ? -1 : after - before;
             }
-            for (int a = 0; a < ARMS.length; a++) {
+            for (int a = 0; a < arms.length; a++) {
               parity(results[0], results[a]);
               if (a > 1 && results[a].partialDistancePruned() != results[1].partialDistancePruned())
                 throw new AssertionError("equivalent bound changed rejection count");
               if (pass >= 0) System.out.println("{\"kind\":\"query\",\"keys\":" + keys + ",\"q\":" + q
-                  + ",\"pass\":" + pass + ",\"arm\":\"" + ARMS[a] + "\",\"ns\":" + times[a]
+                  + ",\"pass\":" + pass + ",\"arm\":\"" + arms[a] + "\",\"ns\":" + times[a]
                   + ",\"allocated\":" + allocations[a] + ",\"full\":" + results[a].fullDistanceEvaluations()
                   + ",\"rejected\":" + results[a].partialDistancePruned()
                   + ",\"correct\":" + correct(truth[q], results[a], 10) + ",\"hits\":" + hits(results[a]) + "}");
             }
           }
-          for (int a = 1; a < ARMS.length; a++) {
-            var source = new Source(data, ARMS[a], parts, true);
+          for (int a = 1; a < arms.length; a++) {
+            var source = factory.create(data, arms[a], parts, true);
             try (var diagnostic = IvfIndex.decode(indexes[a].encode(), source, METRIC)) {
               for (int q = 0; q < queries.length; q++) {
                 var req = IvfSearchRequest.of(queries[q], 10, 8);
@@ -288,9 +312,10 @@ public final class HarmonyKernels {
                     || source.boundNs + source.scoreNs > elapsed)
                   throw new AssertionError("profiling accounting");
                 System.out.println("{\"kind\":\"profile\",\"keys\":" + keys + ",\"q\":" + q
-                    + ",\"arm\":\"" + ARMS[a] + "\",\"elapsed_ns\":" + elapsed
+                    + ",\"arm\":\"" + arms[a] + "\",\"elapsed_ns\":" + elapsed
                     + ",\"bound_ns\":" + source.boundNs + ",\"score_ns\":" + source.scoreNs
                     + ",\"attempts\":" + source.attempts + ",\"coordinates\":" + source.attempts * keys
+                    + ",\"physical_coordinates\":" + source.physicalCoordinates
                     + ",\"scored\":" + source.scored + ",\"rejected\":" + result.partialDistancePruned()
                     + ",\"occupancy\":" + Arrays.toString(source.occupancy) + "}");
               }
