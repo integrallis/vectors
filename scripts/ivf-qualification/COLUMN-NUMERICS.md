@@ -42,6 +42,11 @@ partition tail. Instrumented counts are collected in a separate pass.
 The correctness checks include 40,000 independent downward-operation lanes;
 32/33/960/961 dimensions; 65/66-row partition tails; 1/2/3/4/5/8/16/32 keys;
 sequential and permuted calls; independent queries; and actual IVF searches with
-ties. Invalid spill, missing membership/keys, different keys, metric and query
+ties. Direct vector differences and binary64 products are checked against scalar
+arithmetic for subnormal differences and float subtraction overflow, before the
+final conservative allowance can hide tiny differences. Extreme bound cases use
+random, zero and negative-maximum queries. These extra smoke assertions were
+added after the measurement; the measured kernel was unchanged.
+Invalid spill, missing membership/keys, different keys, metric and query
 dimension are rejected. CI exercises ARM, x86-128 full scoring and forced scalar;
 the column kernel's explicit Float128/Double256 widths are reported separately.

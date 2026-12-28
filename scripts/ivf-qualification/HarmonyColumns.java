@@ -204,6 +204,26 @@ public final class HarmonyColumns {
         && VectorUtil.runtimeCapabilities().activeVectorBits() != 128)
       throw new AssertionError("requested 128-bit full scorer unavailable");
     invalidLayouts();
+    // Check actual subnormal differences and subtraction overflow before the final
+    // conservative allowance can turn tiny accumulated bounds into zero.
+    float[][] left = {{0f, -0f, Float.MAX_VALUE, -Float.MAX_VALUE},
+        {Float.MIN_NORMAL, -Float.MIN_NORMAL, Float.POSITIVE_INFINITY, Float.NaN}};
+    float[][] right = {{Float.MIN_VALUE, -Float.MIN_VALUE, -Float.MAX_VALUE, Float.MAX_VALUE},
+        {Math.nextDown(Float.MIN_NORMAL), Math.nextUp(-Float.MIN_NORMAL),
+            Float.POSITIVE_INFINITY, 0f}};
+    for (int c = 0; c < left.length; c++) {
+      var difference = FloatVector.fromArray(FloatVector.SPECIES_128, left[c], 0)
+          .sub(FloatVector.fromArray(FloatVector.SPECIES_128, right[c], 0));
+      var converted = (DoubleVector) difference.convertShape(
+          VectorOperators.F2D, DoubleVector.SPECIES_256, 0);
+      double[] actual = converted.toArray(), squares = converted.mul(converted).toArray();
+      for (int i = 0; i < 4; i++) {
+        float expected = left[c][i] - right[c][i];
+        if (Double.doubleToLongBits(expected) != Double.doubleToLongBits(actual[i])
+            || Double.doubleToLongBits((double) expected * expected) != Double.doubleToLongBits(squares[i]))
+          throw new AssertionError("subnormal/overflow difference or square differs");
+      }
+    }
     Random rng = new Random(26202);
     // Check the exact downward operation independently of any search.
     double[] lane = {0d, -0d, Double.MIN_VALUE, Double.MIN_NORMAL};
@@ -252,11 +272,15 @@ public final class HarmonyColumns {
               Float.MAX_VALUE, Float.POSITIVE_INFINITY, Float.NaN}) {
             float[][] extreme = new float[131][dims];
             for (var row : extreme) Arrays.fill(row, value);
-            var e = new Columns(extreme, arm, parts, false).scorer(query, HarmonyKernels.METRIC);
-            for (int ordinal : new int[] {0, 63, 64, 65, 128, 130}) {
-              double expected = DimensionAnalysis.partialSquaredDistanceLowerBound(query, extreme[ordinal], selected);
-              if (Double.doubleToLongBits(expected) != Double.doubleToLongBits(e.lowerBound(ordinal, selected)))
-                throw new AssertionError("exceptional column bound bits");
+            float[] negativeMax = new float[dims];
+            Arrays.fill(negativeMax, -Float.MAX_VALUE);
+            for (float[] edgeQuery : new float[][] {query, new float[dims], negativeMax}) {
+              var e = new Columns(extreme, arm, parts, false).scorer(edgeQuery, HarmonyKernels.METRIC);
+              for (int ordinal : new int[] {0, 63, 64, 65, 128, 130}) {
+                double expected = DimensionAnalysis.partialSquaredDistanceLowerBound(edgeQuery, extreme[ordinal], selected);
+                if (Double.doubleToLongBits(expected) != Double.doubleToLongBits(e.lowerBound(ordinal, selected)))
+                  throw new AssertionError("exceptional column bound bits");
+              }
             }
           }
         }

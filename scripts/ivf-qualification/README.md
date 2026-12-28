@@ -120,7 +120,8 @@ open, including transposed candidate SIMD, progressive rejection and mapped stor
 
 ## Selected columns across candidates (#262, second experiment)
 
-[Frozen protocol](COLUMN-PROTOCOL.md) and [numerical argument](COLUMN-NUMERICS.md).
+[Frozen protocol](COLUMN-PROTOCOL.md), [numerical argument](COLUMN-NUMERICS.md),
+[results and limitations](COLUMN-RESULTS.md), and [all fixed settings](COLUMN-TABLE.md).
 Five arms reuse the same ordinary IVF scan: OFF, current bound, row-major selected
 sidecar, scalar columns, and SIMD columns. The last arm uses Float128 subtraction
 followed by Double256 accumulation across four candidates, independently of the
@@ -142,3 +143,10 @@ This heap-only prototype requires unique complete partition membership and does
 not support spill, persistence, updates or concurrent profiling. Production APIs,
 defaults and full scoring are unchanged. Progressive rejection, candidate ordering
 and mapped storage remain separate experiments.
+
+All 24 measured JVMs passed exact parity. Columns reduced current-bound overhead,
+but no real-data configuration beat OFF at median and p95 in every fork. Keep the
+default off; retain the synthetic benefit and SIMD allocation variability as
+separate findings. Regenerate the column archive with `summarize_kernels.py` using
+`evidence/2026-12-28-harmony-columns/attempt-v1`; it identifies the experiment from
+its receipt. The measured source is on `measure/262-harmony-columns-frozen-v1`.
