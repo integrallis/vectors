@@ -1,0 +1,787 @@
+{
+  "schema": 1,
+  "commit": "b7d1a0fe9c494c4d6cecbe4812ea922dff479b3a",
+  "started_utc": "2026-12-28T00:24:50Z",
+  "platform": "macOS-26.6.2-x86_64-i386-64bit-Mach-O",
+  "cpu_count": 12,
+  "load_average_start": [
+    1.8935546875,
+    1.8701171875,
+    1.96630859375
+  ],
+  "cases": [
+    "hotpot-gemma",
+    "gist10k",
+    "synthetic-dominant4"
+  ],
+  "scope": "shared-host, heap-backed, warm-page-cache diagnostic",
+  "source_runtime_inputs_sha256": {
+    "/Users/briansam-bodden/.gradle/caches/modules-2/files-2.1/org.slf4j/slf4j-api/2.0.20/7fea9d92ba67e9b3c8f03515fb202b86a1fe44f6/slf4j-api-2.0.20.jar": "7e1446499b359675d8aabe6af2de86b85e72ae8a2a932c0b40d0e5ba57097439",
+    "/Users/briansam-bodden/.sdkman/candidates/java/25.0.3-tem/bin/java": "ff0a17a2dcfc613c3eff7ef1185b5bca0cf952fe4cf6cb9c82d83d90ca1f6234",
+    "/Users/briansam-bodden/.sdkman/candidates/java/25.0.3-tem/bin/javac": "422293b08141730f6f560b102a1bfee8b519afdad3f061321b18608c3241c961",
+    "/Users/briansam-bodden/Code/java-ai/audit-artifacts/issues-2026-12-27/vectors-259/inputs-v2/gist10k-queries.fbin": "a038f600d8b65f0b808a52224d9765b4b136e859a63018e8a99c43724d7fe92f",
+    "/Users/briansam-bodden/Code/java-ai/audit-artifacts/issues-2026-12-27/vectors-259/inputs-v2/gist10k-train.fbin": "d557690a8a9c176613bb5f641a0481b5d1401629198f7982c146b2a5abfacc6a",
+    "/Users/briansam-bodden/Code/java-ai/audit-artifacts/issues-2026-12-27/vectors-259/inputs-v2/hotpot-gemma-queries.fbin": "e60fd68a39ac8936e1b6af6606f887d8c92f58ce0f8ef8d494b487e8f73b232f",
+    "/Users/briansam-bodden/Code/java-ai/audit-artifacts/issues-2026-12-27/vectors-259/inputs-v2/hotpot-gemma-train.fbin": "a0cbb79974ed593b38fd7a957b4795ba8fd3f3bc86f8c75e64585219e2ba7e75",
+    "/Users/briansam-bodden/Code/java-ai/audit-artifacts/issues-2026-12-27/vectors-259/inputs-v2/manifest.json": "edfbc92e2d9230fd82ecdb126b329dd73b2cd9ea4f943491e31839afc465f98d",
+    "/Users/briansam-bodden/Code/java-ai/audit-artifacts/issues-2026-12-27/vectors-259/inputs-v2/synthetic-dominant4-queries.fbin": "3dc0378098903de1e4d87b1535dee0a8d4636c3dacd827740ad968e10d26b7de",
+    "/Users/briansam-bodden/Code/java-ai/audit-artifacts/issues-2026-12-27/vectors-259/inputs-v2/synthetic-dominant4-train.fbin": "d824348c6ebbd8c9a9cc9227f95dbf4b55666d24a359c1db6085533fa125801a",
+    "/Users/briansam-bodden/Code/java-ai/projects/vectors-259-harmony-qualification/scripts/ivf-qualification/HARMONY-PROTOCOL.md": "ed3f52eb2e47f338894417fe4f67b6e0c1996aa05654bd25c44b09943f0fe412",
+    "/Users/briansam-bodden/Code/java-ai/projects/vectors-259-harmony-qualification/scripts/ivf-qualification/HarmonyPayoff.java": "107fc548965483d7c7fbec2fff7996f9986df0edc7c41360cb09702d03befd0e",
+    "/Users/briansam-bodden/Code/java-ai/projects/vectors-259-harmony-qualification/scripts/ivf-qualification/check_harmony_java.py": "47ae0b292413831bdb6f577a776adb22956735023087d45e17508811475c06e8",
+    "/Users/briansam-bodden/Code/java-ai/projects/vectors-259-harmony-qualification/scripts/ivf-qualification/prepare_harmony.py": "c7b8f8f1f3011d364c2f7a922c9ae14657de5e3eeb1cd798962676141784bf03",
+    "/Users/briansam-bodden/Code/java-ai/projects/vectors-259-harmony-qualification/scripts/ivf-qualification/run_harmony.py": "7a96477f584741407fd82c43428cc694bef3a1ad40636b9e986e6fae46b9de9a",
+    "/Users/briansam-bodden/Code/java-ai/projects/vectors-259-harmony-qualification/scripts/ivf-qualification/summarize_harmony.py": "88220da28dc339170b33d0d6633a2d1e01115296c297fc690d778c0ec32dc5e0",
+    "/Users/briansam-bodden/Code/java-ai/projects/vectors-259-harmony-qualification/scripts/ivf-qualification/test_harmony.py": "07a9e454af1c0a6ac0d818aeb84b9041c71e2972827c4ef38f18605682b56a27",
+    "/Users/briansam-bodden/Code/java-ai/projects/vectors-259-harmony-qualification/vectors-core/build/libs/vectors-core-0.1.51.jar": "160501857ab2a1365fdcce74f0f81362bc353da9f9217fb20b38bd68974541a1",
+    "/Users/briansam-bodden/Code/java-ai/projects/vectors-259-harmony-qualification/vectors-ivf/build/libs/vectors-ivf-0.1.51.jar": "dd6f9b08f5338ebb46678aa48d82e5982e7a4c5438b70b786accb142418a1f5b",
+    "/Users/briansam-bodden/Code/java-ai/projects/vectors-259-harmony-qualification/vectors-quantization/build/libs/vectors-quantization-0.1.51.jar": "a9f6a8fb411fd3ee09fd7a48730f29eb427957765b7ea3687098e95337c2cc54",
+    "/Users/briansam-bodden/Code/java-ai/projects/vectors-259-harmony-qualification/vectors-storage/build/libs/vectors-storage-0.1.51.jar": "89a76618049f6c876a38a69d13a3de471fdff455b86774286c027a96b4ae62e3"
+  },
+  "runs": [
+    {
+      "case": "hotpot-gemma",
+      "backend": "scalar",
+      "fork": 0,
+      "file": "hotpot-gemma-scalar-0.jsonl",
+      "sha256": "0d0c0847427b63b3fb0f5375fe842648e24608e12cedd34bbe199d059a34a761",
+      "stderr_sha256": "2246fb40808aef6d5f3789b9547979685579352d646ac4f183aa800ab5a457a2",
+      "load_average_end": [
+        1.8935546875,
+        1.8701171875,
+        1.96630859375
+      ]
+    },
+    {
+      "case": "gist10k",
+      "backend": "scalar",
+      "fork": 0,
+      "file": "gist10k-scalar-0.jsonl",
+      "sha256": "6af2179c8b19393448c3a70906bb5c1f509754c37ed559ebc9d44e58310e6c2f",
+      "stderr_sha256": "a4f303376f18697b94d5c898d12938258bddadaf3a98d3556452c94e34fe6d17",
+      "load_average_end": [
+        2.19287109375,
+        1.9638671875,
+        1.994140625
+      ]
+    },
+    {
+      "case": "synthetic-dominant4",
+      "backend": "scalar",
+      "fork": 0,
+      "file": "synthetic-dominant4-scalar-0.jsonl",
+      "sha256": "de11fea4b1f232068c432cfd8b2cd24cf1e5e3fc0e6264c278ef46e76a408130",
+      "stderr_sha256": "0dc533184f966db13aff3c51bdf1d896c1b6797d4526d29876178b5d51c4fa2b",
+      "load_average_end": [
+        1.9208984375,
+        1.91748046875,
+        1.9765625
+      ]
+    },
+    {
+      "case": "hotpot-gemma",
+      "backend": "simd",
+      "fork": 0,
+      "file": "hotpot-gemma-simd-0.jsonl",
+      "sha256": "f7afc54587c4b5669d10098f9435698e047634a8e4e6b08da379176e454581fa",
+      "stderr_sha256": "9e25df232184d7ab9f40cb89e24712e7bad9614138eb560c36ca25af2bc9945f",
+      "load_average_end": [
+        1.9208984375,
+        1.91748046875,
+        1.9765625
+      ]
+    },
+    {
+      "case": "gist10k",
+      "backend": "simd",
+      "fork": 0,
+      "file": "gist10k-simd-0.jsonl",
+      "sha256": "ff3c774cd1bd20c399ef47355550dc20cb1c88614ae79081c9dd167e574fb09e",
+      "stderr_sha256": "fb0df7ae71c4f85438141c9b159a759c45597406c0ed330f39e6fac0ad1cf31f",
+      "load_average_end": [
+        2.4794921875,
+        2.07763671875,
+        2.03271484375
+      ]
+    },
+    {
+      "case": "synthetic-dominant4",
+      "backend": "simd",
+      "fork": 0,
+      "file": "synthetic-dominant4-simd-0.jsonl",
+      "sha256": "7413c9d11694eb335a244531ad3e27f2a3248df5ad4ffc0501212ae69e353646",
+      "stderr_sha256": "c022bc36ebf9d354f35af939a9b23ce01a500816c49d5f3b46f1a435f723c872",
+      "load_average_end": [
+        2.28125,
+        2.05615234375,
+        2.02490234375
+      ]
+    },
+    {
+      "case": "hotpot-gemma",
+      "backend": "simd",
+      "fork": 1,
+      "file": "hotpot-gemma-simd-1.jsonl",
+      "sha256": "3e8b865fcbf8f675ea8c278173d3bc9b24128aeb9659fcdc12422ae921b030d3",
+      "stderr_sha256": "3d9e7eb8bbb3cb55e168a5d423e1c4b5af85a6ea6d64c2553fee71d056cd72c6",
+      "load_average_end": [
+        2.28125,
+        2.05615234375,
+        2.02490234375
+      ]
+    },
+    {
+      "case": "gist10k",
+      "backend": "simd",
+      "fork": 1,
+      "file": "gist10k-simd-1.jsonl",
+      "sha256": "b18eb669333ad19e23254e854fce1e647670e2b33bd395a48c60920f7a4f0d77",
+      "stderr_sha256": "c7a498f14a02f93d114c538f6697882678f745e2ff74de754030e77fa528bbc2",
+      "load_average_end": [
+        2.59765625,
+        2.14599609375,
+        2.05615234375
+      ]
+    },
+    {
+      "case": "synthetic-dominant4",
+      "backend": "simd",
+      "fork": 1,
+      "file": "synthetic-dominant4-simd-1.jsonl",
+      "sha256": "f3a9fed6954d05946b7d1afedf09eefca501bfb2760cbc59e30ecfe1074ea721",
+      "stderr_sha256": "5e2e19da40e0809570b9bde25c62511422f79982c645150091aae9d5a6b220e3",
+      "load_average_end": [
+        3.57861328125,
+        2.3828125,
+        2.1416015625
+      ]
+    },
+    {
+      "case": "hotpot-gemma",
+      "backend": "scalar",
+      "fork": 1,
+      "file": "hotpot-gemma-scalar-1.jsonl",
+      "sha256": "e1cd0f1ec96ba01c4733b6f35ef4aad9c23837a6866af9b08a32bccadc5d9fb6",
+      "stderr_sha256": "179c98f02551f7fc5397031082fccbcbaf799e228f9ec68f40c913832163abfc",
+      "load_average_end": [
+        3.6923828125,
+        2.42578125,
+        2.158203125
+      ]
+    },
+    {
+      "case": "gist10k",
+      "backend": "scalar",
+      "fork": 1,
+      "file": "gist10k-scalar-1.jsonl",
+      "sha256": "4f4e422000cfd504bfe7a3f3a660ccc95e477d686b0a1fa0c96d4cc6c108e5e0",
+      "stderr_sha256": "32b07ae137d2a544201b64b8de2a1bd07d05921f90b3e2af372af0b9425359fd",
+      "load_average_end": [
+        9.7138671875,
+        4.4248046875,
+        2.92578125
+      ]
+    },
+    {
+      "case": "synthetic-dominant4",
+      "backend": "scalar",
+      "fork": 1,
+      "file": "synthetic-dominant4-scalar-1.jsonl",
+      "sha256": "314498b9f6fca69110f20432441fc501ad0a5927c0a1d9dfdfd2bf84145ab3a8",
+      "stderr_sha256": "5b323933d9a0acc244999e65cdfca4f085bf5dd46398abd929ed34a2662e05fa",
+      "load_average_end": [
+        9.47119140625,
+        4.90087890625,
+        3.15087890625
+      ]
+    },
+    {
+      "case": "hotpot-gemma",
+      "backend": "scalar",
+      "fork": 2,
+      "file": "hotpot-gemma-scalar-2.jsonl",
+      "sha256": "45eb0e0a0229b0480f531fb4ebd81d89c2f2cf9ea01c18e10280a0cc97ff0257",
+      "stderr_sha256": "c38a0b95d61197df318451245b1e1dfd7258dc86d6752052faa27bfb162449f1",
+      "load_average_end": [
+        9.11279296875,
+        4.90234375,
+        3.16162109375
+      ]
+    },
+    {
+      "case": "gist10k",
+      "backend": "scalar",
+      "fork": 2,
+      "file": "gist10k-scalar-2.jsonl",
+      "sha256": "3d5b1e602768799379eaf93650b1eaf3ab0a7420515d200daa74ce5a876decb6",
+      "stderr_sha256": "b833fda4d4d0c2ac8333c9407c10b17f5b495c20e3b3a4a74f13eafa2bea1685",
+      "load_average_end": [
+        6.1064453125,
+        4.80712890625,
+        3.25048828125
+      ]
+    },
+    {
+      "case": "synthetic-dominant4",
+      "backend": "scalar",
+      "fork": 2,
+      "file": "synthetic-dominant4-scalar-2.jsonl",
+      "sha256": "894399df23f57e34fff69073df25aa92ea3f6baf504696b17737054f4d0f264a",
+      "stderr_sha256": "9bfb393db769562b7391ab656d8894c0bacef1956a7ccc79b96fbdc96d1c1bad",
+      "load_average_end": [
+        5.4541015625,
+        4.7626953125,
+        3.2861328125
+      ]
+    },
+    {
+      "case": "hotpot-gemma",
+      "backend": "simd",
+      "fork": 2,
+      "file": "hotpot-gemma-simd-2.jsonl",
+      "sha256": "de378baa4607c6ec0549f92af6fa0f2c8a5723eb8e69a8110e0f593afde40632",
+      "stderr_sha256": "2942e2f2a86a6b0d5a74ede1a358143aec49d6e3f489c54229e37f92d4e5d90c",
+      "load_average_end": [
+        5.4541015625,
+        4.7626953125,
+        3.2861328125
+      ]
+    },
+    {
+      "case": "gist10k",
+      "backend": "simd",
+      "fork": 2,
+      "file": "gist10k-simd-2.jsonl",
+      "sha256": "6cf319c5759f8b4ea759d1908e13dc31ee5d06c42d84ca0b23c9a06493d14250",
+      "stderr_sha256": "a0047971bfab0230b2c68a192a3ff3cdf2f35b68c0b13b2ae233feec26a070ac",
+      "load_average_end": [
+        5.67919921875,
+        5.0166015625,
+        3.46142578125
+      ]
+    },
+    {
+      "case": "synthetic-dominant4",
+      "backend": "simd",
+      "fork": 2,
+      "file": "synthetic-dominant4-simd-2.jsonl",
+      "sha256": "6ddf095735b272b10f2b7055cd3b6692bb3b19da35b712731f6bfdd54b2735e9",
+      "stderr_sha256": "c5a162dc9698b4dc93a20136234c659f5ca59f819ec698c4353a70f64dc5fcce",
+      "load_average_end": [
+        4.67822265625,
+        4.83544921875,
+        3.43212890625
+      ]
+    }
+  ],
+  "commands": [
+    {
+      "label": "compile",
+      "command": [
+        "/Users/briansam-bodden/.sdkman/candidates/java/25.0.3-tem/bin/javac",
+        "--add-modules=jdk.incubator.vector",
+        "-cp",
+        "/Users/briansam-bodden/Code/java-ai/projects/vectors-259-harmony-qualification/vectors-core/build/libs/vectors-core-0.1.51.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-259-harmony-qualification/vectors-storage/build/libs/vectors-storage-0.1.51.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-259-harmony-qualification/vectors-quantization/build/libs/vectors-quantization-0.1.51.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-259-harmony-qualification/vectors-ivf/build/libs/vectors-ivf-0.1.51.jar:/Users/briansam-bodden/.gradle/caches/modules-2/files-2.1/org.slf4j/slf4j-api/2.0.20/7fea9d92ba67e9b3c8f03515fb202b86a1fe44f6/slf4j-api-2.0.20.jar",
+        "-d",
+        "/Users/briansam-bodden/Code/java-ai/audit-artifacts/issues-2026-12-27/vectors-259/attempt-v3/classes",
+        "/Users/briansam-bodden/Code/java-ai/projects/vectors-259-harmony-qualification/scripts/ivf-qualification/HarmonyPayoff.java"
+      ],
+      "child_resource_delta": {
+        "ru_utime": 2.1322989999999997,
+        "ru_stime": 0.12542799999999998,
+        "ru_minflt": 30999,
+        "ru_majflt": 0,
+        "ru_nvcsw": 0,
+        "ru_nivcsw": 4822
+      }
+    },
+    {
+      "label": "hotpot-gemma-scalar-0",
+      "command": [
+        "/Users/briansam-bodden/.sdkman/candidates/java/25.0.3-tem/bin/java",
+        "--add-modules=jdk.incubator.vector",
+        "--enable-native-access=ALL-UNNAMED",
+        "-Xms512m",
+        "-Xmx2g",
+        "-XX:ActiveProcessorCount=6",
+        "-Dvectors.forceScalar=true",
+        "-cp",
+        "/Users/briansam-bodden/Code/java-ai/audit-artifacts/issues-2026-12-27/vectors-259/attempt-v3/classes:/Users/briansam-bodden/Code/java-ai/projects/vectors-259-harmony-qualification/vectors-core/build/libs/vectors-core-0.1.51.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-259-harmony-qualification/vectors-storage/build/libs/vectors-storage-0.1.51.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-259-harmony-qualification/vectors-quantization/build/libs/vectors-quantization-0.1.51.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-259-harmony-qualification/vectors-ivf/build/libs/vectors-ivf-0.1.51.jar:/Users/briansam-bodden/.gradle/caches/modules-2/files-2.1/org.slf4j/slf4j-api/2.0.20/7fea9d92ba67e9b3c8f03515fb202b86a1fe44f6/slf4j-api-2.0.20.jar",
+        "com.integrallis.vectors.ivf.HarmonyPayoff",
+        "/Users/briansam-bodden/Code/java-ai/audit-artifacts/issues-2026-12-27/vectors-259/inputs-v2/hotpot-gemma-train.fbin",
+        "/Users/briansam-bodden/Code/java-ai/audit-artifacts/issues-2026-12-27/vectors-259/inputs-v2/hotpot-gemma-queries.fbin",
+        "3",
+        "5"
+      ],
+      "child_resource_delta": {
+        "ru_utime": 3.9429510000000003,
+        "ru_stime": 0.14355099999999998,
+        "ru_minflt": 31235,
+        "ru_majflt": 2,
+        "ru_nvcsw": 7,
+        "ru_nivcsw": 2326
+      }
+    },
+    {
+      "label": "gist10k-scalar-0",
+      "command": [
+        "/Users/briansam-bodden/.sdkman/candidates/java/25.0.3-tem/bin/java",
+        "--add-modules=jdk.incubator.vector",
+        "--enable-native-access=ALL-UNNAMED",
+        "-Xms512m",
+        "-Xmx2g",
+        "-XX:ActiveProcessorCount=6",
+        "-Dvectors.forceScalar=true",
+        "-cp",
+        "/Users/briansam-bodden/Code/java-ai/audit-artifacts/issues-2026-12-27/vectors-259/attempt-v3/classes:/Users/briansam-bodden/Code/java-ai/projects/vectors-259-harmony-qualification/vectors-core/build/libs/vectors-core-0.1.51.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-259-harmony-qualification/vectors-storage/build/libs/vectors-storage-0.1.51.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-259-harmony-qualification/vectors-quantization/build/libs/vectors-quantization-0.1.51.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-259-harmony-qualification/vectors-ivf/build/libs/vectors-ivf-0.1.51.jar:/Users/briansam-bodden/.gradle/caches/modules-2/files-2.1/org.slf4j/slf4j-api/2.0.20/7fea9d92ba67e9b3c8f03515fb202b86a1fe44f6/slf4j-api-2.0.20.jar",
+        "com.integrallis.vectors.ivf.HarmonyPayoff",
+        "/Users/briansam-bodden/Code/java-ai/audit-artifacts/issues-2026-12-27/vectors-259/inputs-v2/gist10k-train.fbin",
+        "/Users/briansam-bodden/Code/java-ai/audit-artifacts/issues-2026-12-27/vectors-259/inputs-v2/gist10k-queries.fbin",
+        "3",
+        "5"
+      ],
+      "child_resource_delta": {
+        "ru_utime": 56.928444,
+        "ru_stime": 0.376277,
+        "ru_minflt": 48856,
+        "ru_majflt": 7,
+        "ru_nvcsw": 8,
+        "ru_nivcsw": 5886
+      }
+    },
+    {
+      "label": "synthetic-dominant4-scalar-0",
+      "command": [
+        "/Users/briansam-bodden/.sdkman/candidates/java/25.0.3-tem/bin/java",
+        "--add-modules=jdk.incubator.vector",
+        "--enable-native-access=ALL-UNNAMED",
+        "-Xms512m",
+        "-Xmx2g",
+        "-XX:ActiveProcessorCount=6",
+        "-Dvectors.forceScalar=true",
+        "-cp",
+        "/Users/briansam-bodden/Code/java-ai/audit-artifacts/issues-2026-12-27/vectors-259/attempt-v3/classes:/Users/briansam-bodden/Code/java-ai/projects/vectors-259-harmony-qualification/vectors-core/build/libs/vectors-core-0.1.51.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-259-harmony-qualification/vectors-storage/build/libs/vectors-storage-0.1.51.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-259-harmony-qualification/vectors-quantization/build/libs/vectors-quantization-0.1.51.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-259-harmony-qualification/vectors-ivf/build/libs/vectors-ivf-0.1.51.jar:/Users/briansam-bodden/.gradle/caches/modules-2/files-2.1/org.slf4j/slf4j-api/2.0.20/7fea9d92ba67e9b3c8f03515fb202b86a1fe44f6/slf4j-api-2.0.20.jar",
+        "com.integrallis.vectors.ivf.HarmonyPayoff",
+        "/Users/briansam-bodden/Code/java-ai/audit-artifacts/issues-2026-12-27/vectors-259/inputs-v2/synthetic-dominant4-train.fbin",
+        "/Users/briansam-bodden/Code/java-ai/audit-artifacts/issues-2026-12-27/vectors-259/inputs-v2/synthetic-dominant4-queries.fbin",
+        "3",
+        "5"
+      ],
+      "child_resource_delta": {
+        "ru_utime": 24.232917999999998,
+        "ru_stime": 0.27889200000000003,
+        "ru_minflt": 50351,
+        "ru_majflt": 2,
+        "ru_nvcsw": 7,
+        "ru_nivcsw": 3246
+      }
+    },
+    {
+      "label": "hotpot-gemma-simd-0",
+      "command": [
+        "/Users/briansam-bodden/.sdkman/candidates/java/25.0.3-tem/bin/java",
+        "--add-modules=jdk.incubator.vector",
+        "--enable-native-access=ALL-UNNAMED",
+        "-Xms512m",
+        "-Xmx2g",
+        "-XX:ActiveProcessorCount=6",
+        "-Dvectors.forceScalar=false",
+        "-cp",
+        "/Users/briansam-bodden/Code/java-ai/audit-artifacts/issues-2026-12-27/vectors-259/attempt-v3/classes:/Users/briansam-bodden/Code/java-ai/projects/vectors-259-harmony-qualification/vectors-core/build/libs/vectors-core-0.1.51.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-259-harmony-qualification/vectors-storage/build/libs/vectors-storage-0.1.51.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-259-harmony-qualification/vectors-quantization/build/libs/vectors-quantization-0.1.51.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-259-harmony-qualification/vectors-ivf/build/libs/vectors-ivf-0.1.51.jar:/Users/briansam-bodden/.gradle/caches/modules-2/files-2.1/org.slf4j/slf4j-api/2.0.20/7fea9d92ba67e9b3c8f03515fb202b86a1fe44f6/slf4j-api-2.0.20.jar",
+        "com.integrallis.vectors.ivf.HarmonyPayoff",
+        "/Users/briansam-bodden/Code/java-ai/audit-artifacts/issues-2026-12-27/vectors-259/inputs-v2/hotpot-gemma-train.fbin",
+        "/Users/briansam-bodden/Code/java-ai/audit-artifacts/issues-2026-12-27/vectors-259/inputs-v2/hotpot-gemma-queries.fbin",
+        "3",
+        "5"
+      ],
+      "child_resource_delta": {
+        "ru_utime": 2.895187000000007,
+        "ru_stime": 0.19820499999999996,
+        "ru_minflt": 72664,
+        "ru_majflt": 2,
+        "ru_nvcsw": 7,
+        "ru_nivcsw": 2484
+      }
+    },
+    {
+      "label": "gist10k-simd-0",
+      "command": [
+        "/Users/briansam-bodden/.sdkman/candidates/java/25.0.3-tem/bin/java",
+        "--add-modules=jdk.incubator.vector",
+        "--enable-native-access=ALL-UNNAMED",
+        "-Xms512m",
+        "-Xmx2g",
+        "-XX:ActiveProcessorCount=6",
+        "-Dvectors.forceScalar=false",
+        "-cp",
+        "/Users/briansam-bodden/Code/java-ai/audit-artifacts/issues-2026-12-27/vectors-259/attempt-v3/classes:/Users/briansam-bodden/Code/java-ai/projects/vectors-259-harmony-qualification/vectors-core/build/libs/vectors-core-0.1.51.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-259-harmony-qualification/vectors-storage/build/libs/vectors-storage-0.1.51.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-259-harmony-qualification/vectors-quantization/build/libs/vectors-quantization-0.1.51.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-259-harmony-qualification/vectors-ivf/build/libs/vectors-ivf-0.1.51.jar:/Users/briansam-bodden/.gradle/caches/modules-2/files-2.1/org.slf4j/slf4j-api/2.0.20/7fea9d92ba67e9b3c8f03515fb202b86a1fe44f6/slf4j-api-2.0.20.jar",
+        "com.integrallis.vectors.ivf.HarmonyPayoff",
+        "/Users/briansam-bodden/Code/java-ai/audit-artifacts/issues-2026-12-27/vectors-259/inputs-v2/gist10k-train.fbin",
+        "/Users/briansam-bodden/Code/java-ai/audit-artifacts/issues-2026-12-27/vectors-259/inputs-v2/gist10k-queries.fbin",
+        "3",
+        "5"
+      ],
+      "child_resource_delta": {
+        "ru_utime": 38.43456900000001,
+        "ru_stime": 0.5243990000000001,
+        "ru_minflt": 114652,
+        "ru_majflt": 2,
+        "ru_nvcsw": 7,
+        "ru_nivcsw": 8382
+      }
+    },
+    {
+      "label": "synthetic-dominant4-simd-0",
+      "command": [
+        "/Users/briansam-bodden/.sdkman/candidates/java/25.0.3-tem/bin/java",
+        "--add-modules=jdk.incubator.vector",
+        "--enable-native-access=ALL-UNNAMED",
+        "-Xms512m",
+        "-Xmx2g",
+        "-XX:ActiveProcessorCount=6",
+        "-Dvectors.forceScalar=false",
+        "-cp",
+        "/Users/briansam-bodden/Code/java-ai/audit-artifacts/issues-2026-12-27/vectors-259/attempt-v3/classes:/Users/briansam-bodden/Code/java-ai/projects/vectors-259-harmony-qualification/vectors-core/build/libs/vectors-core-0.1.51.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-259-harmony-qualification/vectors-storage/build/libs/vectors-storage-0.1.51.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-259-harmony-qualification/vectors-quantization/build/libs/vectors-quantization-0.1.51.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-259-harmony-qualification/vectors-ivf/build/libs/vectors-ivf-0.1.51.jar:/Users/briansam-bodden/.gradle/caches/modules-2/files-2.1/org.slf4j/slf4j-api/2.0.20/7fea9d92ba67e9b3c8f03515fb202b86a1fe44f6/slf4j-api-2.0.20.jar",
+        "com.integrallis.vectors.ivf.HarmonyPayoff",
+        "/Users/briansam-bodden/Code/java-ai/audit-artifacts/issues-2026-12-27/vectors-259/inputs-v2/synthetic-dominant4-train.fbin",
+        "/Users/briansam-bodden/Code/java-ai/audit-artifacts/issues-2026-12-27/vectors-259/inputs-v2/synthetic-dominant4-queries.fbin",
+        "3",
+        "5"
+      ],
+      "child_resource_delta": {
+        "ru_utime": 19.734681999999992,
+        "ru_stime": 0.4379890000000002,
+        "ru_minflt": 114556,
+        "ru_majflt": 2,
+        "ru_nvcsw": 7,
+        "ru_nivcsw": 7393
+      }
+    },
+    {
+      "label": "hotpot-gemma-simd-1",
+      "command": [
+        "/Users/briansam-bodden/.sdkman/candidates/java/25.0.3-tem/bin/java",
+        "--add-modules=jdk.incubator.vector",
+        "--enable-native-access=ALL-UNNAMED",
+        "-Xms512m",
+        "-Xmx2g",
+        "-XX:ActiveProcessorCount=6",
+        "-Dvectors.forceScalar=false",
+        "-cp",
+        "/Users/briansam-bodden/Code/java-ai/audit-artifacts/issues-2026-12-27/vectors-259/attempt-v3/classes:/Users/briansam-bodden/Code/java-ai/projects/vectors-259-harmony-qualification/vectors-core/build/libs/vectors-core-0.1.51.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-259-harmony-qualification/vectors-storage/build/libs/vectors-storage-0.1.51.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-259-harmony-qualification/vectors-quantization/build/libs/vectors-quantization-0.1.51.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-259-harmony-qualification/vectors-ivf/build/libs/vectors-ivf-0.1.51.jar:/Users/briansam-bodden/.gradle/caches/modules-2/files-2.1/org.slf4j/slf4j-api/2.0.20/7fea9d92ba67e9b3c8f03515fb202b86a1fe44f6/slf4j-api-2.0.20.jar",
+        "com.integrallis.vectors.ivf.HarmonyPayoff",
+        "/Users/briansam-bodden/Code/java-ai/audit-artifacts/issues-2026-12-27/vectors-259/inputs-v2/hotpot-gemma-train.fbin",
+        "/Users/briansam-bodden/Code/java-ai/audit-artifacts/issues-2026-12-27/vectors-259/inputs-v2/hotpot-gemma-queries.fbin",
+        "3",
+        "5"
+      ],
+      "child_resource_delta": {
+        "ru_utime": 3.0058119999999917,
+        "ru_stime": 0.20784199999999986,
+        "ru_minflt": 71693,
+        "ru_majflt": 2,
+        "ru_nvcsw": 7,
+        "ru_nivcsw": 2790
+      }
+    },
+    {
+      "label": "gist10k-simd-1",
+      "command": [
+        "/Users/briansam-bodden/.sdkman/candidates/java/25.0.3-tem/bin/java",
+        "--add-modules=jdk.incubator.vector",
+        "--enable-native-access=ALL-UNNAMED",
+        "-Xms512m",
+        "-Xmx2g",
+        "-XX:ActiveProcessorCount=6",
+        "-Dvectors.forceScalar=false",
+        "-cp",
+        "/Users/briansam-bodden/Code/java-ai/audit-artifacts/issues-2026-12-27/vectors-259/attempt-v3/classes:/Users/briansam-bodden/Code/java-ai/projects/vectors-259-harmony-qualification/vectors-core/build/libs/vectors-core-0.1.51.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-259-harmony-qualification/vectors-storage/build/libs/vectors-storage-0.1.51.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-259-harmony-qualification/vectors-quantization/build/libs/vectors-quantization-0.1.51.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-259-harmony-qualification/vectors-ivf/build/libs/vectors-ivf-0.1.51.jar:/Users/briansam-bodden/.gradle/caches/modules-2/files-2.1/org.slf4j/slf4j-api/2.0.20/7fea9d92ba67e9b3c8f03515fb202b86a1fe44f6/slf4j-api-2.0.20.jar",
+        "com.integrallis.vectors.ivf.HarmonyPayoff",
+        "/Users/briansam-bodden/Code/java-ai/audit-artifacts/issues-2026-12-27/vectors-259/inputs-v2/gist10k-train.fbin",
+        "/Users/briansam-bodden/Code/java-ai/audit-artifacts/issues-2026-12-27/vectors-259/inputs-v2/gist10k-queries.fbin",
+        "3",
+        "5"
+      ],
+      "child_resource_delta": {
+        "ru_utime": 41.13144199999999,
+        "ru_stime": 0.6033529999999998,
+        "ru_minflt": 113580,
+        "ru_majflt": 2,
+        "ru_nvcsw": 8,
+        "ru_nivcsw": 20299
+      }
+    },
+    {
+      "label": "synthetic-dominant4-simd-1",
+      "command": [
+        "/Users/briansam-bodden/.sdkman/candidates/java/25.0.3-tem/bin/java",
+        "--add-modules=jdk.incubator.vector",
+        "--enable-native-access=ALL-UNNAMED",
+        "-Xms512m",
+        "-Xmx2g",
+        "-XX:ActiveProcessorCount=6",
+        "-Dvectors.forceScalar=false",
+        "-cp",
+        "/Users/briansam-bodden/Code/java-ai/audit-artifacts/issues-2026-12-27/vectors-259/attempt-v3/classes:/Users/briansam-bodden/Code/java-ai/projects/vectors-259-harmony-qualification/vectors-core/build/libs/vectors-core-0.1.51.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-259-harmony-qualification/vectors-storage/build/libs/vectors-storage-0.1.51.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-259-harmony-qualification/vectors-quantization/build/libs/vectors-quantization-0.1.51.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-259-harmony-qualification/vectors-ivf/build/libs/vectors-ivf-0.1.51.jar:/Users/briansam-bodden/.gradle/caches/modules-2/files-2.1/org.slf4j/slf4j-api/2.0.20/7fea9d92ba67e9b3c8f03515fb202b86a1fe44f6/slf4j-api-2.0.20.jar",
+        "com.integrallis.vectors.ivf.HarmonyPayoff",
+        "/Users/briansam-bodden/Code/java-ai/audit-artifacts/issues-2026-12-27/vectors-259/inputs-v2/synthetic-dominant4-train.fbin",
+        "/Users/briansam-bodden/Code/java-ai/audit-artifacts/issues-2026-12-27/vectors-259/inputs-v2/synthetic-dominant4-queries.fbin",
+        "3",
+        "5"
+      ],
+      "child_resource_delta": {
+        "ru_utime": 22.811690999999996,
+        "ru_stime": 0.6089169999999999,
+        "ru_minflt": 114901,
+        "ru_majflt": 2,
+        "ru_nvcsw": 7,
+        "ru_nivcsw": 17683
+      }
+    },
+    {
+      "label": "hotpot-gemma-scalar-1",
+      "command": [
+        "/Users/briansam-bodden/.sdkman/candidates/java/25.0.3-tem/bin/java",
+        "--add-modules=jdk.incubator.vector",
+        "--enable-native-access=ALL-UNNAMED",
+        "-Xms512m",
+        "-Xmx2g",
+        "-XX:ActiveProcessorCount=6",
+        "-Dvectors.forceScalar=true",
+        "-cp",
+        "/Users/briansam-bodden/Code/java-ai/audit-artifacts/issues-2026-12-27/vectors-259/attempt-v3/classes:/Users/briansam-bodden/Code/java-ai/projects/vectors-259-harmony-qualification/vectors-core/build/libs/vectors-core-0.1.51.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-259-harmony-qualification/vectors-storage/build/libs/vectors-storage-0.1.51.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-259-harmony-qualification/vectors-quantization/build/libs/vectors-quantization-0.1.51.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-259-harmony-qualification/vectors-ivf/build/libs/vectors-ivf-0.1.51.jar:/Users/briansam-bodden/.gradle/caches/modules-2/files-2.1/org.slf4j/slf4j-api/2.0.20/7fea9d92ba67e9b3c8f03515fb202b86a1fe44f6/slf4j-api-2.0.20.jar",
+        "com.integrallis.vectors.ivf.HarmonyPayoff",
+        "/Users/briansam-bodden/Code/java-ai/audit-artifacts/issues-2026-12-27/vectors-259/inputs-v2/hotpot-gemma-train.fbin",
+        "/Users/briansam-bodden/Code/java-ai/audit-artifacts/issues-2026-12-27/vectors-259/inputs-v2/hotpot-gemma-queries.fbin",
+        "3",
+        "5"
+      ],
+      "child_resource_delta": {
+        "ru_utime": 5.149624000000017,
+        "ru_stime": 0.21552700000000025,
+        "ru_minflt": 32791,
+        "ru_majflt": 2,
+        "ru_nvcsw": 7,
+        "ru_nivcsw": 5613
+      }
+    },
+    {
+      "label": "gist10k-scalar-1",
+      "command": [
+        "/Users/briansam-bodden/.sdkman/candidates/java/25.0.3-tem/bin/java",
+        "--add-modules=jdk.incubator.vector",
+        "--enable-native-access=ALL-UNNAMED",
+        "-Xms512m",
+        "-Xmx2g",
+        "-XX:ActiveProcessorCount=6",
+        "-Dvectors.forceScalar=true",
+        "-cp",
+        "/Users/briansam-bodden/Code/java-ai/audit-artifacts/issues-2026-12-27/vectors-259/attempt-v3/classes:/Users/briansam-bodden/Code/java-ai/projects/vectors-259-harmony-qualification/vectors-core/build/libs/vectors-core-0.1.51.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-259-harmony-qualification/vectors-storage/build/libs/vectors-storage-0.1.51.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-259-harmony-qualification/vectors-quantization/build/libs/vectors-quantization-0.1.51.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-259-harmony-qualification/vectors-ivf/build/libs/vectors-ivf-0.1.51.jar:/Users/briansam-bodden/.gradle/caches/modules-2/files-2.1/org.slf4j/slf4j-api/2.0.20/7fea9d92ba67e9b3c8f03515fb202b86a1fe44f6/slf4j-api-2.0.20.jar",
+        "com.integrallis.vectors.ivf.HarmonyPayoff",
+        "/Users/briansam-bodden/Code/java-ai/audit-artifacts/issues-2026-12-27/vectors-259/inputs-v2/gist10k-train.fbin",
+        "/Users/briansam-bodden/Code/java-ai/audit-artifacts/issues-2026-12-27/vectors-259/inputs-v2/gist10k-queries.fbin",
+        "3",
+        "5"
+      ],
+      "child_resource_delta": {
+        "ru_utime": 67.05841199999998,
+        "ru_stime": 0.7502029999999995,
+        "ru_minflt": 49198,
+        "ru_majflt": 2,
+        "ru_nvcsw": 7,
+        "ru_nivcsw": 43903
+      }
+    },
+    {
+      "label": "synthetic-dominant4-scalar-1",
+      "command": [
+        "/Users/briansam-bodden/.sdkman/candidates/java/25.0.3-tem/bin/java",
+        "--add-modules=jdk.incubator.vector",
+        "--enable-native-access=ALL-UNNAMED",
+        "-Xms512m",
+        "-Xmx2g",
+        "-XX:ActiveProcessorCount=6",
+        "-Dvectors.forceScalar=true",
+        "-cp",
+        "/Users/briansam-bodden/Code/java-ai/audit-artifacts/issues-2026-12-27/vectors-259/attempt-v3/classes:/Users/briansam-bodden/Code/java-ai/projects/vectors-259-harmony-qualification/vectors-core/build/libs/vectors-core-0.1.51.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-259-harmony-qualification/vectors-storage/build/libs/vectors-storage-0.1.51.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-259-harmony-qualification/vectors-quantization/build/libs/vectors-quantization-0.1.51.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-259-harmony-qualification/vectors-ivf/build/libs/vectors-ivf-0.1.51.jar:/Users/briansam-bodden/.gradle/caches/modules-2/files-2.1/org.slf4j/slf4j-api/2.0.20/7fea9d92ba67e9b3c8f03515fb202b86a1fe44f6/slf4j-api-2.0.20.jar",
+        "com.integrallis.vectors.ivf.HarmonyPayoff",
+        "/Users/briansam-bodden/Code/java-ai/audit-artifacts/issues-2026-12-27/vectors-259/inputs-v2/synthetic-dominant4-train.fbin",
+        "/Users/briansam-bodden/Code/java-ai/audit-artifacts/issues-2026-12-27/vectors-259/inputs-v2/synthetic-dominant4-queries.fbin",
+        "3",
+        "5"
+      ],
+      "child_resource_delta": {
+        "ru_utime": 31.148188000000005,
+        "ru_stime": 0.6750550000000004,
+        "ru_minflt": 50401,
+        "ru_majflt": 2,
+        "ru_nvcsw": 17,
+        "ru_nivcsw": 42641
+      }
+    },
+    {
+      "label": "hotpot-gemma-scalar-2",
+      "command": [
+        "/Users/briansam-bodden/.sdkman/candidates/java/25.0.3-tem/bin/java",
+        "--add-modules=jdk.incubator.vector",
+        "--enable-native-access=ALL-UNNAMED",
+        "-Xms512m",
+        "-Xmx2g",
+        "-XX:ActiveProcessorCount=6",
+        "-Dvectors.forceScalar=true",
+        "-cp",
+        "/Users/briansam-bodden/Code/java-ai/audit-artifacts/issues-2026-12-27/vectors-259/attempt-v3/classes:/Users/briansam-bodden/Code/java-ai/projects/vectors-259-harmony-qualification/vectors-core/build/libs/vectors-core-0.1.51.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-259-harmony-qualification/vectors-storage/build/libs/vectors-storage-0.1.51.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-259-harmony-qualification/vectors-quantization/build/libs/vectors-quantization-0.1.51.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-259-harmony-qualification/vectors-ivf/build/libs/vectors-ivf-0.1.51.jar:/Users/briansam-bodden/.gradle/caches/modules-2/files-2.1/org.slf4j/slf4j-api/2.0.20/7fea9d92ba67e9b3c8f03515fb202b86a1fe44f6/slf4j-api-2.0.20.jar",
+        "com.integrallis.vectors.ivf.HarmonyPayoff",
+        "/Users/briansam-bodden/Code/java-ai/audit-artifacts/issues-2026-12-27/vectors-259/inputs-v2/hotpot-gemma-train.fbin",
+        "/Users/briansam-bodden/Code/java-ai/audit-artifacts/issues-2026-12-27/vectors-259/inputs-v2/hotpot-gemma-queries.fbin",
+        "3",
+        "5"
+      ],
+      "child_resource_delta": {
+        "ru_utime": 5.380292999999995,
+        "ru_stime": 0.2348549999999996,
+        "ru_minflt": 32155,
+        "ru_majflt": 6,
+        "ru_nvcsw": 50,
+        "ru_nivcsw": 6865
+      }
+    },
+    {
+      "label": "gist10k-scalar-2",
+      "command": [
+        "/Users/briansam-bodden/.sdkman/candidates/java/25.0.3-tem/bin/java",
+        "--add-modules=jdk.incubator.vector",
+        "--enable-native-access=ALL-UNNAMED",
+        "-Xms512m",
+        "-Xmx2g",
+        "-XX:ActiveProcessorCount=6",
+        "-Dvectors.forceScalar=true",
+        "-cp",
+        "/Users/briansam-bodden/Code/java-ai/audit-artifacts/issues-2026-12-27/vectors-259/attempt-v3/classes:/Users/briansam-bodden/Code/java-ai/projects/vectors-259-harmony-qualification/vectors-core/build/libs/vectors-core-0.1.51.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-259-harmony-qualification/vectors-storage/build/libs/vectors-storage-0.1.51.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-259-harmony-qualification/vectors-quantization/build/libs/vectors-quantization-0.1.51.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-259-harmony-qualification/vectors-ivf/build/libs/vectors-ivf-0.1.51.jar:/Users/briansam-bodden/.gradle/caches/modules-2/files-2.1/org.slf4j/slf4j-api/2.0.20/7fea9d92ba67e9b3c8f03515fb202b86a1fe44f6/slf4j-api-2.0.20.jar",
+        "com.integrallis.vectors.ivf.HarmonyPayoff",
+        "/Users/briansam-bodden/Code/java-ai/audit-artifacts/issues-2026-12-27/vectors-259/inputs-v2/gist10k-train.fbin",
+        "/Users/briansam-bodden/Code/java-ai/audit-artifacts/issues-2026-12-27/vectors-259/inputs-v2/gist10k-queries.fbin",
+        "3",
+        "5"
+      ],
+      "child_resource_delta": {
+        "ru_utime": 63.824810000000014,
+        "ru_stime": 0.6798920000000006,
+        "ru_minflt": 50376,
+        "ru_majflt": 2,
+        "ru_nvcsw": 16,
+        "ru_nivcsw": 35265
+      }
+    },
+    {
+      "label": "synthetic-dominant4-scalar-2",
+      "command": [
+        "/Users/briansam-bodden/.sdkman/candidates/java/25.0.3-tem/bin/java",
+        "--add-modules=jdk.incubator.vector",
+        "--enable-native-access=ALL-UNNAMED",
+        "-Xms512m",
+        "-Xmx2g",
+        "-XX:ActiveProcessorCount=6",
+        "-Dvectors.forceScalar=true",
+        "-cp",
+        "/Users/briansam-bodden/Code/java-ai/audit-artifacts/issues-2026-12-27/vectors-259/attempt-v3/classes:/Users/briansam-bodden/Code/java-ai/projects/vectors-259-harmony-qualification/vectors-core/build/libs/vectors-core-0.1.51.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-259-harmony-qualification/vectors-storage/build/libs/vectors-storage-0.1.51.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-259-harmony-qualification/vectors-quantization/build/libs/vectors-quantization-0.1.51.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-259-harmony-qualification/vectors-ivf/build/libs/vectors-ivf-0.1.51.jar:/Users/briansam-bodden/.gradle/caches/modules-2/files-2.1/org.slf4j/slf4j-api/2.0.20/7fea9d92ba67e9b3c8f03515fb202b86a1fe44f6/slf4j-api-2.0.20.jar",
+        "com.integrallis.vectors.ivf.HarmonyPayoff",
+        "/Users/briansam-bodden/Code/java-ai/audit-artifacts/issues-2026-12-27/vectors-259/inputs-v2/synthetic-dominant4-train.fbin",
+        "/Users/briansam-bodden/Code/java-ai/audit-artifacts/issues-2026-12-27/vectors-259/inputs-v2/synthetic-dominant4-queries.fbin",
+        "3",
+        "5"
+      ],
+      "child_resource_delta": {
+        "ru_utime": 28.661204999999995,
+        "ru_stime": 0.5099,
+        "ru_minflt": 48800,
+        "ru_majflt": 2,
+        "ru_nvcsw": 13,
+        "ru_nivcsw": 17827
+      }
+    },
+    {
+      "label": "hotpot-gemma-simd-2",
+      "command": [
+        "/Users/briansam-bodden/.sdkman/candidates/java/25.0.3-tem/bin/java",
+        "--add-modules=jdk.incubator.vector",
+        "--enable-native-access=ALL-UNNAMED",
+        "-Xms512m",
+        "-Xmx2g",
+        "-XX:ActiveProcessorCount=6",
+        "-Dvectors.forceScalar=false",
+        "-cp",
+        "/Users/briansam-bodden/Code/java-ai/audit-artifacts/issues-2026-12-27/vectors-259/attempt-v3/classes:/Users/briansam-bodden/Code/java-ai/projects/vectors-259-harmony-qualification/vectors-core/build/libs/vectors-core-0.1.51.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-259-harmony-qualification/vectors-storage/build/libs/vectors-storage-0.1.51.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-259-harmony-qualification/vectors-quantization/build/libs/vectors-quantization-0.1.51.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-259-harmony-qualification/vectors-ivf/build/libs/vectors-ivf-0.1.51.jar:/Users/briansam-bodden/.gradle/caches/modules-2/files-2.1/org.slf4j/slf4j-api/2.0.20/7fea9d92ba67e9b3c8f03515fb202b86a1fe44f6/slf4j-api-2.0.20.jar",
+        "com.integrallis.vectors.ivf.HarmonyPayoff",
+        "/Users/briansam-bodden/Code/java-ai/audit-artifacts/issues-2026-12-27/vectors-259/inputs-v2/hotpot-gemma-train.fbin",
+        "/Users/briansam-bodden/Code/java-ai/audit-artifacts/issues-2026-12-27/vectors-259/inputs-v2/hotpot-gemma-queries.fbin",
+        "3",
+        "5"
+      ],
+      "child_resource_delta": {
+        "ru_utime": 4.181542000000036,
+        "ru_stime": 0.28031899999999954,
+        "ru_minflt": 71604,
+        "ru_majflt": 2,
+        "ru_nvcsw": 9,
+        "ru_nivcsw": 5445
+      }
+    },
+    {
+      "label": "gist10k-simd-2",
+      "command": [
+        "/Users/briansam-bodden/.sdkman/candidates/java/25.0.3-tem/bin/java",
+        "--add-modules=jdk.incubator.vector",
+        "--enable-native-access=ALL-UNNAMED",
+        "-Xms512m",
+        "-Xmx2g",
+        "-XX:ActiveProcessorCount=6",
+        "-Dvectors.forceScalar=false",
+        "-cp",
+        "/Users/briansam-bodden/Code/java-ai/audit-artifacts/issues-2026-12-27/vectors-259/attempt-v3/classes:/Users/briansam-bodden/Code/java-ai/projects/vectors-259-harmony-qualification/vectors-core/build/libs/vectors-core-0.1.51.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-259-harmony-qualification/vectors-storage/build/libs/vectors-storage-0.1.51.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-259-harmony-qualification/vectors-quantization/build/libs/vectors-quantization-0.1.51.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-259-harmony-qualification/vectors-ivf/build/libs/vectors-ivf-0.1.51.jar:/Users/briansam-bodden/.gradle/caches/modules-2/files-2.1/org.slf4j/slf4j-api/2.0.20/7fea9d92ba67e9b3c8f03515fb202b86a1fe44f6/slf4j-api-2.0.20.jar",
+        "com.integrallis.vectors.ivf.HarmonyPayoff",
+        "/Users/briansam-bodden/Code/java-ai/audit-artifacts/issues-2026-12-27/vectors-259/inputs-v2/gist10k-train.fbin",
+        "/Users/briansam-bodden/Code/java-ai/audit-artifacts/issues-2026-12-27/vectors-259/inputs-v2/gist10k-queries.fbin",
+        "3",
+        "5"
+      ],
+      "child_resource_delta": {
+        "ru_utime": 44.974834999999985,
+        "ru_stime": 0.8211060000000003,
+        "ru_minflt": 115019,
+        "ru_majflt": 2,
+        "ru_nvcsw": 14,
+        "ru_nivcsw": 37963
+      }
+    },
+    {
+      "label": "synthetic-dominant4-simd-2",
+      "command": [
+        "/Users/briansam-bodden/.sdkman/candidates/java/25.0.3-tem/bin/java",
+        "--add-modules=jdk.incubator.vector",
+        "--enable-native-access=ALL-UNNAMED",
+        "-Xms512m",
+        "-Xmx2g",
+        "-XX:ActiveProcessorCount=6",
+        "-Dvectors.forceScalar=false",
+        "-cp",
+        "/Users/briansam-bodden/Code/java-ai/audit-artifacts/issues-2026-12-27/vectors-259/attempt-v3/classes:/Users/briansam-bodden/Code/java-ai/projects/vectors-259-harmony-qualification/vectors-core/build/libs/vectors-core-0.1.51.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-259-harmony-qualification/vectors-storage/build/libs/vectors-storage-0.1.51.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-259-harmony-qualification/vectors-quantization/build/libs/vectors-quantization-0.1.51.jar:/Users/briansam-bodden/Code/java-ai/projects/vectors-259-harmony-qualification/vectors-ivf/build/libs/vectors-ivf-0.1.51.jar:/Users/briansam-bodden/.gradle/caches/modules-2/files-2.1/org.slf4j/slf4j-api/2.0.20/7fea9d92ba67e9b3c8f03515fb202b86a1fe44f6/slf4j-api-2.0.20.jar",
+        "com.integrallis.vectors.ivf.HarmonyPayoff",
+        "/Users/briansam-bodden/Code/java-ai/audit-artifacts/issues-2026-12-27/vectors-259/inputs-v2/synthetic-dominant4-train.fbin",
+        "/Users/briansam-bodden/Code/java-ai/audit-artifacts/issues-2026-12-27/vectors-259/inputs-v2/synthetic-dominant4-queries.fbin",
+        "3",
+        "5"
+      ],
+      "child_resource_delta": {
+        "ru_utime": 21.885895000000005,
+        "ru_stime": 0.5741719999999999,
+        "ru_minflt": 114596,
+        "ru_majflt": 2,
+        "ru_nvcsw": 49,
+        "ru_nivcsw": 19473
+      }
+    }
+  ],
+  "java_version": "openjdk version \"25.0.3\" 2026-04-21 LTS\nOpenJDK Runtime Environment Temurin-25.0.3+9 (build 25.0.3+9-LTS)\nOpenJDK 64-Bit Server VM Temurin-25.0.3+9 (build 25.0.3+9-LTS, mixed mode)\n",
+  "finished_utc": "2026-12-28T00:32:41Z"
+}
