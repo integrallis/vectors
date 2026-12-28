@@ -50,6 +50,10 @@ jobs:
         env:
           JAVA_TOOL_OPTIONS: ${{ matrix.java_options }}
         run: python3 scripts/ivf-qualification/run_kernels.py smoke --output build/core-portability/harmony-kernels
+      - name: Check HARMONY selected-column parity
+        env:
+          JAVA_TOOL_OPTIONS: ${{ matrix.java_options }}
+        run: python3 scripts/ivf-qualification/run_kernels.py smoke --experiment columns --output build/core-portability/harmony-columns
       - name: Retain portability evidence
         if: always()
         uses: actions/upload-artifact@v7

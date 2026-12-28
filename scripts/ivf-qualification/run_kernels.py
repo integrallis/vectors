@@ -10,7 +10,7 @@ import struct
 import subprocess
 import time
 from pathlib import Path
-from summarize_kernels import CASES, sha, summarize, validate
+from summarize_kernels import CASES, EXPERIMENTS, sha, summarize, validate
 
 
 def export_prefix(source, destination, count, fvecs=False):
@@ -103,7 +103,8 @@ def runtime_paths(repo, smoke):
     return paths + logging
 
 
-def run(repo, java, inputs, output, smoke):
+def run(repo, java, inputs, output, smoke, experiment="kernels"):
+    arms = EXPERIMENTS[experiment]
     if not smoke and subprocess.check_output(["git", "status", "--porcelain"], cwd=repo, text=True).strip():
         raise ValueError("commit protocol and source before timing")
     output.mkdir(parents=True, exist_ok=False)
@@ -114,6 +115,12 @@ def run(repo, java, inputs, output, smoke):
     cp = os.pathsep.join(map(str, paths))
     files = {java.resolve(), java.with_name("javac").resolve(), source / "HarmonyKernels.java",
              source / "KERNEL-PROTOCOL.md", source / "run_kernels.py", source / "summarize_kernels.py"}
+    java_sources = [source / "HarmonyKernels.java"]
+    main_class = "HarmonyKernels"
+    if experiment == "columns":
+        main_class = "HarmonyColumns"
+        java_sources.append(source / "HarmonyColumns.java")
+        files.update({source / "HarmonyColumns.java", source / "COLUMN-PROTOCOL.md"})
     files.update(p for p in paths if p.is_file())
     manifest = None
     if not smoke:
@@ -137,7 +144,8 @@ def run(repo, java, inputs, output, smoke):
                     raise ValueError("fbin length mismatch")
                 files.add(file)
     receipt = {
-        "schema": 1, "commit": subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=repo, text=True).strip(),
+        "schema": 1, "experiment": experiment,
+        "commit": subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=repo, text=True).strip(),
         "started_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         "platform": platform.platform(), "machine": platform.machine(), "cpu_count": os.cpu_count(),
         "load_start": os.getloadavg(), "runs": [], "commands": [],
@@ -165,10 +173,10 @@ def run(repo, java, inputs, output, smoke):
     save()
     try:
         execute([str(java.with_name("javac")), "--add-modules=jdk.incubator.vector", "-cp", cp,
-                 "-d", str(classes), str(source / "HarmonyKernels.java")], "compile", 120)
+                 "-d", str(classes), *map(str, java_sources)], "compile", 120)
         prefix = [str(java), "--add-modules=jdk.incubator.vector", "--enable-native-access=ALL-UNNAMED",
                   "-Xms512m", "-Xmx2g", "-XX:ActiveProcessorCount=6"]
-        main = ["-cp", str(classes) + os.pathsep + cp, "com.integrallis.vectors.ivf.HarmonyKernels"]
+        main = ["-cp", str(classes) + os.pathsep + cp, "com.integrallis.vectors.ivf." + main_class]
         if smoke:
             execute(prefix + main + ["--smoke"], "smoke", 180)
             records = [json.loads(line) for line in (output / "smoke.jsonl").read_text().splitlines()]
@@ -178,7 +186,7 @@ def run(repo, java, inputs, output, smoke):
             for record in records[:-1]:
                 chunk.append(record)
                 if record == {"kind": "complete"}:
-                    validate(chunk, smoke=True)
+                    validate(chunk, smoke=True, arms=arms)
                     count += 1
                     chunk = []
             if chunk or count != 4:
@@ -194,7 +202,7 @@ def run(repo, java, inputs, output, smoke):
                                     str(inputs / case["queries_file"]["file"]), str(fork)]
                         execute(command, label, 600)
                         file = output / (label + ".jsonl")
-                        runtime, _ = validate([json.loads(line) for line in file.read_text().splitlines()])
+                        runtime, _ = validate([json.loads(line) for line in file.read_text().splitlines()], arms=arms)
                         if runtime["simd"] != (backend == "simd") or runtime["dimension"] != case["dimension"]:
                             raise ValueError("backend or input mismatch")
                         receipt["runs"].append({"case": case["name"], "backend": backend, "fork": fork,
@@ -217,6 +225,7 @@ def run(repo, java, inputs, output, smoke):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("mode", choices=("prepare", "smoke", "measure"))
+    parser.add_argument("--experiment", choices=EXPERIMENTS, default="kernels")
     parser.add_argument("--workspace", type=Path)
     parser.add_argument("--inputs", type=Path)
     parser.add_argument("--java", type=Path, default=Path(shutil.which("java") or "/missing-java"))
@@ -230,7 +239,7 @@ def main():
         if args.mode == "measure" and not args.inputs:
             parser.error("measure requires --inputs")
         run(Path(__file__).resolve().parents[2], args.java.resolve(),
-            args.inputs.resolve() if args.inputs else None, args.output.resolve(), args.mode == "smoke")
+            args.inputs.resolve() if args.inputs else None, args.output.resolve(), args.mode == "smoke", args.experiment)
 
 
 if __name__ == "__main__":

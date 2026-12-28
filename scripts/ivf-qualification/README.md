@@ -117,3 +117,28 @@ The exact measured source is retained on `measure/262-harmony-frozen-v1`. Later
 validation hardening adds archive integrity and cross-fork checks; the original
 summary regenerates byte-for-byte. This slice leaves the remaining #262 experiments
 open, including transposed candidate SIMD, progressive rejection and mapped storage.
+
+## Selected columns across candidates (#262, second experiment)
+
+[Frozen protocol](COLUMN-PROTOCOL.md) and [numerical argument](COLUMN-NUMERICS.md).
+Five arms reuse the same ordinary IVF scan: OFF, current bound, row-major selected
+sidecar, scalar columns, and SIMD columns. The last arm uses Float128 subtraction
+followed by Double256 accumulation across four candidates, independently of the
+full scorer's active width. Forced-scalar mode runs both column arms as scalar.
+Column payload includes padding; ordinal maps are reported separately. Object
+headers and array references are additional. Untimed profiles distinguish logical
+coordinates from padded SIMD-lane work; timed queries contain neither counter.
+
+```sh
+python3 scripts/ivf-qualification/run_kernels.py smoke --experiment columns \
+  --output /path/to/new-column-smoke
+python3 scripts/ivf-qualification/run_kernels.py measure --experiment columns \
+  --java /path/to/jdk25/bin/java --inputs /path/to/first-slice-inputs \
+  --output /path/to/new-column-attempt
+```
+
+The same clean-checkout, no-concurrent-build and evidence-retention rules apply.
+This heap-only prototype requires unique complete partition membership and does
+not support spill, persistence, updates or concurrent profiling. Production APIs,
+defaults and full scoring are unchanged. Progressive rejection, candidate ordering
+and mapped storage remain separate experiments.
