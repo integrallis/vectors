@@ -1,0 +1,58 @@
+{
+  "schema": 1,
+  "protocol": "HARMONY-PROTOCOL.md v1",
+  "model": "org.modeljars.huggingface:ggml-org.embeddinggemma-300m-gguf.q8_0:3.0.0-q8_0.1",
+  "prefixes": "none",
+  "source_sha256": {
+    "/Users/briansam-bodden/Code/java-ai/research/data/ann-benchmarks/gist-960-euclidean.hdf5": "8e95831936bfdbfa0a56086942e2cf98cd703517c67f985914183eb4cdbf026a",
+    "/Users/briansam-bodden/Code/java-ai/projects/memory-datasets/cache/hotpotqa.json": "3ad9c0bcbf93f41d7004ca6007049c904d2605046b314a2f7ecfb379c64cba6d",
+    "/Users/briansam-bodden/Code/java-ai/projects/memory-datasets/embeddings/q184-2026-11-05/gemma-300m/none/hotpotqa/8abc2805873cd76c6771768874f08411.vec": "ea12a1c4a1853f759a4c2aaf9bc23c51619d8aace187628b0af5bcd6155e9d2a",
+    "/Users/briansam-bodden/Code/java-ai/projects/vectors-259-harmony-qualification/scripts/ivf-qualification/prepare_harmony.py": "247f44e55a4377f899e24080365daee083e5b00b65ff1bb333a359ede41a7e9d"
+  },
+  "cases": [
+    {
+      "name": "hotpot-gemma",
+      "rows": 994,
+      "query_count": 100,
+      "dimension": 768,
+      "train": {
+        "file": "hotpot-gemma-train.fbin",
+        "sha256": "a0cbb79974ed593b38fd7a957b4795ba8fd3f3bc86f8c75e64585219e2ba7e75"
+      },
+      "queries": {
+        "file": "hotpot-gemma-queries.fbin",
+        "sha256": "e60fd68a39ac8936e1b6af6606f887d8c92f58ce0f8ef8d494b487e8f73b232f"
+      }
+    },
+    {
+      "name": "gist10k",
+      "rows": 10000,
+      "query_count": 100,
+      "dimension": 960,
+      "train": {
+        "file": "gist10k-train.fbin",
+        "sha256": "d557690a8a9c176613bb5f641a0481b5d1401629198f7982c146b2a5abfacc6a"
+      },
+      "queries": {
+        "file": "gist10k-queries.fbin",
+        "sha256": "a038f600d8b65f0b808a52224d9765b4b136e859a63018e8a99c43724d7fe92f"
+      }
+    },
+    {
+      "name": "synthetic-dominant4",
+      "rows": 10000,
+      "query_count": 100,
+      "dimension": 960,
+      "train": {
+        "file": "synthetic-dominant4-train.fbin",
+        "sha256": "d824348c6ebbd8c9a9cc9227f95dbf4b55666d24a359c1db6085533fa125801a"
+      },
+      "queries": {
+        "file": "synthetic-dominant4-queries.fbin",
+        "sha256": "3dc0378098903de1e4d87b1535dee0a8d4636c3dacd827740ad968e10d26b7de"
+      }
+    }
+  ],
+  "selection_sha256": "ce502c8d20cff200166c0d0b7c8ee49df9700a9412d6b68cf925108fb7277ab9",
+  "scope": "Euclidean index diagnostic; not end-to-end RAG quality"
+}

@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Validate complete fork records before selecting any index policy on calibration queries."""
 import argparse
+import gzip
 import hashlib
 import json
 import math
@@ -15,6 +16,13 @@ def sha(path):
 
 def percentile(values, fraction):
     return sorted(values)[math.ceil(len(values) * fraction) - 1]
+
+
+def raw_bytes(path):
+    compressed = path.with_name(path.name + ".gz")
+    if path.exists() and compressed.exists():
+        raise ValueError("ambiguous plain/compressed fork evidence")
+    return path.read_bytes() if path.exists() else gzip.decompress(compressed.read_bytes())
 
 
 def validate(records):
@@ -149,11 +157,12 @@ def summarize_directory(directory):
         if relative.is_absolute() or len(relative.parts) != 1:
             raise ValueError("fork evidence must be a filename")
         path = directory / relative
-        if sha(path) != entry["sha256"]:
+        raw = raw_bytes(path)
+        if hashlib.sha256(raw).hexdigest() != entry["sha256"]:
             raise ValueError("raw fork hash mismatch")
         if sha(path.with_suffix(".stderr")) != entry["stderr_sha256"]:
             raise ValueError("runtime stderr hash mismatch")
-        records = [json.loads(line) for line in path.read_text().splitlines()]
+        records = [json.loads(line) for line in raw.decode("utf-8").splitlines()]
         group = (entry["case"], entry["backend"])
         if entry["fork"] in grouped.setdefault(group, {}):
             raise ValueError("duplicate fork identity")

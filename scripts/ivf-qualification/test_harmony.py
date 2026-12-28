@@ -108,6 +108,14 @@ class EvidenceTest(unittest.TestCase):
                 summarize_directory(root)
             (root / "COMPLETE").write_text("complete")
             self.assertEqual(2, len(summarize_directory(root)["results"]))
+            import gzip
+            plain = root / "scalar-0.jsonl"
+            compressed = plain.with_name(plain.name + ".gz")
+            compressed.write_bytes(gzip.compress(plain.read_bytes(), mtime=0))
+            with self.assertRaisesRegex(ValueError, "ambiguous"):
+                summarize_directory(root)
+            plain.unlink()
+            self.assertEqual(2, len(summarize_directory(root)["results"]))
             (root / "FAILED").write_text("failure after subprocesses")
             with self.assertRaisesRegex(ValueError, "incomplete"):
                 summarize_directory(root)

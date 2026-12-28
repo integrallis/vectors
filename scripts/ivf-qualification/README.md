@@ -1,6 +1,7 @@
 # IVF qualification protocol — frozen before the first run
 
-The separate [HARMONY payoff protocol](HARMONY-PROTOCOL.md) tracks issue #259.
+The separate [HARMONY payoff protocol](HARMONY-PROTOCOL.md) and
+[retained results](HARMONY-RESULTS.md) track issue #259.
 It retains this report's negative results and the disabled default. Its first
 slice tests fixed key counts and calibration-only index selection; query-time
 adaptation and mapped/cold-cache qualification remain outstanding.
