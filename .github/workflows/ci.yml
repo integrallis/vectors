@@ -10,6 +10,22 @@ permissions:
   contents: read
 
 jobs:
+  object-storage-compose:
+    name: Object-storage Compose cold restore
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - name: Boot and verify the documented stack
+        run: python3 deploy/object-storage/smoke.py
+      - name: Retain Compose evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: object-storage-compose
+          path: build/object-storage-smoke/
+          retention-days: 30
+
   core-portability:
     name: Core portability (${{ matrix.mode }})
     strategy:
