@@ -32,6 +32,10 @@ Default port: 8287.
 
 ### Object storage (durable floor)
 
+For a local S3-backed server and Studio, run the
+[SeaweedFS Compose stack](../deploy/object-storage/README.md). CI exercises the
+documented stack, including restoration into an empty server cache.
+
 Setting a bucket backs every collection with object storage; `--data-dir` becomes the local cache
 in front of it. Each flag has an environment variable fallback.
 

@@ -4,6 +4,13 @@ All notable changes to java-vectors are documented here.
 
 ## [Unreleased]
 
+### Fixed
+
+- The local object-storage Compose stack uses version-and-digest-pinned SeaweedFS instead of
+  unavailable MinIO images. CI boots the actual stack, verifies authenticated S3 publication and
+  cold-restores the same documents/search results into an empty server cache (#229). Existing
+  MinIO volumes are not migrated automatically.
+
 ## [0.1.51] - 2026-12-27
 
 ### Changed
