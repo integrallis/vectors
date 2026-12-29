@@ -6,6 +6,11 @@ All notable changes to java-vectors are documented here.
 
 ### Fixed
 
+- Collections configured with `objectStore(...)` now honor `retainGenerations(...)` remotely
+  after each successful full-generation publication. Cleanup verifies deletion by listing;
+  failures remain observable and are retried on the next upload. Standalone shippers can use
+  `fullWithRetention(...)`; custom application-controlled shippers retain their explicit cleanup
+  responsibility so separately committed descriptors remain safe (#228).
 - The local object-storage Compose stack uses version-and-digest-pinned SeaweedFS instead of
   unavailable MinIO images. CI boots the actual stack, verifies authenticated S3 publication and
   cold-restores the same documents/search results into an empty server cache (#229). Existing

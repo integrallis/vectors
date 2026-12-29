@@ -81,6 +81,7 @@ public final class GenerationShippingSubscriber implements GenerationSubscriber,
   private final ExecutorService executor;
   private final BiConsumer<Long, Throwable> failureSink;
   private final int chunkedRetention;
+  private final int fullRetention;
   private final ReentrantLock transportLock = new ReentrantLock(true);
   private final AtomicLong shipFailureCount = new AtomicLong();
   private final AtomicLong lastSuccessfullyShippedGeneration = new AtomicLong(-1);
@@ -88,7 +89,9 @@ public final class GenerationShippingSubscriber implements GenerationSubscriber,
 
   /**
    * Ships to {@code backend} under {@code keyPrefix}. The caller retains ownership of {@code
-   * backend} (it is not closed by {@link #close()}).
+   * backend} (it is not closed by {@link #close()}). Remote retention is application-controlled: no
+   * generation is deleted automatically. Use {@link #fullWithRetention} for standalone replication
+   * with a bounded remote history.
    *
    * @param backend the destination store
    * @param keyPrefix key prefix (a trailing {@code /} is added if missing; {@code ""} for the root)
@@ -113,6 +116,31 @@ public final class GenerationShippingSubscriber implements GenerationSubscriber,
   public GenerationShippingSubscriber(
       StorageBackend backend, String keyPrefix, BiConsumer<Long, Throwable> failureSink) {
     this(backend, keyPrefix, false, failureSink);
+  }
+
+  /**
+   * Ships complete generation files and, after publishing CURRENT, retains only the specified
+   * number of most-recent generation directories. Deletion is verified by listing; a cleanup
+   * failure is reported through {@link #shipFailureCount()} and {@link #lastShipFailure()} and does
+   * not advance {@link #lastSuccessfullyShippedGeneration()}. A subsequent successful ship retries
+   * cleanup. Requires a dedicated prefix, one publisher and strongly consistent listing.
+   *
+   * <p>The caller owns the backend. Readers delayed beyond the retention window may fail their pull
+   * and must retry from CURRENT; their materialized local snapshots are unaffected. Applications
+   * with separately committed descriptors must instead use application-controlled retention. Object
+   * version history and provider backups are outside this contract.
+   *
+   * @param backend destination store
+   * @param keyPrefix dedicated remote prefix
+   * @param retainGenerations number of generation directories to keep, at least one
+   * @return asynchronous ordered full-file shipper
+   */
+  public static GenerationShippingSubscriber fullWithRetention(
+      StorageBackend backend, String keyPrefix, int retainGenerations) {
+    if (retainGenerations < 1) {
+      throw new IllegalArgumentException("retainGenerations must be at least one");
+    }
+    return new GenerationShippingSubscriber(backend, keyPrefix, false, null, 0, retainGenerations);
   }
 
   private GenerationShippingSubscriber(
@@ -212,11 +240,22 @@ public final class GenerationShippingSubscriber implements GenerationSubscriber,
       boolean ownsBackend,
       BiConsumer<Long, Throwable> failureSink,
       int chunkedRetention) {
+    this(backend, keyPrefix, ownsBackend, failureSink, chunkedRetention, 0);
+  }
+
+  private GenerationShippingSubscriber(
+      StorageBackend backend,
+      String keyPrefix,
+      boolean ownsBackend,
+      BiConsumer<Long, Throwable> failureSink,
+      int chunkedRetention,
+      int fullRetention) {
     this.backend = backend;
     this.keyPrefix = normalizePrefix(keyPrefix);
     this.ownsBackend = ownsBackend;
     this.failureSink = failureSink;
     this.chunkedRetention = chunkedRetention;
+    this.fullRetention = fullRetention;
     this.executor =
         Executors.newSingleThreadExecutor(
             r -> {
@@ -422,6 +461,9 @@ public final class GenerationShippingSubscriber implements GenerationSubscriber,
             .putLong(event.generationNumber())
             .array();
     GenerationPublication.current(backend, keyPrefix + FileFormat.CURRENT_FILE, current, observed);
+    if (fullRetention > 0) {
+      FullGenerationRetention.prune(backend, keyPrefix, event.generationNumber(), fullRetention);
+    }
   }
 
   private String describe() {

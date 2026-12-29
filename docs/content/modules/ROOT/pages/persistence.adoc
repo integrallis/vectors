@@ -187,6 +187,19 @@ a generation lease, so local pruning waits until the upload finishes or is cance
 destination can therefore retain more local generations than the normal retention window.
 Shipping failures remain visible through `shipFailureCount`, `lastShipFailure`, and the callback.
 
+Collections using `objectStore(...)` keep the configured `retainGenerations(...)` count remotely
+(default two). Cleanup follows successful CURRENT publication, independently of local background
+compaction, and verifies deletion with a second listing. A cleanup failure is a shipping failure;
+the next successful upload retries cleanup. A dedicated prefix with one publisher and strongly
+consistent listing is required. Provider version history and backups need their own lifecycle
+policy; retention does not remove data still present in retained snapshots.
+
+Standalone full-file replication can select the same policy with
+`GenerationShippingSubscriber.fullWithRetention(backend, prefix, count)`. Direct constructors
+and `toUri(...)` leave remote retention to the application. This is needed when application
+descriptors reference older generations: do not enable count-based cleanup until those references
+are coordinated. Custom subscribers passed to `replicateTo(...)` keep their own retention policy.
+
 `GenerationSync.pull` reads the remote manifest, validates every declared payload length and
 checksum, and publishes the local generation only after its files are durable. A failed download
 leaves the previous snapshot available; retrying can complete the pull. Repeated pulls validate

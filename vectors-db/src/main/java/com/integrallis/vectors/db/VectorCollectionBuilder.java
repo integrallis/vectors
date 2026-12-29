@@ -860,7 +860,11 @@ public final class VectorCollectionBuilder {
    * #storagePath(Path)} as its cache. On {@link #build()} the current generation is hydrated from
    * {@code backend} under {@code keyPrefix} into the local cache; every commit is shipped back to
    * {@code backend}. The full collection API — metadata, filters, and text — is preserved; object
-   * storage is only the durable tier. Requires an absolute {@link #storagePath(Path)}.
+   * storage is only the durable tier. Requires an absolute {@link #storagePath(Path)}. Remote
+   * history is bounded by {@link #retainGenerations(int)} after each successful upload; cleanup
+   * does not require background compaction. The prefix must be dedicated to this collection with
+   * one publisher and strongly consistent listing. Provider version history and backups require
+   * their own lifecycle policy.
    *
    * @param backend the object-storage backend (for example {@code S3StorageBackend.create(...)})
    * @param keyPrefix key prefix (namespace) under which this collection's generations live
@@ -889,7 +893,9 @@ public final class VectorCollectionBuilder {
 
   /**
    * Number of most-recent generations the compaction daemon keeps on disk (the recovery walk-back
-   * window). Must be {@code >= 1}. Default: {@value #DEFAULT_RETAIN_GENERATIONS}.
+   * window), and the automatic {@link #objectStore} shipper keeps remotely. Does not override a
+   * custom replication subscriber's retention policy. Must be {@code >= 1}. Default: {@value
+   * #DEFAULT_RETAIN_GENERATIONS}.
    */
   public VectorCollectionBuilder retainGenerations(int generations) {
     if (generations < 1) {
@@ -1043,7 +1049,8 @@ public final class VectorCollectionBuilder {
       }
       effectiveSubscribers = new java.util.ArrayList<>(subscribers);
       effectiveSubscribers.add(
-          new GenerationShippingSubscriber(objectStoreBackend, objectStorePrefix));
+          GenerationShippingSubscriber.fullWithRetention(
+              objectStoreBackend, objectStorePrefix, retainGenerations));
     }
     QvCache cache = cacheSize > 0 ? new QvCache(cacheSize) : QvCache.DISABLED;
     return new VectorCollectionImpl(

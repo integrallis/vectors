@@ -108,6 +108,10 @@ try (VectorCollection collection = VectorCollection.builder()
 
 When `build()` opens the same prefix later, the collection hydrates its local cache from the
 committed object-store generation. Queries continue to run locally in the JVM after hydration.
+After each successful upload, remote cleanup keeps the builder's `retainGenerations(...)` count
+(default two), verifies deletion by listing, and leaves the newly published generation intact.
+This requires delete permission as well as read, write and list permission. Retention does not
+remove provider object versions or backups, or data still present in retained snapshots.
 
 == Operational boundaries
 
