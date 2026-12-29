@@ -19,7 +19,8 @@ allprojects {
             }
             def compile = tasks.register('compile224Qualification', JavaCompile) {
                 dependsOn tasks.named('classes'), baseline
-                source = files(new File(experiment, 'ReachabilityQualification.java'), generated)
+                source = files(new File(experiment, 'ReachabilityQualification.java'),
+                    new File(experiment, 'AppendCostProbe.java'), generated)
                 classpath = sourceSets.main.runtimeClasspath
                 destinationDirectory = layout.buildDirectory.dir('reachability-224/classes')
                 options.compilerArgs.addAll(['--add-modules', 'jdk.incubator.vector'])
@@ -29,7 +30,14 @@ allprojects {
                 classpath = files(compile.flatMap { it.destinationDirectory }) + sourceSets.main.runtimeClasspath
                 mainClass = 'com.integrallis.vectors.hnsw.ReachabilityQualification'
                 jvmArgs '--add-modules', 'jdk.incubator.vector', '-Xmx2g'
-                args project.property('reachabilityData'), project.property('reachabilityOutput')
+                args project.findProperty('reachabilityData') ?: '', project.findProperty('reachabilityOutput') ?: ''
+            }
+            tasks.register('probe224Append', JavaExec) {
+                dependsOn compile
+                classpath = files(compile.flatMap { it.destinationDirectory }) + sourceSets.main.runtimeClasspath
+                mainClass = 'com.integrallis.vectors.hnsw.AppendCostProbe'
+                jvmArgs '--add-modules', 'jdk.incubator.vector', '-Xmx2g'
+                args project.findProperty('appendProbeInput') ?: '', project.findProperty('appendProbeOutput') ?: ''
             }
         }
     }
