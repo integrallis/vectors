@@ -1,0 +1,36 @@
+allprojects {
+    afterEvaluate { project ->
+        if (project.path == ':vectors-bench') {
+            def experiment = rootProject.file('benchmark-results/2026-12-29-hnsw-reachability')
+            def generated = layout.buildDirectory.dir('reachability-224/baseline')
+            def baseline = tasks.register('generate224Baseline') {
+                outputs.dir(generated)
+                inputs.property('baseline', '6f6b296139797a0086fcab0f347cf65c24adfe43')
+                doLast {
+                    def source = providers.exec {
+                        workingDir rootProject.projectDir
+                        commandLine 'git', 'show', '6f6b296139797a0086fcab0f347cf65c24adfe43:vectors-hnsw/src/main/java/com/integrallis/vectors/hnsw/ConcurrentHnswGraphBuilder.java'
+                    }.standardOutput.asText.get()
+                    def directory = generated.get().asFile
+                    directory.mkdirs()
+                    new File(directory, 'BaselineConcurrentHnswGraphBuilder.java').text =
+                        source.replace('ConcurrentHnswGraphBuilder', 'BaselineConcurrentHnswGraphBuilder')
+                }
+            }
+            def compile = tasks.register('compile224Qualification', JavaCompile) {
+                dependsOn tasks.named('classes'), baseline
+                source = files(new File(experiment, 'ReachabilityQualification.java'), generated)
+                classpath = sourceSets.main.runtimeClasspath
+                destinationDirectory = layout.buildDirectory.dir('reachability-224/classes')
+                options.compilerArgs.addAll(['--add-modules', 'jdk.incubator.vector'])
+            }
+            tasks.register('qualify224', JavaExec) {
+                dependsOn compile
+                classpath = files(compile.flatMap { it.destinationDirectory }) + sourceSets.main.runtimeClasspath
+                mainClass = 'com.integrallis.vectors.hnsw.ReachabilityQualification'
+                jvmArgs '--add-modules', 'jdk.incubator.vector', '-Xmx2g'
+                args project.property('reachabilityData'), project.property('reachabilityOutput')
+            }
+        }
+    }
+}
