@@ -63,13 +63,10 @@ class ConcurrentHnswGraphBuilderAppendTest {
    * Search quality of the appended nodes, measured on a single-threaded build so the graph is the
    * same on every run.
    *
-   * <p>With more than one worker the insertion interleaving depends on thread scheduling, and an
-   * appended node can end up with no incoming layer-0 edge: its backlinks are pruned away by
-   * neighbours that received closer nodes inserted concurrently, which makes it unreachable and
-   * therefore not its own nearest neighbour. That count varies from run to run (issue #199: 0-2 of
-   * 500 locally, 11 on a 4-vCPU CI runner), so a quality floor over a multi-threaded build is a
-   * flake by construction. The concurrent path is covered by {@link
-   * #concurrentAppendLinksEveryAppendedNode}, which asserts only what concurrency cannot break.
+   * <p>With more than one worker the insertion interleaving depends on thread scheduling, so
+   * approximate-search quality varies between builds. Directed graph reachability is separately
+   * required regardless of that interleaving; {@link #concurrentAppendLinksEveryAppendedNode}
+   * checks the concurrent path and #224's tied-vector regression exercises pruning failures.
    */
   @Test
   void appendedNodesAreReachableFromTheGraph() {
@@ -104,9 +101,8 @@ class ConcurrentHnswGraphBuilderAppendTest {
   /**
    * What a multi-threaded append guarantees regardless of interleaving: every appended node is in
    * the graph with at least one valid layer-0 neighbour, no node links to itself, and the
-   * carried-over nodes keep their levels. Reachability of every appended node is not guaranteed
-   * under concurrency and is deliberately not asserted here; see {@link
-   * #appendedNodesAreReachableFromTheGraph}.
+   * carried-over nodes keep their levels. A directed traversal must also reach every record from
+   * the entry point, including carried-over nodes whose backlinks were changed by insertion.
    */
   @Test
   void concurrentAppendLinksEveryAppendedNode() {
@@ -117,6 +113,7 @@ class ConcurrentHnswGraphBuilderAppendTest {
         ConcurrentHnswGraphBuilder.create(M, EF, new InMemoryVectors(vectors), METRIC, SEED)
             .append(old, carried, 4);
 
+    ConcurrentHnswReachabilityTest.assertReachable(appended);
     assertThat(appended.size()).isEqualTo(vectors.length);
     for (int node = 0; node < carried; node++) {
       assertThat(appended.nodeLevel(node)).isEqualTo(old.nodeLevel(node));

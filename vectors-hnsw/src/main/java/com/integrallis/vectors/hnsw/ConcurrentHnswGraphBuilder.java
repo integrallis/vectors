@@ -43,6 +43,9 @@ import java.util.concurrent.locks.ReentrantLock;
  *   <li><b>Concurrent phase</b>: Insert each non-entry node in parallel. Neighbor-list reads are
  *       snapshotted under the owner's lock to prevent reading a partially-written array; backlink
  *       writes acquire the target node's lock for the duration of the insert + prune.
+ *   <li><b>Connectivity phase (sequential)</b>: Restore directed layer-0 reachability without
+ *       exceeding the connection limit or removing an edge in the traversal tree. Pruning may
+ *       otherwise remove every path to a record, including on identical vectors with one worker.
  * </ol>
  *
  * <p>Instances are single-use: call {@link #build()} or {@link #build(int)} exactly once.
@@ -197,6 +200,7 @@ public final class ConcurrentHnswGraphBuilder {
         prefetcher = null;
       }
     }
+    HnswConnectivity.repair(graph, vectors, similarityFunction);
     return graph;
   }
 
@@ -210,9 +214,10 @@ public final class ConcurrentHnswGraphBuilder {
    * concurrently through the ordinary Algorithm-1 path, including symmetric backlinks and diversity
    * pruning on their neighbours.
    *
-   * <p>Cost is O(A · log N · M · d) for {@code A} appended vectors against a graph of {@code N},
-   * where a full rebuild is O(N · log N · M · d). Committing an ingest in K batches therefore costs
-   * one build rather than K builds of growing size.
+   * <p>Insertion costs O(A · log N · M · d) for {@code A} appended vectors against a graph of
+   * {@code N}. Copying carried nodes and the final reachability pass also visit the existing graph;
+   * the reachability pass uses O(N) scratch and inspects bounded neighbor lists per bridge. This is
+   * not constant work for a single append to a large graph.
    *
    * <p>Unlike {@link HnswGraphMerger#merge}, this does not remap ordinals and cannot remove nodes;
    * it is the append counterpart to that method's compaction.
@@ -493,6 +498,7 @@ public final class ConcurrentHnswGraphBuilder {
         na.trim(maxConn0);
       }
     }
+    HnswConnectivity.repair(graph, vectors, similarityFunction);
     return graph;
   }
 
