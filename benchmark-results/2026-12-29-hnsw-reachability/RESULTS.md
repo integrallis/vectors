@@ -25,8 +25,33 @@ not reproduce an independently scheduled graph byte for byte.
 
 ## Decision
 
-**Do not ship yet.** The candidate performs a graph traversal on every append.
-Construction and append overhead have not been qualified on an isolated host.
-The separately frozen APPEND-PROBE.md is a local rejection diagnostic only.
+**Rejected for shipping.** The candidate performs a graph traversal on every append.
+The predeclared APPEND-PROBE.md rejection gate triggered in both fresh JVMs:
+
+| Existing records | Append size | Candidate/baseline median, fork 1 | Fork 2 |
+|---|---:|---:|---:|
+| 65,536 | 1 | 8.73 | 8.10 |
+| 65,536 | 32 | 2.16 | 2.11 |
+
+These are shared-workstation diagnostics, not isolated-host or portable performance
+claims. All six size/batch cells, including those that did not trigger rejection,
+are retained under `append-results/`; run `python3 summarize-append.py` to regenerate
+the summary. No observation was excluded. The baseline and candidate each start
+from an exact clone of the same connected graph within each fork. Lock tables and
+workers are reused, as on the persistent writer's in-place path.
+
+The full `check javadoc` validation passed after fixing an unrelated unresolved
+LangChain4j demo link: 5,516 cases, zero failures/errors, 61 skips (eight aarch64-only,
+52 external-storage, one R2 demo). All 1,159 DB, 167 HNSW and 103 scalar-shipping
+cases ran without skips. The first documentation failure is retained in workspace
+evidence; `full-check.json` records the resumed result. Green correctness checks
+are insufficient to approve the measured append regression.
+
+Next design work must avoid a whole-graph traversal on every warm append while
+preserving reachability of carried nodes when backlinks are pruned. Checking only
+new nodes is insufficient: pruning can isolate old components. A maintained
+connectivity structure also needs explicit entry-point changes and loaded-graph
+initialization contracts. Any replacement needs new frozen correctness, recall
+and isolated construction/append qualification.
 The live Hetzner/Vultr inventory found no servers; no resource was provisioned.
 This record does not resolve deterministic builds (#231) or SIMD rounding (#237).
