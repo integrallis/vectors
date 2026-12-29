@@ -31,8 +31,8 @@ import java.util.List;
  * LangChain4j RAG demo using {@link JavaVectorsEmbeddingStore} as a drop-in replacement for
  * LangChain4j's {@code InMemoryEmbeddingStore}.
  *
- * <p>Same {@link EmbeddingStore} interface, same LangChain4j application code — now backed by
- * HNSW-indexed, SIMD-accelerated java-vectors storage.
+ * <p>Same {@link dev.langchain4j.store.embedding.EmbeddingStore} interface, same LangChain4j
+ * application code — now backed by HNSW-indexed, SIMD-accelerated java-vectors storage.
  *
  * <p>Uses a zero-dependency {@link DeterministicEmbeddingModel} so the demo runs without model
  * downloads or API keys. In a real application, substitute e.g. {@code AllMiniLmL6V2EmbeddingModel}

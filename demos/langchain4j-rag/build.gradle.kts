@@ -10,3 +10,6 @@ application {
     mainClass.set("com.integrallis.vectors.demo.langchain4j.LangChain4jRagApp")
     applicationDefaultJvmArgs = listOf("--add-modules", "jdk.incubator.vector")
 }
+
+// A demo's Javadoc jar is not published, so the normal build otherwise misses broken links.
+tasks.named("check") { dependsOn(tasks.named("javadoc")) }
