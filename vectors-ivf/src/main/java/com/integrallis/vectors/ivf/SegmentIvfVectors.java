@@ -72,12 +72,6 @@ public final class SegmentIvfVectors implements IvfVectors {
               VectorUtil.batchDotProduct(query, rows, dimension, output, count);
           case COSINE -> {
             VectorUtil.batchCosine(query, rows, dimension, output, count);
-            // Preserve IVF's zero-vector convention; the raw kernel returns NaN for 0/0.
-            for (int i = 0; i < count; i++) {
-              if (Float.isNaN(output[i])
-                  && (VectorUtil.dotProduct(query, query) == 0
-                      || VectorUtil.dotProduct(rows[i], rows[i], dimension) == 0)) output[i] = 0;
-            }
           }
         }
       }

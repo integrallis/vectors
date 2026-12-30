@@ -2516,8 +2516,8 @@ public interface VectorUtilSupport
    * query-load-amortized analogue of {@link #matVecDot(float[], float[][], float[], int)}, carrying
    * a second (row-norm) accumulator set plus the single shared query norm.
    *
-   * <p>Zero-vector behavior matches {@link #cosine(float[], float[])}: a zero row (or zero query)
-   * yields {@code 0/0 = NaN}, identical to the per-row reference.
+   * <p>Zero-vector behavior matches {@link #cosine(float[], float[])}: a finite zero row (or zero
+   * query) yields zero similarity, identical to the per-row reference.
    *
    * @param query the query vector (length = {@code matrix[0].length})
    * @param rows the matrix rows (each row must have the same length as {@code query})
@@ -2560,7 +2560,7 @@ public interface VectorUtilSupport
         qn = MathUtil.fma(q, q, qn);
         rn = MathUtil.fma(rv, rv, rn);
       }
-      out[i] = (float) (dot / Math.sqrt((double) qn * (double) rn));
+      out[i] = MathUtil.cosineFromNorms(dot, qn, rn);
     }
   }
 

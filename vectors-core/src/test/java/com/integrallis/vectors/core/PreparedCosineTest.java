@@ -102,8 +102,7 @@ class PreparedCosineTest {
     org.junit.jupiter.api.Assertions.assertThrows(
         IllegalArgumentException.class,
         () -> VectorUtil.cosineWithNorms(new float[3], new float[4], 1f, 1f));
-    org.junit.jupiter.api.Assertions.assertTrue(
-        Float.isNaN(VectorUtil.cosineWithNorms(new float[64], new float[64], 0f, 0f)));
+    assertEquals(0f, VectorUtil.cosineWithNorms(new float[64], new float[64], 0f, 0f));
   }
 
   public static final class Probe {

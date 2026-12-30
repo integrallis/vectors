@@ -100,7 +100,7 @@ class PublicSingleProjectionContractTest {
     assertThat(VectorUtil.squareDistance(qp, 3, rp, 5, n)).isEqualTo((float) distance);
     float expected = (float) (dot / Math.sqrt(qn * rn));
     if (n == 0) {
-      assertThat(VectorUtil.cosineWithQueryNorm(q, r, 0)).isNaN();
+      assertThat(VectorUtil.cosineWithQueryNorm(q, r, 0)).isZero();
     } else {
       float prepared = VectorUtil.cosineQueryNorm(q);
       assertThat(VectorUtil.cosineWithQueryNorm(q, r, prepared)).isCloseTo(expected, within(1e-6f));

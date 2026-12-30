@@ -6,6 +6,13 @@ All notable changes to java-vectors are documented here.
 
 ### Fixed
 
+- Finite zero-norm vectors now have raw cosine similarity zero (normalized score 0.5), including
+  two zero vectors, consistently across scalar/SIMD, prepared norms, batches and mapped segments.
+  This deliberately replaces the previous raw-kernel NaN convention and lets admitted zero rows
+  survive HNSW build, append and reopen. Nonfinite inputs/arithmetic are not converted to finite
+  scores. Collections reject nonfinite vector components before add, batch add or upsert can mutate
+  the store. Nonzero float arithmetic and byte integer accumulation retain their previous rounding
+  (#269).
 - Collections configured with `objectStore(...)` now honor `retainGenerations(...)` remotely
   after each successful full-generation publication. Cleanup verifies deletion by listing;
   failures remain observable and are retried on the next upload. Standalone shippers can use

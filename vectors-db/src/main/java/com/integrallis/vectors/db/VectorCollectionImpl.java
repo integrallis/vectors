@@ -122,11 +122,10 @@ import java.util.logging.Logger;
  *
  * <p><b>Tombstone semantics.</b> Deletes flip a bit in the generation's tombstone {@link BitSet} —
  * no ordinal reuse, no ANN graph modification, no quantized code modification. Tombstoned ordinals
- * retain their original vectors in the ANN index so that graph traversal never operates on
- * undefined zero-vectors (which would produce NaN cosine-similarity scores and corrupt
- * priority-queue ordering). Search results skip tombstoned ordinals via a post-visit tombstone
- * check — not by replacing their vector content. {@link #compact()} is the explicit escape hatch —
- * rebuilds from scratch with dense ordinals.
+ * retain their original vectors in the ANN index so graph traversal preserves the geometry of
+ * existing edges. Search results skip tombstoned ordinals via a post-visit tombstone check — not by
+ * replacing their vector content. {@link #compact()} is the explicit escape hatch — rebuilds from
+ * scratch with dense ordinals.
  */
 final class VectorCollectionImpl implements VectorCollection {
 
@@ -988,6 +987,11 @@ final class VectorCollectionImpl implements VectorCollection {
               + " does not match collection dimension "
               + config.dimension());
     }
+    for (float value : doc.vector()) {
+      if (!Float.isFinite(value)) {
+        throw new IllegalArgumentException("Document vector must contain only finite values");
+      }
+    }
   }
 
   private void stageUnderLock(Document doc) {
@@ -1226,8 +1230,8 @@ final class VectorCollectionImpl implements VectorCollection {
         InMemoryMetadataStore.copyOf((InMemoryMetadataStore) oldGen.metadataStore);
 
     // Build the successor vector matrix. All ordinals — including tombstoned ones — retain their
-    // original vectors so graph traversal never operates on zero-vector placeholders, which would
-    // produce NaN cosine-similarity scores and corrupt the HNSW/Vamana priority-queue ordering.
+    // original vectors so graph traversal preserves the geometry of existing HNSW/Vamana edges.
+    // Replacing a deleted node with a zero vector would change traversal, even with finite scores.
     // Tombstoned ordinals are excluded from search results by the tombstone check in search(),
     // not by zeroing out their vector content. This makes in-memory mode consistent with the
     // persistent path, which bulk-copies vectors.bin byte-for-byte (tombstoned bytes included).

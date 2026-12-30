@@ -121,12 +121,12 @@ class VectorUtilBatchCosineTest {
   }
 
   /**
-   * A zero-vector row makes the row norm zero, so the per-row cosine computes {@code 0/0 = NaN}.
-   * The fused kernels (both float[][] and segment) must reproduce that exact value — a divergence
-   * here would mean the fused path scores an unnormalizable vector differently from the reference.
+   * A finite zero-vector row has zero cosine similarity by the retrieval convention. The fused
+   * kernels (both float[][] and segment) must reproduce that exact value — a divergence here would
+   * mean the fused path scores an unnormalizable vector differently from the reference.
    */
   @Test
-  void batchCosine_zeroRow_matchesPerRowNaN() {
+  void batchCosine_zeroRow_matchesPerRowZero() {
     int dim = 128;
     int count = 5;
     float[] query = randomVector(dim, 77L);
@@ -135,11 +135,11 @@ class VectorUtilBatchCosineTest {
     java.util.Arrays.fill(matrix[zeroRow], 0f);
 
     float perRow = VectorUtil.cosine(query, matrix[zeroRow]);
-    assertThat(perRow).as("per-row cosine of a zero row is NaN").isNaN();
+    assertThat(perRow).as("per-row cosine of a zero row is zero").isZero();
 
     float[] outArray = new float[count];
     VectorUtil.batchCosine(query, matrix, outArray, count);
-    assertThat(outArray[zeroRow]).as("float[][] fused cosine of a zero row").isNaN();
+    assertThat(outArray[zeroRow]).as("float[][] fused cosine of a zero row").isZero();
 
     // Non-zero rows still match the per-row reference.
     for (int i = 0; i < count; i++) {
@@ -151,7 +151,7 @@ class VectorUtilBatchCosineTest {
       MemorySegment[] rows = toSegments(arena, matrix, dim);
       float[] outSeg = new float[count];
       VectorUtil.batchCosine(query, rows, dim, outSeg, count);
-      assertThat(outSeg[zeroRow]).as("segment fused cosine of a zero row").isNaN();
+      assertThat(outSeg[zeroRow]).as("segment fused cosine of a zero row").isZero();
       for (int i = 0; i < count; i++) {
         if (i == zeroRow) continue;
         assertThat(outSeg[i]).isCloseTo(VectorUtil.cosine(query, matrix[i]), within(1e-5f));

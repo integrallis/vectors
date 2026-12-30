@@ -27,6 +27,6 @@ public interface ByteDistanceKernel {
   /** Computes the squared Euclidean distance between two signed byte vectors. */
   int squareDistance(byte[] a, byte[] b);
 
-  /** Computes the cosine similarity between two signed byte vectors. */
+  /** Computes raw cosine between signed byte vectors; zero-norm inputs have similarity zero. */
   float cosine(byte[] a, byte[] b);
 }

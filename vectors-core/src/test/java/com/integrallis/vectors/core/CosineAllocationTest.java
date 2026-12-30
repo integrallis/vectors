@@ -156,7 +156,9 @@ class CosineAllocationTest {
             b[d] = Math.scalb((float) random.nextDouble(-1, 1), random.nextInt(-10, 11));
           }
           if (trial == 0) java.util.Arrays.fill(a, 0f);
-          int expected = Float.floatToIntBits(reference.cosine(a, b));
+          // #269 deliberately defines zero-vector cosine as zero. Every nonzero case still
+          // compares exact bits with the unchanged starting-revision arithmetic oracle.
+          int expected = Float.floatToIntBits(trial == 0 ? 0f : reference.cosine(a, b));
           int actual = Float.floatToIntBits(implementation.cosine(a, b));
           if (expected != actual)
             throw new AssertionError(

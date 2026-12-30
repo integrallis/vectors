@@ -109,7 +109,8 @@ public enum SimilarityFunction {
    * Cosine similarity: direction-based similarity ignoring magnitude.
    *
    * <p>Float vector formula: {@code score = (1 + cosine) / 2}. Range: {@code [0, 1]} where 1 means
-   * same direction.
+   * same direction. A finite zero-norm input has raw cosine zero and score 0.5, including when both
+   * inputs are zero.
    *
    * <p>Byte vector formula: identical to float ({@code (1 + cosine) / 2}). Range: {@code [0, 1]}.
    */
