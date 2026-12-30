@@ -4,6 +4,8 @@ All notable changes to java-vectors are documented here.
 
 ## [Unreleased]
 
+## [0.1.52] - 2026-12-30
+
 ### Fixed
 
 - Finite zero-norm vectors now have raw cosine similarity zero (normalized score 0.5), including
