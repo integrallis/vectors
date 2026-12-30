@@ -508,19 +508,36 @@ public record VectorCollectionConfig(
   }
 
   /**
-   * HNSW graph-construction parameters captured on {@code VectorCollection.builder().build()}. Only
-   * {@code M} is persisted on disk (inside {@code graph.bin}); {@code efConstruction} and {@code
-   * threads} are build-time hints that are NOT preserved across a close/reopen, so a reopened
-   * collection that triggers another commit will use whichever values the caller sets on the new
-   * builder invocation.
+   * HNSW graph-construction parameters captured on {@code VectorCollection.builder().build()}.
+   * {@code M} is persisted inside {@code graph.bin}. An explicitly set {@code seed} is recorded in
+   * the collection's {@code hnsw-build.properties} so a reopened collection that omits it builds
+   * with the same seed. {@code efConstruction} and {@code threads} are build-time hints that are
+   * NOT preserved across a close/reopen, so a reopened collection that triggers another commit will
+   * use whichever values the caller sets on the new builder invocation.
+   *
+   * <p><b>What the seed guarantees.</b> The seed fixes the random level of every node, and it fixes
+   * the level draws of every append. A full build with {@code threads == 1} (or auto with fewer
+   * than 10,000 vectors) is then a pure function of the seed, the vectors in ordinal order, {@code
+   * M}, {@code efConstruction}, the metric and the similarity kernel's floating-point results: two
+   * such builds produce the same adjacency on every layer and the same entry point. A parallel
+   * build ({@code threads > 1}, or auto at 10,000 vectors or more) uses the same levels and entry
+   * point, but its edges depend on thread scheduling and are not reproducible.
    *
    * @param m max connections per upper layer (must be positive)
    * @param efConstruction beam width during construction (must be {@code >= m})
    * @param threads worker threads for graph construction. {@code 0} means auto (parallel across all
    *     cores for large builds, single-threaded for small ones); explicit values must be {@code >=
    *     1}, where {@code 1} forces deterministic single-threaded construction.
+   * @param seed random seed for node levels in full builds and appends
    */
-  public record HnswParams(int m, int efConstruction, int threads) {
+  public record HnswParams(int m, int efConstruction, int threads, long seed) {
+
+    /**
+     * Seed used when none is given. It is the constant appends have always drawn levels from, so a
+     * collection that never sets a seed appends exactly as it did before seeds were configurable.
+     */
+    public static final long DEFAULT_SEED = 0x5DEECE66DL;
+
     public HnswParams {
       if (m <= 0) {
         throw new IllegalArgumentException("M must be positive: " + m);
@@ -532,6 +549,11 @@ public record VectorCollectionConfig(
       if (threads < 0) {
         throw new IllegalArgumentException("threads must be >= 0 (0 = auto): " + threads);
       }
+    }
+
+    /** Convenience constructor using {@link #DEFAULT_SEED}. */
+    public HnswParams(int m, int efConstruction, int threads) {
+      this(m, efConstruction, threads, DEFAULT_SEED);
     }
 
     /** Convenience constructor defaulting to single-threaded (deterministic) construction. */

@@ -129,9 +129,6 @@ import java.util.logging.Logger;
  */
 final class VectorCollectionImpl implements VectorCollection {
 
-  /** Level-generation seed for append-on-commit, so repeating an ingest yields the same graph. */
-  private static final long HNSW_APPEND_SEED = 0x5DEECE66DL;
-
   /**
    * The HNSW graph this process built on its last commit, kept so the next commit appends onto real
    * neighbour scores. {@link HnswGraphCodec} stores node ids without scores, so reading the
@@ -603,7 +600,7 @@ final class VectorCollectionImpl implements VectorCollection {
       case FLAT -> new FlatScanAdapter();
       case HNSW -> {
         VectorCollectionConfig.HnswParams p = config.hnswParams();
-        yield new HnswIndexAdapter(p.m(), p.efConstruction(), p.threads());
+        yield new HnswIndexAdapter(p.m(), p.efConstruction(), p.threads(), p.seed());
       }
       case VAMANA -> {
         VectorCollectionConfig.VamanaParams p = config.vamanaParams();
@@ -2252,11 +2249,7 @@ final class VectorCollectionImpl implements VectorCollection {
             : hp.threads();
     var builder =
         ConcurrentHnswGraphBuilder.create(
-            hp.m(),
-            hp.efConstruction(),
-            successor.asVectors(),
-            indexMetric(),
-            HNSW_APPEND_SEED ^ carried);
+            hp.m(), hp.efConstruction(), successor.asVectors(), indexMetric(), hp.seed() ^ carried);
 
     HnswGraph appended;
     if (old == writerGraph && old.capacity() >= successor.size()) {
@@ -2311,7 +2304,7 @@ final class VectorCollectionImpl implements VectorCollection {
                 hp.efConstruction(),
                 new InMemoryVectors(matrix),
                 indexMetric(),
-                HNSW_APPEND_SEED ^ carried)
+                hp.seed() ^ carried)
             .append(old, carried, threads, scoresAreReal);
     writerGraph = appended;
     return appended == null ? null : HnswGraphCodec.encode(appended);
@@ -2321,7 +2314,8 @@ final class VectorCollectionImpl implements VectorCollection {
     return switch (config.indexType()) {
       case HNSW -> {
         VectorCollectionConfig.HnswParams hp = config.hnswParams();
-        HnswIndexAdapter adapter = new HnswIndexAdapter(hp.m(), hp.efConstruction(), hp.threads());
+        HnswIndexAdapter adapter =
+            new HnswIndexAdapter(hp.m(), hp.efConstruction(), hp.threads(), hp.seed());
         adapter.build(matrix, indexMetric());
         HnswGraph graph = adapter.graph();
         adoptWriterGraph(graph); // seeds the append chain for the next commit
