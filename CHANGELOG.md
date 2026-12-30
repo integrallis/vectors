@@ -4,6 +4,17 @@ All notable changes to java-vectors are documented here.
 
 ## [Unreleased]
 
+### Fixed
+
+- SIMD float score kernels (dot, squared L2, cosine, prepared-norm cosine, segment and batch
+  variants, `sum`) now return the same bits on the first, interpreted call as after JIT
+  compilation. Their 65 float `reduceLanes(ADD)` reductions, whose lane order was the JIT tier's
+  choice, use the fixed split-half tree already used by `dotProduct` and `cosineQueryNorm`. On the
+  x86 AVX2 development host the compiled (hot) bits of every kernel are unchanged at 256- and
+  128-bit lanes; only the earlier interpreted results move to match them. Integer, short and
+  long reductions (int8, packed int4, binary) are unchanged: integer addition is exact in any
+  order. A bytecode rule now refuses any float `reduceLanes` in vectors-core (#237).
+
 ### Changed (on-disk format)
 
 - **`VERSION_MANIFEST` 6 → 7.** Version 7 adds an 8-byte HNSW build seed at offset 196, flagged by

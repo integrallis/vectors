@@ -1,0 +1,85 @@
+    provider=vectors-core: provider=PanamaVectorUtilSupport panama=true maxBits=256 preferredBits=256 fastVectorFMA=true fastScalarFMA=true sve=false ggufParallel=true ggufParallelThreshold=1048576 ggufExecutor=countdown ggufThreads=6 ggufChunksPerThread=2 mappedKQuantLongOffsets=auto(q4=true,q5=false,q6=false) q4ShortPairwiseSupported=true q4UnsignedPairwiseSupported=true toggles=[(defaults — no -Dvectors.* overrides)] floatLanes=8
+    STABLE   dotProduct(float[]) changedCases=0/66 hotDigest=7ac97f6a 
+    STABLE   dotProduct(float[],offset) changedCases=0/66 hotDigest=e4905fe2 
+    STABLE   squareDistance(float[]) changedCases=0/66 hotDigest=e1161c6e 
+    STABLE   squareDistance(float[],offset) changedCases=0/66 hotDigest=31260a16 
+    STABLE   cosine(float[]) changedCases=0/66 hotDigest=6cf4a20d 
+    STABLE   cosineQueryNorm(float[]) changedCases=0/66 hotDigest=82c49b33 
+    STABLE   cosineWithQueryNorm(float[]) changedCases=0/66 hotDigest=6cf4a20d 
+    STABLE   cosineWithNorms(float[]) changedCases=0/66 hotDigest=6cf4a20d 
+    STABLE   dotProduct(MemorySegment) changedCases=0/66 hotDigest=79805941 
+    STABLE   squareDistance(MemorySegment) changedCases=0/66 hotDigest=e1161c6e 
+    STABLE   cosine(MemorySegment) changedCases=0/66 hotDigest=6cf4a20d 
+    STABLE   cosineWithQueryNorm(MemorySegment) changedCases=0/66 hotDigest=6cf4a20d 
+    STABLE   sum(float[]) changedCases=0/66 hotDigest=46a869ae 
+    STABLE   batchDotProduct(float[][]) changedCases=0/66 hotDigest=ba615412 
+    STABLE   batchDotProduct(rowMajor) changedCases=0/66 hotDigest=ba615412 
+    STABLE   batchDotProduct(MemorySegment[]) changedCases=0/66 hotDigest=1d16d72b 
+    STABLE   batchSquaredL2(float[][]) changedCases=0/66 hotDigest=f03cc490 
+    STABLE   batchSquaredL2(MemorySegment[]) changedCases=0/66 hotDigest=f03cc490 
+    STABLE   batchCosine(float[][]) changedCases=0/66 hotDigest=d6fd99f9 
+    STABLE   batchCosine(MemorySegment[]) changedCases=0/66 hotDigest=d6fd99f9 
+    STABLE   batchCosineQueryNorm(float[]) changedCases=0/66 hotDigest=c1205353 
+    STABLE   batchCosineWithQueryNorm(offsets) changedCases=0/66 hotDigest=d6fd99f9 
+    STABLE   dotProduct(byte[]) changedCases=0/66 hotDigest=d5c1dc96 
+    STABLE   squareDistance(byte[]) changedCases=0/66 hotDigest=5d861533 
+    STABLE   cosine(byte[]) changedCases=0/66 hotDigest=dafacc1a 
+    STABLE   hammingDistance(long[]) changedCases=0/66 hotDigest=6f4db379 
+    all 26 scorers bit-stable across JIT tiers
+    provider=vectors-core: provider=PanamaVectorUtilSupport panama=true maxBits=128 preferredBits=256 fastVectorFMA=true fastScalarFMA=true sve=false ggufParallel=true ggufParallelThreshold=1048576 ggufExecutor=countdown ggufThreads=6 ggufChunksPerThread=2 mappedKQuantLongOffsets=auto(q4=true,q5=false,q6=false) q4ShortPairwiseSupported=false q4UnsignedPairwiseSupported=false toggles=[vectors.maxBits=128] floatLanes=4
+    STABLE   dotProduct(float[]) changedCases=0/66 hotDigest=692ff27e 
+    STABLE   dotProduct(float[],offset) changedCases=0/66 hotDigest=a82e8f8d 
+    STABLE   squareDistance(float[]) changedCases=0/66 hotDigest=e23ac9c7 
+    STABLE   squareDistance(float[],offset) changedCases=0/66 hotDigest=a08bc2d9 
+    STABLE   cosine(float[]) changedCases=0/66 hotDigest=b4e6cede 
+    STABLE   cosineQueryNorm(float[]) changedCases=0/66 hotDigest=3cc78ad1 
+    STABLE   cosineWithQueryNorm(float[]) changedCases=0/66 hotDigest=b4e6cede 
+    STABLE   cosineWithNorms(float[]) changedCases=0/66 hotDigest=b4e6cede 
+    STABLE   dotProduct(MemorySegment) changedCases=0/66 hotDigest=1fae63e9 
+    STABLE   squareDistance(MemorySegment) changedCases=0/66 hotDigest=e23ac9c7 
+    STABLE   cosine(MemorySegment) changedCases=0/66 hotDigest=b4e6cede 
+    STABLE   cosineWithQueryNorm(MemorySegment) changedCases=0/66 hotDigest=b4e6cede 
+    STABLE   sum(float[]) changedCases=0/66 hotDigest=d9720243 
+    STABLE   batchDotProduct(float[][]) changedCases=0/66 hotDigest=d84291f8 
+    STABLE   batchDotProduct(rowMajor) changedCases=0/66 hotDigest=d84291f8 
+    STABLE   batchDotProduct(MemorySegment[]) changedCases=0/66 hotDigest=fff7afce 
+    STABLE   batchSquaredL2(float[][]) changedCases=0/66 hotDigest=5d7fca02 
+    STABLE   batchSquaredL2(MemorySegment[]) changedCases=0/66 hotDigest=5d7fca02 
+    STABLE   batchCosine(float[][]) changedCases=0/66 hotDigest=87aa7382 
+    STABLE   batchCosine(MemorySegment[]) changedCases=0/66 hotDigest=87aa7382 
+    STABLE   batchCosineQueryNorm(float[]) changedCases=0/66 hotDigest=a2eb0ef3 
+    STABLE   batchCosineWithQueryNorm(offsets) changedCases=0/66 hotDigest=87aa7382 
+    STABLE   dotProduct(byte[]) changedCases=0/66 hotDigest=d5c1dc96 
+    STABLE   squareDistance(byte[]) changedCases=0/66 hotDigest=5d861533 
+    STABLE   cosine(byte[]) changedCases=0/66 hotDigest=dafacc1a 
+    STABLE   hammingDistance(long[]) changedCases=0/66 hotDigest=6f4db379 
+    all 26 scorers bit-stable across JIT tiers
+    provider=vectors-core: provider=ScalarVectorUtilSupport panama=false maxBits=256 preferredBits=256 fastVectorFMA=true fastScalarFMA=true sve=false ggufParallel=true ggufParallelThreshold=1048576 ggufExecutor=countdown ggufThreads=6 ggufChunksPerThread=2 mappedKQuantLongOffsets=auto(q4=true,q5=false,q6=false) q4ShortPairwiseSupported=false q4UnsignedPairwiseSupported=false toggles=[vectors.forceScalar=true] floatLanes=1
+    STABLE   dotProduct(float[]) changedCases=0/66 hotDigest=384bba00 
+    STABLE   dotProduct(float[],offset) changedCases=0/66 hotDigest=826b46e4 
+    STABLE   squareDistance(float[]) changedCases=0/66 hotDigest=3d0053d0 
+    STABLE   squareDistance(float[],offset) changedCases=0/66 hotDigest=6f21b7f0 
+    STABLE   cosine(float[]) changedCases=0/66 hotDigest=ac3eabbc 
+    STABLE   cosineQueryNorm(float[]) changedCases=0/66 hotDigest=616d19f0 
+    STABLE   cosineWithQueryNorm(float[]) changedCases=0/66 hotDigest=ac3eabbc 
+    STABLE   cosineWithNorms(float[]) changedCases=0/66 hotDigest=ac3eabbc 
+    STABLE   dotProduct(MemorySegment) changedCases=0/66 hotDigest=a8d539de 
+    STABLE   squareDistance(MemorySegment) changedCases=0/66 hotDigest=55a3d848 
+    STABLE   cosine(MemorySegment) changedCases=0/66 hotDigest=3ad5f4c7 
+    STABLE   cosineWithQueryNorm(MemorySegment) changedCases=0/66 hotDigest=3ad5f4c7 
+    STABLE   sum(float[]) changedCases=0/66 hotDigest=9c1b3f05 
+    STABLE   batchDotProduct(float[][]) changedCases=0/66 hotDigest=e21be84b 
+    STABLE   batchDotProduct(rowMajor) changedCases=0/66 hotDigest=9a39b6d3 
+    STABLE   batchDotProduct(MemorySegment[]) changedCases=0/66 hotDigest=10f1b4c7 
+    STABLE   batchSquaredL2(float[][]) changedCases=0/66 hotDigest=23f8fced 
+    STABLE   batchSquaredL2(MemorySegment[]) changedCases=0/66 hotDigest=23f8fced 
+    STABLE   batchCosine(float[][]) changedCases=0/66 hotDigest=b613a8eb 
+    STABLE   batchCosine(MemorySegment[]) changedCases=0/66 hotDigest=4d3b0926 
+    STABLE   batchCosineQueryNorm(float[]) changedCases=0/66 hotDigest=616d19f0 
+    STABLE   batchCosineWithQueryNorm(offsets) changedCases=0/66 hotDigest=4d3b0926 
+    STABLE   dotProduct(byte[]) changedCases=0/66 hotDigest=d5c1dc96 
+    STABLE   squareDistance(byte[]) changedCases=0/66 hotDigest=5d861533 
+    STABLE   cosine(byte[]) changedCases=0/66 hotDigest=dafacc1a 
+    STABLE   hammingDistance(long[]) changedCases=0/66 hotDigest=6f4db379 
+    all 26 scorers bit-stable across JIT tiers
+BUILD SUCCESSFUL in 47s
