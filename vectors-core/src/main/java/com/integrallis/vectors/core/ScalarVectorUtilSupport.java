@@ -152,7 +152,7 @@ final class ScalarVectorUtilSupport implements VectorUtilSupport {
       norm2 = MathUtil.fma(b[i], b[i], norm2);
     }
 
-    return (float) (sum / Math.sqrt((double) norm1 * (double) norm2));
+    return MathUtil.cosineFromNorms(sum, norm1, norm2);
   }
 
   @Override
@@ -186,7 +186,7 @@ final class ScalarVectorUtilSupport implements VectorUtilSupport {
       norm2 += b[i] * b[i];
     }
 
-    return (float) (sum / Math.sqrt((double) norm1 * (double) norm2));
+    return MathUtil.cosineFromNorms(sum, norm1, norm2);
   }
 
   @Override
@@ -224,7 +224,7 @@ final class ScalarVectorUtilSupport implements VectorUtilSupport {
       norm1 = MathUtil.fma(ai, ai, norm1);
       norm2 = MathUtil.fma(bi, bi, norm2);
     }
-    return (float) (sum / Math.sqrt((double) norm1 * (double) norm2));
+    return MathUtil.cosineFromNorms(sum, norm1, norm2);
   }
 
   @Override

@@ -61,7 +61,7 @@ jobs:
       - name: Execute flat scheduling and persistent snapshot contracts
         env:
           JAVA_TOOL_OPTIONS: ${{ matrix.java_options }}
-        run: ./gradlew :vectors-db:test --tests '*ParallelFlatScanTest' --tests '*FlatCollectionBatchTest' --tests '*DeletionGenerationReuseTest' --tests '*TombstoneGenerationSourceTest' --tests '*FilteredSearchCompletenessTest' --tests '*IvfPruningIntegrationTest' --tests '*IvfMappedOpenTest' --tests '*MutationGenerationReuseTest' --tests '*SegmentedGenerationRecoveryTest' --tests '*GenerationPublicationInvariantsTest' --tests '*SegmentedPayloadTest' --tests '*ImmutableGenerationFilesTest' --max-workers=4 --no-daemon
+        run: ./gradlew :vectors-db:test --tests '*ZeroCosineHnswTest' --tests '*ParallelFlatScanTest' --tests '*FlatCollectionBatchTest' --tests '*DeletionGenerationReuseTest' --tests '*TombstoneGenerationSourceTest' --tests '*FilteredSearchCompletenessTest' --tests '*IvfPruningIntegrationTest' --tests '*IvfMappedOpenTest' --tests '*MutationGenerationReuseTest' --tests '*SegmentedGenerationRecoveryTest' --tests '*GenerationPublicationInvariantsTest' --tests '*SegmentedPayloadTest' --tests '*ImmutableGenerationFilesTest' --max-workers=4 --no-daemon
       - name: Check HARMONY kernel experiment parity
         env:
           JAVA_TOOL_OPTIONS: ${{ matrix.java_options }}

@@ -23,6 +23,27 @@ public final class MathUtil {
 
   private MathUtil() {}
 
+  /**
+   * Converts a dot product and squared norms to raw cosine. Finite zero-norm inputs have similarity
+   * zero, including two zero vectors. Nonfinite arithmetic remains visible to the caller; this is
+   * not a blanket NaN fallback.
+   */
+  static float cosineFromNorms(float dot, float norm1, float norm2) {
+    if ((norm1 == 0f || norm2 == 0f)
+        && Float.isFinite(dot)
+        && Float.isFinite(norm1)
+        && Float.isFinite(norm2)) {
+      return 0f;
+    }
+    return (float) (dot / Math.sqrt((double) norm1 * (double) norm2));
+  }
+
+  /** Keeps byte-kernel integer accumulators exact until the final division. */
+  static float cosineFromNorms(int dot, int norm1, int norm2) {
+    if (norm1 == 0 || norm2 == 0) return 0f;
+    return (float) (dot / Math.sqrt((double) norm1 * (double) norm2));
+  }
+
   /** Threshold for considering a vector as unit-length (squared norm within this of 1.0). */
   private static final float UNIT_VECTOR_EPSILON = 1e-5f;
 

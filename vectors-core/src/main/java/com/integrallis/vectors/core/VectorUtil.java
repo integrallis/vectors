@@ -116,9 +116,11 @@ public final class VectorUtil {
    * Computes the cosine similarity between two float vectors. Returns a value in {@code [-1, 1]}
    * for non-zero inputs.
    *
-   * <p><strong>Zero-norm inputs:</strong> if either vector has zero magnitude the result is {@code
-   * NaN} (the direction is undefined). Callers that may pass zero/near-zero vectors under a cosine
-   * metric should filter them before indexing — a {@code NaN} score is rejected by top-k selection.
+   * <p><strong>Zero-norm inputs:</strong> if either finite vector has a computed squared norm of
+   * zero, similarity is defined as zero (including two zero vectors). This retrieval convention
+   * keeps admitted zero vectors searchable across flat, IVF and graph indexes. Nonfinite input and
+   * nonfinite arithmetic are not converted to finite scores. The same convention applies to byte,
+   * segment, prepared-norm and batch overloads.
    */
   public static float cosine(float[] a, float[] b) {
     checkDimensions(a.length, b.length);

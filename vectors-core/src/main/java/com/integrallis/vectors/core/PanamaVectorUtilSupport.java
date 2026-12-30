@@ -873,7 +873,7 @@ final class PanamaVectorUtilSupport implements VectorUtilSupport {
       norm2 = MathUtil.fma(b[i], b[i], norm2);
     }
 
-    return (float) (sum / Math.sqrt((double) norm1 * (double) norm2));
+    return MathUtil.cosineFromNorms(sum, norm1, norm2);
   }
 
   @Override
@@ -972,7 +972,7 @@ final class PanamaVectorUtilSupport implements VectorUtilSupport {
     for (; i < a.length; i++) {
       sum = MathUtil.fma(a[i], b[i], sum);
     }
-    return (float) (sum / Math.sqrt((double) norm1 * (double) norm2));
+    return MathUtil.cosineFromNorms(sum, norm1, norm2);
   }
 
   @Override
@@ -1025,7 +1025,7 @@ final class PanamaVectorUtilSupport implements VectorUtilSupport {
       sum = MathUtil.fma(a[i], b[i], sum);
       norm2 = MathUtil.fma(b[i], b[i], norm2);
     }
-    return (float) (sum / Math.sqrt((double) norm1 * (double) norm2));
+    return MathUtil.cosineFromNorms(sum, norm1, norm2);
   }
 
   private float cosineBody4x(float[] a, float[] b, int limit) {
@@ -1113,7 +1113,7 @@ final class PanamaVectorUtilSupport implements VectorUtilSupport {
       norm1 = MathUtil.fma(a[i], a[i], norm1);
       norm2 = MathUtil.fma(b[i], b[i], norm2);
     }
-    return (float) (sum / Math.sqrt((double) norm1 * (double) norm2));
+    return MathUtil.cosineFromNorms(sum, norm1, norm2);
   }
 
   /** SIMD Q4_0 by Q8_0 GEMV with one activation quantization shared by all rows. */
@@ -6700,7 +6700,7 @@ final class PanamaVectorUtilSupport implements VectorUtilSupport {
       norm2 += b[i] * b[i];
     }
 
-    return (float) (sum / Math.sqrt((double) norm1 * (double) norm2));
+    return MathUtil.cosineFromNorms(sum, norm1, norm2);
   }
 
   // --- MemorySegment distance kernels ---
@@ -6928,7 +6928,7 @@ final class PanamaVectorUtilSupport implements VectorUtilSupport {
       norm2 = MathUtil.fma(bi, bi, norm2);
     }
 
-    return (float) (sum / Math.sqrt((double) norm1 * (double) norm2));
+    return MathUtil.cosineFromNorms(sum, norm1, norm2);
   }
 
   @Override
@@ -7005,7 +7005,7 @@ final class PanamaVectorUtilSupport implements VectorUtilSupport {
       norm2 = MathUtil.fma(bi, bi, norm2);
     }
 
-    return (float) (sum / Math.sqrt((double) norm1 * (double) norm2));
+    return MathUtil.cosineFromNorms(sum, norm1, norm2);
   }
 
   // --- Hamming distance: XOR + BIT_COUNT on LongVector ---
@@ -7876,11 +7876,11 @@ final class PanamaVectorUtilSupport implements VectorUtilSupport {
   /**
    * Combines a per-row dot product and row norm with the shared query norm into a raw cosine value,
    * exactly matching the arithmetic of the per-row {@link #cosine(float[], float[])} reference
-   * ({@code (float)(dot / sqrt(qNorm2 * rowNorm2))}). A zero row or zero query gives {@code 0/0 =
-   * NaN}, identical to the per-row kernel.
+   * ({@code (float)(dot / sqrt(qNorm2 * rowNorm2))}). A finite zero row or zero query has
+   * similarity zero, identical to the per-row kernel.
    */
   private static float cosineValue(float dot, float qNorm2, float rowNorm2) {
-    return (float) (dot / Math.sqrt((double) qNorm2 * (double) rowNorm2));
+    return MathUtil.cosineFromNorms(dot, qNorm2, rowNorm2);
   }
 
   /**

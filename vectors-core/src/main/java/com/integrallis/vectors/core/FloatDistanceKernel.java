@@ -37,7 +37,10 @@ public interface FloatDistanceKernel {
   /** Computes the squared Euclidean distance of sub-vectors at the given offsets. */
   float squareDistance(float[] a, int aOffset, float[] b, int bOffset, int length);
 
-  /** Computes the cosine similarity between two float vectors. Returns value in [-1, 1]. */
+  /**
+   * Computes raw cosine similarity in [-1, 1]. Finite zero-norm inputs have similarity zero;
+   * nonfinite arithmetic is not converted to a finite score.
+   */
   float cosine(float[] a, float[] b);
 
   /** Whether this provider can reuse both norms without changing cosine arithmetic. */

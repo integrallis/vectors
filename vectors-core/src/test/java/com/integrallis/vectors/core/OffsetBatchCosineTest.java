@@ -53,7 +53,7 @@ class OffsetBatchCosineTest {
             VectorUtil.batchCosineWithQueryNorm(query, matrix, new long[] {16}, 3, 14f, actual, 1));
     float[] zero = new float[3];
     VectorUtil.batchCosineWithQueryNorm(zero, matrix, offsets, 3, 0f, actual, 3);
-    for (float score : actual) assertTrue(Float.isNaN(score));
+    for (float score : actual) assertEquals(0f, score);
     // Empty batches do not touch unselected offsets.
     VectorUtil.batchCosineWithQueryNorm(query, matrix, new long[] {-1}, 3, 14f, actual, 0);
   }
