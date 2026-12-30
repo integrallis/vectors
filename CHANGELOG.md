@@ -4,6 +4,22 @@ All notable changes to java-vectors are documented here.
 
 ## [Unreleased]
 
+### Added
+
+- `VectorCollectionBuilder.hnswSeed(long)` sets the seed that draws HNSW node levels in full builds
+  and appends (#231), exposed as `VectorCollectionConfig.HnswParams.seed()`. An explicit seed on a
+  persistent collection is recorded in `hnsw-build.properties` at the storage root and used by a
+  later open that omits it. A single-threaded build (`hnswBuildThreads(1)`, or the auto default
+  below 10,000 vectors) with the same seed, data order, `M`, `efConstruction` and metric produces
+  the same graph and the same answers; a parallel build keeps levels and the entry point but not
+  edges.
+
+### Changed
+
+- A full HNSW build in a collection no longer seeds itself from `System.nanoTime()`. Without an
+  explicit or recorded seed it uses `DEFAULT_HNSW_SEED` (`0x5DEECE66D`, the constant appends
+  already used), so appends draw the same levels as before.
+
 ## [0.1.52] - 2026-12-30
 
 ### Fixed
