@@ -61,15 +61,15 @@ public final class HnswIndexAdapter implements IndexSpi {
    */
   private static final int PARALLEL_BUILD_MIN_SIZE = 10_000;
 
-  /**
-   * Level-generation seed for {@link #appendFrom}. Fixed so that appending the same vectors to the
-   * same graph twice yields the same graph; a full build takes its seed from {@link HnswIndex}.
-   */
-  private static final long APPEND_SEED = 0x5DEECE66DL;
-
   private final int maxConnections;
   private final int efConstruction;
   private final int buildThreads;
+
+  /**
+   * Seed for node levels. A full build uses it as is; {@link #appendFrom} uses {@code seed ^
+   * firstNewOrdinal}, so appending the same vectors to the same graph twice yields the same graph.
+   */
+  private final long seed;
 
   // Null until build() is called, or if build() was called with an empty vector array.
   private HnswIndex index;
@@ -101,6 +101,27 @@ public final class HnswIndexAdapter implements IndexSpi {
    * @throws IllegalArgumentException if any argument violates the contract
    */
   public HnswIndexAdapter(int maxConnections, int efConstruction, int buildThreads) {
+    this(
+        maxConnections,
+        efConstruction,
+        buildThreads,
+        com.integrallis.vectors.db.VectorCollectionConfig.HnswParams.DEFAULT_SEED);
+  }
+
+  /**
+   * Creates a new adapter with an explicit seed for node levels.
+   *
+   * <p>With {@code buildThreads == 1} (or auto below 10,000 vectors) two builds of the same vectors
+   * with the same seed produce the same graph. A parallel build shares their levels and entry point
+   * but not their edges.
+   *
+   * @param maxConnections HNSW {@code M} (must be positive)
+   * @param efConstruction beam width during construction (must be {@code >= maxConnections})
+   * @param buildThreads worker threads for construction; {@code 0} = auto
+   * @param seed seed for node levels in full builds and appends
+   * @throws IllegalArgumentException if any argument violates the contract
+   */
+  public HnswIndexAdapter(int maxConnections, int efConstruction, int buildThreads, long seed) {
     if (maxConnections <= 0) {
       throw new IllegalArgumentException("maxConnections must be positive: " + maxConnections);
     }
@@ -118,6 +139,7 @@ public final class HnswIndexAdapter implements IndexSpi {
     this.maxConnections = maxConnections;
     this.efConstruction = efConstruction;
     this.buildThreads = buildThreads;
+    this.seed = seed;
   }
 
   @Override
@@ -147,6 +169,7 @@ public final class HnswIndexAdapter implements IndexSpi {
             .maxConnections(maxConnections)
             .efConstruction(efConstruction)
             .parallelism(resolvedThreads)
+            .seed(seed)
             .build();
   }
 
@@ -338,7 +361,7 @@ public final class HnswIndexAdapter implements IndexSpi {
     InMemoryVectors vectors = new InMemoryVectors(allVectors);
     HnswGraph appended =
         ConcurrentHnswGraphBuilder.create(
-                maxConnections, efConstruction, vectors, metric, APPEND_SEED ^ firstNewOrdinal)
+                maxConnections, efConstruction, vectors, metric, seed ^ firstNewOrdinal)
             .append(old, firstNewOrdinal, resolvedThreads, /* scoresAreReal= */ true);
     if (appended == null) {
       this.index = null;
@@ -360,5 +383,10 @@ public final class HnswIndexAdapter implements IndexSpi {
   /** Returns the number of worker threads used during graph construction. */
   public int buildThreads() {
     return buildThreads;
+  }
+
+  /** Returns the seed for node levels this adapter was configured with. */
+  public long seed() {
+    return seed;
   }
 }

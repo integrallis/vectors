@@ -50,6 +50,13 @@ public final class VectorCollectionBuilder {
   public static final int DEFAULT_HNSW_BUILD_THREADS = 0;
 
   /**
+   * HNSW graph seed used when {@link #hnswSeed(long)} is not called and the collection has none
+   * recorded. A fixed constant, so a single-threaded build is reproducible on the default path;
+   * through 0.1.52 a full build seeded itself from {@code System.nanoTime()}.
+   */
+  public static final long DEFAULT_HNSW_SEED = VectorCollectionConfig.HnswParams.DEFAULT_SEED;
+
+  /**
    * Vamana build-time thread count default. Defaults to {@code 1} (deterministic, single-threaded)
    * so the graph encoding is bit-exact reproducible; call {@link #vamanaBuildThreads(int)} to opt
    * in to parallel construction via {@code ConcurrentVamanaGraphBuilder}.
@@ -131,6 +138,7 @@ public final class VectorCollectionBuilder {
   private int hnswM = DEFAULT_HNSW_M;
   private int hnswEfConstruction = DEFAULT_HNSW_EF_CONSTRUCTION;
   private int hnswBuildThreads = DEFAULT_HNSW_BUILD_THREADS;
+  private Long hnswSeed; // null = the recorded seed, else DEFAULT_HNSW_SEED
   private int vamanaMaxDegree = DEFAULT_VAMANA_R;
   private int vamanaSearchListSize = DEFAULT_VAMANA_L;
   private float vamanaAlpha = DEFAULT_VAMANA_ALPHA;
@@ -314,6 +322,27 @@ public final class VectorCollectionBuilder {
       throw new IllegalArgumentException("threads must be >= 1: " + threads);
     }
     this.hnswBuildThreads = threads;
+    return this;
+  }
+
+  /**
+   * Sets the seed for HNSW graph construction. Ignored unless {@link #indexType(IndexType)} is
+   * {@link IndexType#HNSW}.
+   *
+   * <p>The seed draws every node's level, in full builds and in appends. With single-threaded
+   * construction ({@code hnswBuildThreads(1)}, or the auto default below 10,000 vectors) two builds
+   * of the same vectors in the same order, with the same seed, {@code M}, {@code efConstruction}
+   * and metric, produce the same graph: the same adjacency on every layer and the same entry point,
+   * and therefore the same search answers. A parallel build keeps the levels and entry point but
+   * not the edges, which depend on thread scheduling.
+   *
+   * <p>On a persistent collection an explicit seed is recorded in {@code hnsw-build.properties} at
+   * the storage root, and a reopened collection that does not call this method uses the recorded
+   * seed. Calling it with a different value replaces the recorded one for later builds; graphs
+   * already written are not rebuilt. Default: the recorded seed, else {@link #DEFAULT_HNSW_SEED}.
+   */
+  public VectorCollectionBuilder hnswSeed(long seed) {
+    this.hnswSeed = seed;
     return this;
   }
 
@@ -933,7 +962,8 @@ public final class VectorCollectionBuilder {
     }
     VectorCollectionConfig.HnswParams hnswParams =
         (indexType == IndexType.HNSW)
-            ? new VectorCollectionConfig.HnswParams(hnswM, hnswEfConstruction, hnswBuildThreads)
+            ? new VectorCollectionConfig.HnswParams(
+                hnswM, hnswEfConstruction, hnswBuildThreads, resolveHnswSeed())
             : null;
     VectorCollectionConfig.VamanaParams vamanaParams =
         (indexType == IndexType.VAMANA)
@@ -1059,6 +1089,33 @@ public final class VectorCollectionBuilder {
         java.util.List.copyOf(effectiveSubscribers),
         compactionIntervalMillis,
         retainGenerations);
+  }
+
+  /**
+   * The seed this build uses: an explicit {@link #hnswSeed(long)}, else the one recorded at the
+   * storage root, else {@link #DEFAULT_HNSW_SEED}. An explicit seed on a persistent collection is
+   * recorded so a later open that omits it keeps using it.
+   */
+  private long resolveHnswSeed() {
+    if (storageRoot == null) {
+      return hnswSeed != null ? hnswSeed : DEFAULT_HNSW_SEED;
+    }
+    try {
+      java.util.OptionalLong recorded =
+          com.integrallis.vectors.db.storage.HnswBuildStore.readSeed(storageRoot);
+      if (hnswSeed == null) {
+        return recorded.orElse(DEFAULT_HNSW_SEED);
+      }
+      if (recorded.isEmpty() || recorded.getAsLong() != hnswSeed) {
+        com.integrallis.vectors.db.storage.HnswBuildStore.writeSeed(storageRoot, hnswSeed);
+      }
+      return hnswSeed;
+    } catch (java.io.IOException e) {
+      throw new java.io.UncheckedIOException(
+          "failed to read or record the HNSW seed in "
+              + storageRoot.resolve(com.integrallis.vectors.db.storage.FileFormat.HNSW_BUILD_FILE),
+          e);
+    }
   }
 
   /**

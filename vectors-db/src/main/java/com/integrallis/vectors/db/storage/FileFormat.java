@@ -220,6 +220,16 @@ public final class FileFormat {
   public static final String RECIPE_TMP_FILE = "recipe.json.tmp";
 
   /**
+   * HNSW build settings recorded at the collection root, as {@code key=value} lines. Holds the
+   * explicitly requested graph seed so a reopened collection builds with it; see {@code
+   * HnswBuildStore}.
+   */
+  public static final String HNSW_BUILD_FILE = "hnsw-build.properties";
+
+  /** Temp name for an in-flight {@link #HNSW_BUILD_FILE} write. */
+  public static final String HNSW_BUILD_TMP_FILE = "hnsw-build.properties.tmp";
+
+  /**
    * Fixed header size in bytes used by both {@link
    * com.integrallis.vectors.db.storage.MappedIdMapper} and {@link
    * com.integrallis.vectors.db.storage.MappedMetadataStore}. The layout is identical in both
