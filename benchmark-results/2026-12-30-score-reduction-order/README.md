@@ -82,3 +82,25 @@ rule and the rejection of candidate A before measurement are in `vps-log.md`. Th
   candB is faster than main in 4 cells: cosine dim=100 at 1.032, and dot at dims 100, 384 and 768 at
   1.006 to 1.035 (P >= 0.90). The other 4 cells are nulls. In this round the PR arm reproduced round
   1's direction against main: matVecDot dim=128 at 1.40x and cosine dim=100 at 0.77.
+
+## Rounds 3-4: closing the remaining gap (owner: keep #272 open until it costs nothing measurable)
+
+- **Dev screening on a shared cpx62** (`vps-cpx62-dev/`, `vps-cpx62-dev2/`; 3 forks, direction only):
+  - E (in-lane XOR partners) and the four-row transposed sum (F, G) moved dot, L2 and matVecDot to main or
+    better.
+  - Three-way cosine sums (H) and independent tails (T) did not help and were dropped.
+  - reinterpretShape halving (C, D) was rejected on the laptop: about 0.55x throughput.
+- **Round 4 qualifying run on a dedicated ccx33** (`vps-ccx33-round4/`; main vs pr 0923363a vs G2 d05bd9ea,
+  15 forks per arm):
+  - **G2 is disqualified.** `matVecDot_fused` dim=1536 is bimodal: 11 of 15 forks ran at about
+    122 us/op against about 19.5 us for main and pr (6.2x).
+    - This reproduced deterministically on the laptop, with G2 about 5x slower than main at dim=1536.
+    - PrintInlining shows the second-level per-width helper (`reduceAdd4Rows8`) failing to inline
+      ("callee is too large") in the OSR compile of `matVecDot`.
+  - **pr (candB) against main:** `matVecDot_fused` dim=128 is 1.211x slower (P = 0.00), the same as
+    round 2's 1.210x. Every other cell is null in this round.
+  - The round-4 host was noisier than round 2: same-arm fork ranges reached about 10%, against about
+    1% in round 2. Round 2's small short-row deficits (cosine dim=384 0.944, L2 dim=100/384/768
+    0.944–0.980) were therefore neither confirmed nor refuted.
+- **Shipped state is unchanged:** candB, 0923363a. Under the pre-registered rule it is not "free"
+  against main: it still loses at `matVecDot_fused` dim=128 (1.21x).
