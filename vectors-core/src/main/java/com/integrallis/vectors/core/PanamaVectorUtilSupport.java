@@ -2204,21 +2204,38 @@ final class PanamaVectorUtilSupport implements VectorUtilSupport {
 
   // One whole-vector rotate-and-add per halving down to four lanes, then the last two levels from
   // lanes 0..3: lane i + 4 meets lane i first, so the order stays split-half.
+  // In-lane XOR partners (lane i with lane i ^ k) give the same split-half pairs as rotations,
+  // but only the first step crosses the 128-bit halves.
   private static float reduceAdd4(FloatVector vector) {
-    vector = vector.add(vector.rearrange(SUM_128_ROTATE_2));
+    vector = vector.add(vector.rearrange(SUM_128_XOR_2));
     return vector.lane(0) + vector.lane(1);
   }
 
   private static float reduceAdd8(FloatVector vector) {
-    vector = vector.add(vector.rearrange(SUM_256_ROTATE_4));
-    return (vector.lane(0) + vector.lane(2)) + (vector.lane(1) + vector.lane(3));
+    vector = vector.add(vector.rearrange(SUM_256_XOR_4));
+    vector = vector.add(vector.rearrange(SUM_256_XOR_2));
+    return vector.lane(0) + vector.lane(1);
   }
 
   private static float reduceAdd16(FloatVector vector) {
-    vector = vector.add(vector.rearrange(SUM_512_ROTATE_8));
-    vector = vector.add(vector.rearrange(SUM_512_ROTATE_4));
-    return (vector.lane(0) + vector.lane(2)) + (vector.lane(1) + vector.lane(3));
+    vector = vector.add(vector.rearrange(SUM_512_XOR_8));
+    vector = vector.add(vector.rearrange(SUM_512_XOR_4));
+    vector = vector.add(vector.rearrange(SUM_512_XOR_2));
+    return vector.lane(0) + vector.lane(1);
   }
+
+  private static final VectorShuffle<Float> SUM_128_XOR_2 =
+      VectorShuffle.fromOp(FloatVector.SPECIES_128, lane -> lane ^ 2);
+  private static final VectorShuffle<Float> SUM_256_XOR_4 =
+      VectorShuffle.fromOp(FloatVector.SPECIES_256, lane -> lane ^ 4);
+  private static final VectorShuffle<Float> SUM_256_XOR_2 =
+      VectorShuffle.fromOp(FloatVector.SPECIES_256, lane -> lane ^ 2);
+  private static final VectorShuffle<Float> SUM_512_XOR_8 =
+      VectorShuffle.fromOp(FloatVector.SPECIES_512, lane -> lane ^ 8);
+  private static final VectorShuffle<Float> SUM_512_XOR_4 =
+      VectorShuffle.fromOp(FloatVector.SPECIES_512, lane -> lane ^ 4);
+  private static final VectorShuffle<Float> SUM_512_XOR_2 =
+      VectorShuffle.fromOp(FloatVector.SPECIES_512, lane -> lane ^ 2);
 
   private static float q4_0Q8_0RowDot(
       MemorySegment qWeight,
