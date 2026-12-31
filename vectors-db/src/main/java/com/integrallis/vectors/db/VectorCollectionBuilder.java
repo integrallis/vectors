@@ -356,7 +356,8 @@ public final class VectorCollectionBuilder {
    * unless {@link #indexType(IndexType)} is {@link IndexType#HNSW}. Default: {@code false}.
    *
    * <p>Bit identity also needs the similarity kernel to return the same bits for the same pair;
-   * under the default SIMD provider a cosine score can differ by one ULP within a JVM (#237).
+   * under the default SIMD provider a score can differ by one ULP within a JVM (#237), on EUCLIDEAN
+   * as well as COSINE, so bit identity is guaranteed only under the scalar provider.
    */
   public VectorCollectionBuilder hnswDeterministicParallelBuild(boolean enabled) {
     this.hnswDeterministicParallelBuild = enabled;

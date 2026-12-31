@@ -48,8 +48,9 @@ All notable changes to java-vectors are documented here.
   that search the graph as of the batch start; reverse edges are applied per target in source order.
   The graph depends on the seed and the data but not on the thread count: tested byte-identical at 1,
   2, 3 and 8 threads for builds and appends, under the forced-scalar provider because default-SIMD
-  cosine scores can differ by one ULP within a JVM (#237). It is a different graph from the
-  sequential builder's.
+  scores can differ by one ULP within a JVM (#237) on EUCLIDEAN as well as COSINE, so bit identity
+  is guaranteed only under the scalar provider. It is a different graph from the sequential
+  builder's.
 - `VectorCollectionBuilder.hnswSeed(long)` sets the seed that draws HNSW node levels in full builds
   and appends (#231), exposed as `VectorCollectionConfig.HnswParams.seed()`. Every generation of a
   persistent HNSW collection records the seed in its manifest, inside the self CRC, from the

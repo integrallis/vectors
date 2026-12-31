@@ -35,8 +35,9 @@ import org.junit.jupiter.params.provider.EnumSource;
  *
  * <p>Bit-identity tests carry the {@code scalar-determinism} tag and run in the {@code
  * deterministicScalarTest} JVM with {@code -Dvectors.forceScalar=true}: under the default SIMD
- * provider a cosine score for the same pair can change by one ULP within one JVM (#237, observed
- * here between the first and second COSINE build at one thread), and that alone changes the graph.
+ * provider a score for the same pair can change by one ULP within one JVM (#237), on EUCLIDEAN as
+ * well as COSINE, and that alone changes the graph. Observed here between the first and second
+ * COSINE build at one thread, and by review on EUCLIDEAN repeats.
  */
 class DeterministicParallelBuildTest {
 
@@ -147,6 +148,120 @@ class DeterministicParallelBuildTest {
             rows,
             queries);
     assertThat(batched).isGreaterThan(locked - 0.02);
+  }
+
+  @Tag("scalar-determinism")
+  @Test
+  void appendInPlaceOntoAnEmptyGraphTerminatesAndEqualsAFullBuild() {
+    // begin = 0 used to make the batch schedule stand still.
+    float[][] rows = rows(500, 5L);
+    InMemoryVectors vectors = new InMemoryVectors(rows);
+    HnswGraph built =
+        ConcurrentHnswGraphBuilder.create(16, 100, vectors, SimilarityFunction.EUCLIDEAN, 7L)
+            .deterministic(true)
+            .build(3);
+    HnswGraph appended =
+        org.junit.jupiter.api.Assertions.assertTimeoutPreemptively(
+            java.time.Duration.ofSeconds(60),
+            () ->
+                ConcurrentHnswGraphBuilder.create(
+                        16, 100, vectors, SimilarityFunction.EUCLIDEAN, 7L)
+                    .deterministic(true)
+                    .appendInPlace(new HnswGraph(rows.length, 16), 0, 3));
+    assertThat(dump(appended)).isEqualTo(dump(built));
+  }
+
+  @Tag("scalar-determinism")
+  @Test
+  void deterministicConstructionIsOffByDefault() {
+    float[][] rows = rows(1_000, 5L);
+    InMemoryVectors vectors = new InMemoryVectors(rows);
+    // HnswIndex.Builder: the default single-threaded build is the sequential builder's graph.
+    String index =
+        dump(
+            HnswIndex.builder(rows, SimilarityFunction.EUCLIDEAN)
+                .maxConnections(16)
+                .efConstruction(100)
+                .seed(7L)
+                .build()
+                .graph());
+    String sequential =
+        dump(HnswGraphBuilder.create(16, 100, vectors, SimilarityFunction.EUCLIDEAN, 7L).build());
+    assertThat(index).isEqualTo(sequential);
+    assertThat(index).isNotEqualTo(dump(build(rows, SimilarityFunction.EUCLIDEAN, 1, 7L).graph()));
+    // ConcurrentHnswGraphBuilder: without deterministic(true) it is the lock-based insertion.
+    String concurrentDefault =
+        dump(
+            ConcurrentHnswGraphBuilder.create(16, 100, vectors, SimilarityFunction.EUCLIDEAN, 7L)
+                .build(1));
+    String concurrentDeterministic =
+        dump(
+            ConcurrentHnswGraphBuilder.create(16, 100, vectors, SimilarityFunction.EUCLIDEAN, 7L)
+                .deterministic(true)
+                .build(1));
+    assertThat(concurrentDefault).isNotEqualTo(concurrentDeterministic);
+  }
+
+  @Tag("scalar-determinism")
+  @Test
+  void goldenGraphPinsTheReverseEdgeOrder() throws Exception {
+    // Any change to how batches, reverse edges or prunes are ordered changes this digest. If a
+    // change is intended, re-derive it and say why in the commit.
+    HnswGraph g =
+        HnswIndex.builder(rows(400, 11L), SimilarityFunction.EUCLIDEAN)
+            .maxConnections(8)
+            .efConstruction(32)
+            .seed(7L)
+            .parallelism(3)
+            .deterministicParallel(true)
+            .build()
+            .graph();
+    String digest =
+        java.util.HexFormat.of()
+            .formatHex(
+                java.security.MessageDigest.getInstance("SHA-256")
+                    .digest(dump(g).getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+    assertThat(digest).isEqualTo(GOLDEN_DIGEST);
+  }
+
+  /** SHA-256 of {@link #dump} for {@link #goldenGraphPinsTheReverseEdgeOrder}, scalar provider. */
+  private static final String GOLDEN_DIGEST =
+      "51f9d9db16e49b4234c6a5d90ddd322d533c3f4b1ff7478b85680150cf172e2f";
+
+  @Test
+  void entryPointIsTheFirstNodeOfTheGreatestLevel() {
+    float[][] rows = rows(N, 5L);
+    HnswGraph g = build(rows, SimilarityFunction.EUCLIDEAN, 4, 7L).graph();
+    assertThat(g.entryNode()).isEqualTo(firstOfMaxLevel(g, 0, g.size()));
+    assertThat(g.maxLevel()).isEqualTo(g.nodeLevel(g.entryNode()));
+
+    // Appends promote the first strictly taller appended node, and only if one is taller.
+    int half = N / 2;
+    HnswGraph base =
+        ConcurrentHnswGraphBuilder.create(
+                16,
+                100,
+                new InMemoryVectors(Arrays.copyOf(rows, half)),
+                SimilarityFunction.EUCLIDEAN,
+                7L)
+            .deterministic(true)
+            .build(4);
+    int baseEntry = base.entryNode();
+    int baseLevel = base.maxLevel();
+    HnswGraph appended =
+        ConcurrentHnswGraphBuilder.create(
+                16, 100, new InMemoryVectors(rows), SimilarityFunction.EUCLIDEAN, 99L)
+            .deterministic(true)
+            .append(base, half, 4, true);
+    int tallestNew = firstOfMaxLevel(appended, half, N);
+    int expected = appended.nodeLevel(tallestNew) > baseLevel ? tallestNew : baseEntry;
+    assertThat(appended.entryNode()).isEqualTo(expected);
+  }
+
+  private static int firstOfMaxLevel(HnswGraph g, int from, int to) {
+    int best = from;
+    for (int u = from; u < to; u++) if (g.nodeLevel(u) > g.nodeLevel(best)) best = u;
+    return best;
   }
 
   private static HnswIndex build(

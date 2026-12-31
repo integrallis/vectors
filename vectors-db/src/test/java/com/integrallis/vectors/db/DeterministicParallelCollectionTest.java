@@ -72,6 +72,60 @@ class DeterministicParallelCollectionTest {
   }
 
   @Test
+  void theSwitchIsOffByDefault() throws IOException {
+    float[][] rows = rows();
+    Path root = dir.resolve("default");
+    try (VectorCollection c = baseBuilder(root, 1, QuantizerKind.NONE).build()) {
+      assertThat(c.config().hnswParams().deterministicParallel()).isFalse();
+      ingest(c, rows);
+    }
+    twoCommitIngest(dir.resolve("off"), 1, false, rows);
+    assertThat(Files.readAllBytes(newestGraph(root)))
+        .isEqualTo(Files.readAllBytes(newestGraph(dir.resolve("off"))));
+  }
+
+  @Test
+  void quantizedPersistentAppendsAreTheSameAtEveryThreadCount() throws IOException {
+    // A quantized collection appends from the materialized matrix, a separate code path.
+    float[][] rows = rows();
+    List<byte[]> graphs = new ArrayList<>();
+    for (int threads : new int[] {1, 2, 8}) {
+      Path root = dir.resolve("sq8-t" + threads);
+      try (VectorCollection c =
+          baseBuilder(root, threads, QuantizerKind.SQ8)
+              .hnswDeterministicParallelBuild(true)
+              .build()) {
+        ingest(c, rows);
+      }
+      graphs.add(Files.readAllBytes(newestGraph(root)));
+    }
+    assertThat(graphs.get(1)).isEqualTo(graphs.get(0));
+    assertThat(graphs.get(2)).isEqualTo(graphs.get(0));
+  }
+
+  private static VectorCollectionBuilder baseBuilder(Path root, int threads, QuantizerKind q) {
+    return VectorCollection.builder()
+        .dimension(DIM)
+        .metric(SimilarityFunction.EUCLIDEAN)
+        .indexType(IndexType.HNSW)
+        .quantizer(q)
+        .hnswM(8)
+        .hnswEfConstruction(40)
+        .hnswBuildThreads(threads)
+        .hnswSeed(7L)
+        .autoCommitThreshold(Integer.MAX_VALUE)
+        .storagePath(root);
+  }
+
+  private static void ingest(VectorCollection c, float[][] rows) {
+    int half = rows.length / 2;
+    for (int i = 0; i < half; i++) c.add(Document.of("v" + i, rows[i]));
+    c.commit();
+    for (int i = half; i < rows.length; i++) c.add(Document.of("v" + i, rows[i]));
+    c.commit();
+  }
+
+  @Test
   void theSwitchChangesTheGraph() throws IOException {
     // Observable: with the switch off at one thread the build is the ordinary sequential one.
     float[][] rows = rows();

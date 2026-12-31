@@ -570,9 +570,15 @@ public final class ConcurrentHnswGraphBuilder {
             ? null
             : providedExecutor != null ? providedExecutor : Executors.newFixedThreadPool(threads);
     try {
+      int begin = from;
+      if (begin == 0) {
+        // Nothing to extend (an in-place append onto an empty graph): node 0 seeds the graph
+        // exactly as in a full build, or the batch schedule below would never advance.
+        graph.setEntryNode(0, graph.nodeLevel(0));
+        begin = 1;
+      }
       int entry = graph.entryNode();
       int entryLevel = graph.maxLevel();
-      int begin = from;
       while (begin < n) {
         int end = (int) Math.min(n, (long) begin + Math.min(begin, theta));
         insertBatch(graph, begin, end, entry, entryLevel, exec, threads, threadCtx);
