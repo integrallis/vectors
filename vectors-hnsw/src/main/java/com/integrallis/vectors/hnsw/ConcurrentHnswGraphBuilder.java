@@ -712,8 +712,9 @@ public final class ConcurrentHnswGraphBuilder {
         e++;
       }
     }
-    // Keys are distinct, so the sorted order is unique and the sort algorithm is irrelevant.
-    Arrays.sort(keys);
+    // Keys are distinct, so the sorted order is unique and the sort algorithm (and its parallelism)
+    // is irrelevant to the result.
+    Arrays.parallelSort(keys);
     List<int[]> groups = new ArrayList<>();
     int start = 0;
     for (int j = 1; j <= total; j++) {
