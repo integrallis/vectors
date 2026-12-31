@@ -32,3 +32,37 @@ Local evidence destination: this directory, vps-ccx33/.
 - 2026-12-31T05:33:42Z JDK openjdk 25.0.5.1 (Ubuntu openjdk-25-jdk-headless 25.0.5.1+2-1-24.04.1); public clone checked out at 86248d69, both arm shas present. run.sh started (nohup) with ROUNDS=3 FORKS=5, output /root/work/out.
 - 2026-12-31T06:46:49Z artifacts (out/, host/, run.console) copied back to vps-ccx33/; server 183943329 deleted in the same command.
 - 2026-12-31T06:46:54Z firewall 12543911 deleted. Re-audit: neither remains (other sessions' resources untouched). Slot released.
+
+## Round 2: faster fixed-order candidate (owner decision 2026-12-31)
+
+```
+Purpose:                    Owner asked for a faster fixed-order sum before shipping #272. This compares
+                            main, the current PR, and candidate B on the frozen protocol.
+Lowering read first:        openjdk/jdk src/hotspot/cpu/x86/c2_MacroAssembler_x86.cpp, unorderedReduce8F:
+                            vextractf128_high + add, then pshufd 0xE + add, then pshufd 0x1 + add. This
+                            is split-half with three shuffles. The PR's tree spends one extract per lane.
+                            (aarch64_vector.ad reduce_non_strict_order_add4F_neon uses adjacent-pair
+                            faddp, so on arm64 the PR's split-half bits differ from main's hot bits.
+                            That is read from the source, not measured.)
+Candidate B:                73a339cf (bench/237-cand-halfrot). One whole-vector rotate-and-add per
+                            halving down to 4 lanes, then lane sums. Same split-half bits: hot digests
+                            are 78/78 equal to the PR, and cold/hot plus the JaCoCo allocation gate pass.
+Candidate A (not run):      bdaebf67 (bench/237-cand-rotate) is a full rotate tree with the same bits.
+                            Rejected before measurement: under JaCoCo, ParallelFlatScanTest allocates
+                            2,560,312 B (gate < 80,002 B). Without coverage it allocates 248 B.
+Arms:                       main=99ea97187aa28a00f677501408d589715f518071
+                            pr=4e110c32b4db5af98cc38a0aac346fa2cdcb9dbc
+                            candB=73a339cf65c5d9533e977fe7992907e91b4da8ca
+                            run-arms.sh: run.sh's benchmarks, params, JVM options and 15 forks per arm,
+                            with 3 arms interleaved per round.
+Pass rule (written before creation):
+                            Per cell, use the same test as round 1: a difference only if the fork ranges
+                            are disjoint or P <= 0.10 / >= 0.90.
+                            Ship candB if it is no worse than pr in every cell and better in at least one.
+                            Otherwise ship pr.
+                            The shipped arm is "at parity with main" only if no cell differs from main
+                            under the rule. Any cell slower than main is reported to the owner with the table.
+Box:                        one ccx33, fsn1, ubuntu-24.04, EUR 0.2612/h, expected ~1h45m, delete-by +4 h.
+Identity guard:             delete only the ids recorded below.
+Local evidence destination: vps-ccx33-round2/.
+```

@@ -8,6 +8,9 @@ pairs. No number here is typed by hand; every row is derived from raw/*.json.
 import glob, json, os, statistics, sys
 
 raw = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(__file__), "raw")
+# Optional: summarize.py <dir> <reference-arm> <arm>  (default baseline vs candidate)
+REF = sys.argv[2] if len(sys.argv) > 2 else "baseline"
+ARM = sys.argv[3] if len(sys.argv) > 3 else "candidate"
 forks = {}
 mode = {}
 for path in sorted(glob.glob(os.path.join(raw, "*.json"))):
@@ -19,10 +22,10 @@ for path in sorted(glob.glob(os.path.join(raw, "*.json"))):
         for fork in row["primaryMetric"]["rawData"]:
             forks.setdefault(key, {}).setdefault(arm, []).append(statistics.fmean(fork))
 
-print("| benchmark | unit | forks b/c | baseline median [min, max] | candidate median [min, max] | c/b | P(c better) |")
+print(f"| benchmark | unit | forks b/c | {REF} median [min, max] | {ARM} median [min, max] | c/b | P(c better) |")
 print("|---|---|---|---|---|---|---|")
 for key in sorted(forks):
-    b, c = forks[key].get("baseline", []), forks[key].get("candidate", [])
+    b, c = forks[key].get(REF, []), forks[key].get(ARM, [])
     if not b or not c:
         continue
     m, unit = mode[key]
