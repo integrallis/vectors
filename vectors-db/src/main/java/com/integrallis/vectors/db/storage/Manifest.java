@@ -821,8 +821,8 @@ public record Manifest(
    * generation reads as recording no HNSW seed. A version newer than this build is refused with a
    * message that says so, rather than the generic mismatch {@link #fromBytes} reports.
    *
-   * <p>The local reader stays exact: {@link #fromBytes} still refuses every other version, so a
-   * collection on disk is upgraded only through an explicit migration.
+   * <p>The local reader, {@link #fromBytes}, reads versions 6 and 7 and refuses 4 and 5, which need
+   * an explicit migration on disk.
    *
    * @throws IOException if the bytes are not a manifest this build can read
    */

@@ -23,8 +23,7 @@ All notable changes to java-vectors are documented here.
   object storage written by the released 0.1.52 jars. The reverse does not work: a 0.1.52 follower
   refuses a version 7 generation with `Manifest version mismatch: expected 6, got 7` (observed with
   the released jars). This release refuses a manifest from a newer build with a message naming
-  both versions. The local reader stays exact, so a collection on disk is still upgraded only by an
-  explicit migration.
+  both versions.
 
 ### Added
 
