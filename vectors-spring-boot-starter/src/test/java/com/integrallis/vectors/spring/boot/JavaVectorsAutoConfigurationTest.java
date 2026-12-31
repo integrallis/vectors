@@ -293,7 +293,7 @@ class JavaVectorsAutoConfigurationTest {
               });
       assertThat(manifestSize(colDir))
           .describedAs("the manifest must have been rewritten to the current header size")
-          .isEqualTo(200);
+          .isEqualTo(com.integrallis.vectors.db.storage.Manifest.HEADER_SIZE);
     }
 
     @Test

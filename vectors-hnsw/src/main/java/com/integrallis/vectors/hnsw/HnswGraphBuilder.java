@@ -79,13 +79,14 @@ public final class HnswGraphBuilder {
     return new HnswGraphBuilder(maxConnections, efConstruction, vectors, similarityFunction, seed);
   }
 
-  /** Creates a builder with a random seed. */
+  /** Creates a builder seeded with {@link HnswIndex#DEFAULT_SEED}. */
   public static HnswGraphBuilder create(
       int maxConnections,
       int efConstruction,
       RandomAccessVectors vectors,
       SimilarityFunction similarityFunction) {
-    return create(maxConnections, efConstruction, vectors, similarityFunction, System.nanoTime());
+    return create(
+        maxConnections, efConstruction, vectors, similarityFunction, HnswIndex.DEFAULT_SEED);
   }
 
   /** Builds the HNSW graph by inserting all vectors sequentially. */

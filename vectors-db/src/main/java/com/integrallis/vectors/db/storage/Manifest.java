@@ -31,13 +31,14 @@ import java.nio.file.StandardOpenOption;
 import java.util.HexFormat;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.OptionalLong;
 
 /**
  * Self-describing header for a persistent generation directory. Every field is stored at a fixed
  * offset so a reader can decide whether the generation is intact by reading exactly {@link
  * #HEADER_SIZE} bytes and validating the self-CRC — no heap allocation, no schema parsing.
  *
- * <p>Layout (little-endian throughout, version 6 — immutable segmented payload flag):
+ * <p>Layout (little-endian throughout, version 7 — HNSW build seed):
  *
  * <p><b>Why the recipe's hash is in here rather than only in its own file.</b> The self-CRC covers
  * everything before it, so a value inside this header cannot be altered without detection, while a
@@ -50,10 +51,11 @@ import java.util.Optional;
  * Offset  Size  Field                       Notes
  * ------  ----  --------------------------  --------------------------------
  *   0      4    magic                       FileFormat.MAGIC_MANIFEST
- *   4      4    format version              FileFormat.VERSION_MANIFEST (= 6); exact match, not a floor
- *   8      4    header length               bytes from offset 0 to end of header (= 200)
+ *   4      4    format version              FileFormat.VERSION_MANIFEST (= 7); exact match, not a floor
+ *   8      4    header length               bytes from offset 0 to end of header (= 208)
  *  12      4    flags                        bit 0 = vectorsNormalized (#A cosine unit-norm);
- *                                            bit 1 = segmentedPayloads; all other bits reserved
+ *                                            bit 1 = segmentedPayloads;
+ *                                            bit 2 = hnswSeed present; all other bits reserved
  *  16      4    dimension                   vector dimension
  *  20      4    metric ordinal              SimilarityFunction.ordinal()
  *  24      4    index type ordinal          IndexType.ordinal()
@@ -76,9 +78,19 @@ import java.util.Optional;
  * 152      8    tombstones.bin CRC32        uint32 zero-extended, 0 if no tombstones file
  * 160      4    recipe present flag         0 = no embedding recipe, 1 = recipe.json present
  * 164     32    recipe hash                 SHA-256 of the canonical recipe form, or 32 zero bytes
- * 196      4    self CRC32                  CRC32 over bytes [0, 196)
+ * 196      8    HNSW build seed             int64; meaningful iff flags bit 2, else 0
+ * 204      4    self CRC32                  CRC32 over bytes [0, 204)
  * ------  ----  --------------------------
- * 200      -    (future extension area — version bump required to grow)
+ * 208      -    (future extension area — version bump required to grow)
+ * </pre>
+ *
+ * <p><b>Why the HNSW seed is in here.</b> It decides every node's level, so a collection reopened
+ * without repeating it must build with the same one. In the header it is covered by the self-CRC,
+ * travels with every shipped generation, and exists from the bootstrap manifest onward, so no
+ * window exists in which a collection has a seed that is not on disk. Version 6 carried no seed;
+ * {@link ManifestMigration} upgrades it with the seed marked absent.
+ *
+ * <pre>
  * </pre>
  *
  * <p><b>CRC width asymmetry.</b> The per-file CRCs each occupy 8 bytes on disk even though the
@@ -115,7 +127,89 @@ public record Manifest(
     long tombstonesBinCrc32,
     boolean vectorsNormalized,
     Optional<String> recipeHash,
-    boolean segmentedPayloads) {
+    boolean segmentedPayloads,
+    OptionalLong hnswSeed) {
+
+  /** Constructs a manifest that records no HNSW build seed. */
+  public Manifest(
+      int dimension,
+      SimilarityFunction metric,
+      IndexType indexType,
+      QuantizerKind quantizerKind,
+      long generationNumber,
+      long createdEpochMillis,
+      long liveCount,
+      long vectorsBinLength,
+      long vectorsBinCrc32,
+      long metadataBinLength,
+      long metadataBinCrc32,
+      long idmapBinLength,
+      long idmapBinCrc32,
+      long graphBinLength,
+      long graphBinCrc32,
+      long quantizedBinLength,
+      long quantizedBinCrc32,
+      long tombstoneCount,
+      long tombstonesBinLength,
+      long tombstonesBinCrc32,
+      boolean vectorsNormalized,
+      Optional<String> recipeHash,
+      boolean segmentedPayloads) {
+    this(
+        dimension,
+        metric,
+        indexType,
+        quantizerKind,
+        generationNumber,
+        createdEpochMillis,
+        liveCount,
+        vectorsBinLength,
+        vectorsBinCrc32,
+        metadataBinLength,
+        metadataBinCrc32,
+        idmapBinLength,
+        idmapBinCrc32,
+        graphBinLength,
+        graphBinCrc32,
+        quantizedBinLength,
+        quantizedBinCrc32,
+        tombstoneCount,
+        tombstonesBinLength,
+        tombstonesBinCrc32,
+        vectorsNormalized,
+        recipeHash,
+        segmentedPayloads,
+        OptionalLong.empty());
+  }
+
+  /** Records the HNSW build seed, or clears it with {@link OptionalLong#empty()}. */
+  public Manifest withHnswSeed(OptionalLong seed) {
+    return new Manifest(
+        dimension,
+        metric,
+        indexType,
+        quantizerKind,
+        generationNumber,
+        createdEpochMillis,
+        liveCount,
+        vectorsBinLength,
+        vectorsBinCrc32,
+        metadataBinLength,
+        metadataBinCrc32,
+        idmapBinLength,
+        idmapBinCrc32,
+        graphBinLength,
+        graphBinCrc32,
+        quantizedBinLength,
+        quantizedBinCrc32,
+        tombstoneCount,
+        tombstonesBinLength,
+        tombstonesBinCrc32,
+        vectorsNormalized,
+        recipeHash,
+        segmentedPayloads,
+        seed);
+  }
 
   /** Constructs a generation with ordinary contiguous payload files. */
   public Manifest(
@@ -192,7 +286,8 @@ public record Manifest(
         tombstonesBinCrc32,
         vectorsNormalized,
         recipeHash,
-        true);
+        true,
+        hnswSeed);
   }
 
   /** Preserves the normalization actually used by the payload, including after reopen. */
@@ -220,17 +315,24 @@ public record Manifest(
         tombstonesBinCrc32,
         normalized,
         recipeHash,
-        segmentedPayloads);
+        segmentedPayloads,
+        hnswSeed);
   }
 
   /** Flag for vector and metadata segment descriptors instead of contiguous payloads. */
   public static final int FLAG_SEGMENTED_PAYLOADS = 0x2;
 
   /** Total fixed header size on disk, including the self CRC. */
-  public static final int HEADER_SIZE = 200;
+  public static final int HEADER_SIZE = 208;
 
   /** Offset in bytes at which the self-CRC32 word lives. */
-  public static final int SELF_CRC_OFFSET = 196;
+  public static final int SELF_CRC_OFFSET = 204;
+
+  /** Offset of the int64 HNSW build seed. */
+  public static final int HNSW_SEED_OFFSET = 196;
+
+  /** {@code flags} bit set when the header records an HNSW build seed. */
+  public static final int FLAG_HNSW_SEED = 0x4;
 
   /** Offset of the recipe-present flag. */
   public static final int RECIPE_FLAG_OFFSET = 160;
@@ -300,6 +402,7 @@ public record Manifest(
     // passing null and some Optional.empty(). Validated because a malformed hash here would be
     // written into the CRC'd header and then trusted on every subsequent open.
     recipeHash = recipeHash == null ? Optional.empty() : recipeHash;
+    hnswSeed = hnswSeed == null ? OptionalLong.empty() : hnswSeed;
     if (recipeHash.isPresent()) {
       ContentHash.validated(recipeHash.get());
     }
@@ -474,7 +577,11 @@ public record Manifest(
         // #A: record whether vectors.bin holds unit-normalized vectors so a reopened collection
         // restores the same normalize/DOT-scoring decision. config.metric() stays the TRUE metric.
         config.normalizeForCosine(),
-        config.recipe().map(EmbeddingRecipe::recipeHash));
+        config.recipe().map(EmbeddingRecipe::recipeHash),
+        false,
+        config.hnswParams() == null
+            ? OptionalLong.empty()
+            : OptionalLong.of(config.hnswParams().seed()));
   }
 
   /**
@@ -530,7 +637,8 @@ public record Manifest(
     buf.putInt(HEADER_SIZE);
     buf.putInt(
         (vectorsNormalized ? FLAG_VECTORS_NORMALIZED : 0)
-            | (segmentedPayloads ? FLAG_SEGMENTED_PAYLOADS : 0));
+            | (segmentedPayloads ? FLAG_SEGMENTED_PAYLOADS : 0)
+            | (hnswSeed.isPresent() ? FLAG_HNSW_SEED : 0));
     buf.putInt(dimension);
     buf.putInt(metric.ordinal());
     buf.putInt(indexType.ordinal());
@@ -556,6 +664,7 @@ public record Manifest(
     // of a recipe nor its identity can be altered without the self-CRC disagreeing.
     buf.putInt(recipeHash.isPresent() ? 1 : 0);
     buf.put(recipeHash.map(HexFormat.of()::parseHex).orElseGet(() -> new byte[RECIPE_HASH_BYTES]));
+    buf.putLong(hnswSeed.orElse(0L));
     // Self-CRC over bytes [0, SELF_CRC_OFFSET).
     long selfCrc = Checksums.ofBytes(out, 0, SELF_CRC_OFFSET);
     buf.putInt((int) selfCrc);
@@ -595,9 +704,9 @@ public record Manifest(
           "Manifest header length mismatch: expected " + HEADER_SIZE + ", got " + headerLength);
     }
     int flags = buf.getInt();
-    if ((flags & ~(FLAG_VECTORS_NORMALIZED | FLAG_SEGMENTED_PAYLOADS)) != 0) {
+    if ((flags & ~(FLAG_VECTORS_NORMALIZED | FLAG_SEGMENTED_PAYLOADS | FLAG_HNSW_SEED)) != 0) {
       throw new IOException(
-          "Manifest flags has unknown bits set (bits 0 and 1 are defined): " + flags);
+          "Manifest flags has unknown bits set (bits 0, 1 and 2 are defined): " + flags);
     }
     boolean vectorsNormalized = (flags & FLAG_VECTORS_NORMALIZED) != 0;
 
@@ -625,6 +734,7 @@ public record Manifest(
     int recipeFlag = buf.getInt();
     byte[] recipeHashBytes = new byte[RECIPE_HASH_BYTES];
     buf.get(recipeHashBytes);
+    long seedValue = buf.getLong();
     int selfCrc = buf.getInt();
 
     if (recipeFlag != 0 && recipeFlag != 1) {
@@ -641,6 +751,11 @@ public record Manifest(
               + " incompletely");
     }
 
+    if ((flags & FLAG_HNSW_SEED) == 0 && seedValue != 0L) {
+      // A seed value with its flag clear has no defined meaning; refuse it rather than drop it.
+      throw new IOException(
+          "Manifest holds HNSW seed bytes but its seed flag is clear: the header is inconsistent");
+    }
     long expectedSelfCrc = Checksums.ofBytes(bytes, 0, SELF_CRC_OFFSET);
     if ((selfCrc & 0xFFFFFFFFL) != expectedSelfCrc) {
       throw new IOException(
@@ -678,7 +793,8 @@ public record Manifest(
         tombstonesBinCrc32,
         vectorsNormalized,
         recipeHash,
-        (flags & FLAG_SEGMENTED_PAYLOADS) != 0);
+        (flags & FLAG_SEGMENTED_PAYLOADS) != 0,
+        (flags & FLAG_HNSW_SEED) != 0 ? OptionalLong.of(seedValue) : OptionalLong.empty());
   }
 
   /**

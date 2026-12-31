@@ -336,10 +336,11 @@ public final class VectorCollectionBuilder {
    * and therefore the same search answers. A parallel build keeps the levels and entry point but
    * not the edges, which depend on thread scheduling.
    *
-   * <p>On a persistent collection an explicit seed is recorded in {@code hnsw-build.properties} at
-   * the storage root, and a reopened collection that does not call this method uses the recorded
-   * seed. Calling it with a different value replaces the recorded one for later builds; graphs
-   * already written are not rebuilt. Default: the recorded seed, else {@link #DEFAULT_HNSW_SEED}.
+   * <p>On a persistent collection the seed in use is recorded in every generation's manifest,
+   * inside its self-CRC, from the bootstrap manifest onward. A reopened collection that does not
+   * call this method uses the seed recorded in its newest generation. Calling it with a different
+   * value changes the seed for later builds and is recorded by the next commit; graphs already
+   * written are not rebuilt. Default: the recorded seed, else {@link #DEFAULT_HNSW_SEED}.
    */
   public VectorCollectionBuilder hnswSeed(long seed) {
     this.hnswSeed = seed;
@@ -1092,29 +1093,22 @@ public final class VectorCollectionBuilder {
   }
 
   /**
-   * The seed this build uses: an explicit {@link #hnswSeed(long)}, else the one recorded at the
-   * storage root, else {@link #DEFAULT_HNSW_SEED}. An explicit seed on a persistent collection is
-   * recorded so a later open that omits it keeps using it.
+   * The seed this build uses: an explicit {@link #hnswSeed(long)}, else the one recorded in the
+   * newest generation's manifest, else {@link #DEFAULT_HNSW_SEED}. Every generation the collection
+   * writes records the seed in its manifest, so a later open that omits it keeps using it.
    */
   private long resolveHnswSeed() {
+    if (hnswSeed != null) {
+      return hnswSeed;
+    }
     if (storageRoot == null) {
-      return hnswSeed != null ? hnswSeed : DEFAULT_HNSW_SEED;
+      return DEFAULT_HNSW_SEED;
     }
     try {
-      java.util.OptionalLong recorded =
-          com.integrallis.vectors.db.storage.HnswBuildStore.readSeed(storageRoot);
-      if (hnswSeed == null) {
-        return recorded.orElse(DEFAULT_HNSW_SEED);
-      }
-      if (recorded.isEmpty() || recorded.getAsLong() != hnswSeed) {
-        com.integrallis.vectors.db.storage.HnswBuildStore.writeSeed(storageRoot, hnswSeed);
-      }
-      return hnswSeed;
+      return StoredRecipeAnchor.hnswSeed(storageRoot).orElse(DEFAULT_HNSW_SEED);
     } catch (java.io.IOException e) {
       throw new java.io.UncheckedIOException(
-          "failed to read or record the HNSW seed in "
-              + storageRoot.resolve(com.integrallis.vectors.db.storage.FileFormat.HNSW_BUILD_FILE),
-          e);
+          "failed to read the recorded HNSW seed under " + storageRoot, e);
     }
   }
 

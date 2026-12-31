@@ -1672,7 +1672,13 @@ final class VectorCollectionImpl implements VectorCollection {
 
   private void publishGeneration(
       Generation oldGen, GenerationDirectory.GenerationSource source, Manifest manifest) {
-    manifest = manifest.withVectorsNormalized(normalizeForCosine);
+    manifest =
+        manifest
+            .withVectorsNormalized(normalizeForCosine)
+            .withHnswSeed(
+                config.hnswParams() == null
+                    ? java.util.OptionalLong.empty()
+                    : java.util.OptionalLong.of(config.hnswParams().seed()));
     long newGenNumber = manifest.generationNumber();
     GenerationDirectory.WriteResult wr;
     try {

@@ -261,9 +261,11 @@ class ManifestMigrationTest {
     }
     Path generation = root.resolve(latestGeneration(root));
     Path file = generation.resolve(FileFormat.MANIFEST_FILE);
-    byte[] old = Files.readAllBytes(file);
+    // A version 5 header is the first 200 bytes of the current layout; the v7 seed region is cut.
+    byte[] old = java.util.Arrays.copyOf(Files.readAllBytes(file), 200);
     ByteBuffer buffer = ByteBuffer.wrap(old).order(ByteOrder.LITTLE_ENDIAN);
     buffer.putInt(4, 5);
+    buffer.putInt(8, 200);
     buffer.putInt(12, 1); // v5 normalization flag
     buffer.putInt(160, 1); // v5 recipe-present flag
     var recipe =
@@ -323,6 +325,30 @@ class ManifestMigrationTest {
   }
 
   @Test
+  void migratesV6KeepingSegmentedFlagAndRecordingNoSeed(@TempDir Path root) throws Exception {
+    try (VectorCollection collection = open(root, false)) {
+      collection.addAll(CORPUS);
+      collection.commit();
+    }
+    Path file = root.resolve(latestGeneration(root)).resolve(FileFormat.MANIFEST_FILE);
+    byte[] old = java.util.Arrays.copyOf(Files.readAllBytes(file), 200);
+    ByteBuffer buffer = ByteBuffer.wrap(old).order(ByteOrder.LITTLE_ENDIAN);
+    buffer.putInt(4, 6).putInt(8, 200).putInt(12, Manifest.FLAG_SEGMENTED_PAYLOADS);
+    CRC32 crc = new CRC32();
+    crc.update(old, 0, 196);
+    buffer.putInt(196, (int) crc.getValue());
+    Files.write(file, old);
+
+    ManifestMigration.migrate(root);
+
+    Manifest migrated = Manifest.readFrom(file);
+    assertThat(migrated.segmentedPayloads()).isTrue();
+    assertThat(migrated.hnswSeed()).isEmpty();
+    assertThat(Files.readAllBytes(file)).hasSize(Manifest.HEADER_SIZE);
+    assertThat(file.resolveSibling(FileFormat.MANIFEST_FILE + ".v6.bak")).hasBinaryContent(old);
+  }
+
+  @Test
   void refusesCorruptV5BeforeWritingBackupOrManifest(@TempDir Path root) throws Exception {
     try (VectorCollection collection = open(root, false)) {
       collection.addAll(CORPUS);
@@ -330,9 +356,10 @@ class ManifestMigrationTest {
     }
     Path generation = root.resolve(latestGeneration(root));
     Path file = generation.resolve(FileFormat.MANIFEST_FILE);
-    byte[] old = Files.readAllBytes(file);
-    ByteBuffer.wrap(old).order(ByteOrder.LITTLE_ENDIAN).putInt(4, 5);
-    Files.write(file, old); // deliberately leave the v6 self CRC
+    // A v5-length header whose self CRC was never recomputed after the version was changed.
+    byte[] old = java.util.Arrays.copyOf(Files.readAllBytes(file), 200);
+    ByteBuffer.wrap(old).order(ByteOrder.LITTLE_ENDIAN).putInt(4, 5).putInt(8, 200);
+    Files.write(file, old);
     assertThatThrownBy(() -> ManifestMigration.migrate(root))
         .isInstanceOf(IOException.class)
         .hasMessageContaining("self CRC");

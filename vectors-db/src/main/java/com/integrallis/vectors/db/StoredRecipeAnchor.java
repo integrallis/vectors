@@ -25,7 +25,8 @@ import java.util.Optional;
 import java.util.stream.Stream;
 
 /**
- * Reads the recipe anchor out of a persisted collection without opening it.
+ * Reads the recipe anchor, and the HNSW build seed, out of a persisted collection without opening
+ * it.
  *
  * <p>Needed because the recipe has to be reconciled <em>before</em> the collection is built — the
  * config it produces is an input to construction — so the anchor must be readable from the manifest
@@ -47,6 +48,22 @@ final class StoredRecipeAnchor {
       // A manifest this build cannot parse is not this method's problem to report -- the collection
       // open path will fail with a far better message. Treat it as "no anchor" and let that happen.
       return Optional.empty();
+    }
+  }
+
+  /**
+   * The HNSW build seed recorded in the newest generation's manifest, if any. An unreadable
+   * manifest reads as none, as in {@link #read}: the open path reports it.
+   */
+  static java.util.OptionalLong hnswSeed(Path collectionRoot) throws IOException {
+    Optional<Path> manifest = newestManifest(collectionRoot);
+    if (manifest.isEmpty()) {
+      return java.util.OptionalLong.empty();
+    }
+    try {
+      return Manifest.fromBytes(Files.readAllBytes(manifest.get())).hnswSeed();
+    } catch (IOException unreadable) {
+      return java.util.OptionalLong.empty();
     }
   }
 
