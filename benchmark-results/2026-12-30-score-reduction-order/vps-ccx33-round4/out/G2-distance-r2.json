@@ -1,0 +1,1096 @@
+[
+    {
+        "jmhVersion" : "1.37",
+        "benchmark" : "com.integrallis.vectors.bench.DistanceKernelBenchmark.simdCosine",
+        "mode" : "thrpt",
+        "threads" : 1,
+        "forks" : 5,
+        "jvm" : "/usr/lib/jvm/java-25-openjdk-amd64/bin/java",
+        "jvmArgs" : [
+            "--add-modules",
+            "jdk.incubator.vector",
+            "--add-modules",
+            "jdk.incubator.vector",
+            "-Xmx8g",
+            "-Xms8g",
+            "-XX:+AlwaysPreTouch",
+            "-XX:+UseG1GC",
+            "-XX:MaxGCPauseMillis=100"
+        ],
+        "jdkVersion" : "25.0.5.1",
+        "vmName" : "OpenJDK 64-Bit Server VM",
+        "vmVersion" : "25.0.5.1+2-1-24.04.1-Ubuntu",
+        "warmupIterations" : 3,
+        "warmupTime" : "1 s",
+        "warmupBatchSize" : 1,
+        "measurementIterations" : 5,
+        "measurementTime" : "1 s",
+        "measurementBatchSize" : 1,
+        "params" : {
+            "dim" : "100"
+        },
+        "primaryMetric" : {
+            "score" : 57.63470771071764,
+            "scoreError" : 0.11297785875219299,
+            "scoreConfidence" : [
+                57.521729851965446,
+                57.74768556946984
+            ],
+            "scorePercentiles" : {
+                "0.0" : 57.12701022744523,
+                "50.0" : 57.644223124938264,
+                "90.0" : 57.79931603209765,
+                "95.0" : 57.848556912931414,
+                "99.0" : 57.865654535669854,
+                "99.9" : 57.865654535669854,
+                "99.99" : 57.865654535669854,
+                "99.999" : 57.865654535669854,
+                "99.9999" : 57.865654535669854,
+                "100.0" : 57.865654535669854
+            },
+            "scoreUnit" : "ops/us",
+            "rawData" : [
+                [
+                    57.77174547239337,
+                    57.58081560842151,
+                    57.41830370860137,
+                    57.12701022744523,
+                    57.582782979508686
+                ],
+                [
+                    57.59803645256354,
+                    57.59329886925361,
+                    57.739825713860824,
+                    57.80866245987506,
+                    57.72712689294349
+                ],
+                [
+                    57.71137979772532,
+                    57.740084593075494,
+                    57.678292459046496,
+                    57.78143003542505,
+                    57.793085080246044
+                ],
+                [
+                    57.53911911413882,
+                    57.61011185695032,
+                    57.865654535669854,
+                    57.54092084099515,
+                    57.644223124938264
+                ],
+                [
+                    57.5507073671611,
+                    57.500468972847685,
+                    57.66417741242138,
+                    57.64088576217009,
+                    57.659543430263575
+                ]
+            ]
+        },
+        "secondaryMetrics" : {
+        }
+    },
+    {
+        "jmhVersion" : "1.37",
+        "benchmark" : "com.integrallis.vectors.bench.DistanceKernelBenchmark.simdCosine",
+        "mode" : "thrpt",
+        "threads" : 1,
+        "forks" : 5,
+        "jvm" : "/usr/lib/jvm/java-25-openjdk-amd64/bin/java",
+        "jvmArgs" : [
+            "--add-modules",
+            "jdk.incubator.vector",
+            "--add-modules",
+            "jdk.incubator.vector",
+            "-Xmx8g",
+            "-Xms8g",
+            "-XX:+AlwaysPreTouch",
+            "-XX:+UseG1GC",
+            "-XX:MaxGCPauseMillis=100"
+        ],
+        "jdkVersion" : "25.0.5.1",
+        "vmName" : "OpenJDK 64-Bit Server VM",
+        "vmVersion" : "25.0.5.1+2-1-24.04.1-Ubuntu",
+        "warmupIterations" : 3,
+        "warmupTime" : "1 s",
+        "warmupBatchSize" : 1,
+        "measurementIterations" : 5,
+        "measurementTime" : "1 s",
+        "measurementBatchSize" : 1,
+        "params" : {
+            "dim" : "384"
+        },
+        "primaryMetric" : {
+            "score" : 25.753931340011786,
+            "scoreError" : 0.06773900097805038,
+            "scoreConfidence" : [
+                25.686192339033735,
+                25.821670340989836
+            ],
+            "scorePercentiles" : {
+                "0.0" : 25.571021371588014,
+                "50.0" : 25.75883696076185,
+                "90.0" : 25.87610056367409,
+                "95.0" : 25.891881157894268,
+                "99.0" : 25.892948258967905,
+                "99.9" : 25.892948258967905,
+                "99.99" : 25.892948258967905,
+                "99.999" : 25.892948258967905,
+                "99.9999" : 25.892948258967905,
+                "100.0" : 25.892948258967905
+            },
+            "scoreUnit" : "ops/us",
+            "rawData" : [
+                [
+                    25.867240102530744,
+                    25.692307255295894,
+                    25.571021371588014,
+                    25.77610262669186,
+                    25.825518110103264
+                ],
+                [
+                    25.88939125538911,
+                    25.892948258967905,
+                    25.85759405593211,
+                    25.856344419096917,
+                    25.751424997776816
+                ],
+                [
+                    25.73106501118524,
+                    25.687616522384964,
+                    25.832313660913297,
+                    25.768834972912625,
+                    25.761385869068626
+                ],
+                [
+                    25.67727336085252,
+                    25.62648688123363,
+                    25.60066547934484,
+                    25.75883696076185,
+                    25.692012287210652
+                ],
+                [
+                    25.81716549536808,
+                    25.825214091427128,
+                    25.73148180234426,
+                    25.68214787956468,
+                    25.67589077234955
+                ]
+            ]
+        },
+        "secondaryMetrics" : {
+        }
+    },
+    {
+        "jmhVersion" : "1.37",
+        "benchmark" : "com.integrallis.vectors.bench.DistanceKernelBenchmark.simdCosine",
+        "mode" : "thrpt",
+        "threads" : 1,
+        "forks" : 5,
+        "jvm" : "/usr/lib/jvm/java-25-openjdk-amd64/bin/java",
+        "jvmArgs" : [
+            "--add-modules",
+            "jdk.incubator.vector",
+            "--add-modules",
+            "jdk.incubator.vector",
+            "-Xmx8g",
+            "-Xms8g",
+            "-XX:+AlwaysPreTouch",
+            "-XX:+UseG1GC",
+            "-XX:MaxGCPauseMillis=100"
+        ],
+        "jdkVersion" : "25.0.5.1",
+        "vmName" : "OpenJDK 64-Bit Server VM",
+        "vmVersion" : "25.0.5.1+2-1-24.04.1-Ubuntu",
+        "warmupIterations" : 3,
+        "warmupTime" : "1 s",
+        "warmupBatchSize" : 1,
+        "measurementIterations" : 5,
+        "measurementTime" : "1 s",
+        "measurementBatchSize" : 1,
+        "params" : {
+            "dim" : "768"
+        },
+        "primaryMetric" : {
+            "score" : 13.924863883721788,
+            "scoreError" : 0.18749153001263824,
+            "scoreConfidence" : [
+                13.73737235370915,
+                14.112355413734425
+            ],
+            "scorePercentiles" : {
+                "0.0" : 13.537420588591797,
+                "50.0" : 14.106397978761558,
+                "90.0" : 14.153777001396149,
+                "95.0" : 14.157166416221296,
+                "99.0" : 14.157341892195856,
+                "99.9" : 14.157341892195856,
+                "99.99" : 14.157341892195856,
+                "99.999" : 14.157341892195856,
+                "99.9999" : 14.157341892195856,
+                "100.0" : 14.157341892195856
+            },
+            "scoreUnit" : "ops/us",
+            "rawData" : [
+                [
+                    13.586940931307762,
+                    13.599450478258076,
+                    13.672244516737798,
+                    13.607609659495374,
+                    13.537420588591797
+                ],
+                [
+                    14.115121714039251,
+                    14.128661947441278,
+                    14.106397978761558,
+                    14.134882298744147,
+                    14.150280485448903
+                ],
+                [
+                    13.64353287661668,
+                    13.675355956355075,
+                    13.645345613366615,
+                    13.615357960429568,
+                    13.69448269218742
+                ],
+                [
+                    14.044035700453112,
+                    14.100946172424312,
+                    14.15675697228066,
+                    14.111952263970903,
+                    14.11005939049752
+                ],
+                [
+                    14.15179035413981,
+                    14.124313039823718,
+                    14.107762568173698,
+                    14.143553041303797,
+                    14.157341892195856
+                ]
+            ]
+        },
+        "secondaryMetrics" : {
+        }
+    },
+    {
+        "jmhVersion" : "1.37",
+        "benchmark" : "com.integrallis.vectors.bench.DistanceKernelBenchmark.simdCosine",
+        "mode" : "thrpt",
+        "threads" : 1,
+        "forks" : 5,
+        "jvm" : "/usr/lib/jvm/java-25-openjdk-amd64/bin/java",
+        "jvmArgs" : [
+            "--add-modules",
+            "jdk.incubator.vector",
+            "--add-modules",
+            "jdk.incubator.vector",
+            "-Xmx8g",
+            "-Xms8g",
+            "-XX:+AlwaysPreTouch",
+            "-XX:+UseG1GC",
+            "-XX:MaxGCPauseMillis=100"
+        ],
+        "jdkVersion" : "25.0.5.1",
+        "vmName" : "OpenJDK 64-Bit Server VM",
+        "vmVersion" : "25.0.5.1+2-1-24.04.1-Ubuntu",
+        "warmupIterations" : 3,
+        "warmupTime" : "1 s",
+        "warmupBatchSize" : 1,
+        "measurementIterations" : 5,
+        "measurementTime" : "1 s",
+        "measurementBatchSize" : 1,
+        "params" : {
+            "dim" : "1536"
+        },
+        "primaryMetric" : {
+            "score" : 6.468390680651533,
+            "scoreError" : 0.03940814373938757,
+            "scoreConfidence" : [
+                6.428982536912145,
+                6.50779882439092
+            ],
+            "scorePercentiles" : {
+                "0.0" : 6.235255902915905,
+                "50.0" : 6.4773174530792,
+                "90.0" : 6.511094122516696,
+                "95.0" : 6.5188064614786345,
+                "99.0" : 6.519714789451923,
+                "99.9" : 6.519714789451923,
+                "99.99" : 6.519714789451923,
+                "99.999" : 6.519714789451923,
+                "99.9999" : 6.519714789451923,
+                "100.0" : 6.519714789451923
+            },
+            "scoreUnit" : "ops/us",
+            "rawData" : [
+                [
+                    6.47632271245399,
+                    6.494106603628949,
+                    6.488212846880983,
+                    6.482110245678086,
+                    6.482246285724732
+                ],
+                [
+                    6.473769639618336,
+                    6.457993674234537,
+                    6.483870449069959,
+                    6.480009724179046,
+                    6.4773174530792
+                ],
+                [
+                    6.447227535731047,
+                    6.462492592733793,
+                    6.4657745867007455,
+                    6.472062978686945,
+                    6.469715025263522
+                ],
+                [
+                    6.488354540690695,
+                    6.519714789451923,
+                    6.496710264426628,
+                    6.429318978292486,
+                    6.516687029540962
+                ],
+                [
+                    6.235255902915905,
+                    6.507365517833853,
+                    6.480838279934576,
+                    6.462906751163084,
+                    6.4593826083743515
+                ]
+            ]
+        },
+        "secondaryMetrics" : {
+        }
+    },
+    {
+        "jmhVersion" : "1.37",
+        "benchmark" : "com.integrallis.vectors.bench.DistanceKernelBenchmark.simdDotProduct",
+        "mode" : "thrpt",
+        "threads" : 1,
+        "forks" : 5,
+        "jvm" : "/usr/lib/jvm/java-25-openjdk-amd64/bin/java",
+        "jvmArgs" : [
+            "--add-modules",
+            "jdk.incubator.vector",
+            "--add-modules",
+            "jdk.incubator.vector",
+            "-Xmx8g",
+            "-Xms8g",
+            "-XX:+AlwaysPreTouch",
+            "-XX:+UseG1GC",
+            "-XX:MaxGCPauseMillis=100"
+        ],
+        "jdkVersion" : "25.0.5.1",
+        "vmName" : "OpenJDK 64-Bit Server VM",
+        "vmVersion" : "25.0.5.1+2-1-24.04.1-Ubuntu",
+        "warmupIterations" : 3,
+        "warmupTime" : "1 s",
+        "warmupBatchSize" : 1,
+        "measurementIterations" : 5,
+        "measurementTime" : "1 s",
+        "measurementBatchSize" : 1,
+        "params" : {
+            "dim" : "100"
+        },
+        "primaryMetric" : {
+            "score" : 77.82703670513013,
+            "scoreError" : 0.19579709065879788,
+            "scoreConfidence" : [
+                77.63123961447133,
+                78.02283379578893
+            ],
+            "scorePercentiles" : {
+                "0.0" : 77.33402464261725,
+                "50.0" : 77.82072194426131,
+                "90.0" : 78.20558952628339,
+                "95.0" : 78.22490468342623,
+                "99.0" : 78.22730049735775,
+                "99.9" : 78.22730049735775,
+                "99.99" : 78.22730049735775,
+                "99.999" : 78.22730049735775,
+                "99.9999" : 78.22730049735775,
+                "100.0" : 78.22730049735775
+            },
+            "scoreUnit" : "ops/us",
+            "rawData" : [
+                [
+                    78.19643957652606,
+                    78.01670293989423,
+                    77.87835267876301,
+                    78.09532604293149,
+                    77.33402464261725
+                ],
+                [
+                    77.8025904906587,
+                    78.03770279907694,
+                    77.74767643468893,
+                    77.82072194426131,
+                    77.88619741455837
+                ],
+                [
+                    77.70872608281361,
+                    77.58814263128983,
+                    77.66781709809104,
+                    77.40254713581689,
+                    77.50325196681057
+                ],
+                [
+                    77.86159274262079,
+                    78.06503023090995,
+                    77.50279771017529,
+                    77.65415960575363,
+                    77.57755577629324
+                ],
+                [
+                    78.22730049735775,
+                    78.21931445091938,
+                    77.76701854843684,
+                    77.92638620984783,
+                    78.18854197714047
+                ]
+            ]
+        },
+        "secondaryMetrics" : {
+        }
+    },
+    {
+        "jmhVersion" : "1.37",
+        "benchmark" : "com.integrallis.vectors.bench.DistanceKernelBenchmark.simdDotProduct",
+        "mode" : "thrpt",
+        "threads" : 1,
+        "forks" : 5,
+        "jvm" : "/usr/lib/jvm/java-25-openjdk-amd64/bin/java",
+        "jvmArgs" : [
+            "--add-modules",
+            "jdk.incubator.vector",
+            "--add-modules",
+            "jdk.incubator.vector",
+            "-Xmx8g",
+            "-Xms8g",
+            "-XX:+AlwaysPreTouch",
+            "-XX:+UseG1GC",
+            "-XX:MaxGCPauseMillis=100"
+        ],
+        "jdkVersion" : "25.0.5.1",
+        "vmName" : "OpenJDK 64-Bit Server VM",
+        "vmVersion" : "25.0.5.1+2-1-24.04.1-Ubuntu",
+        "warmupIterations" : 3,
+        "warmupTime" : "1 s",
+        "warmupBatchSize" : 1,
+        "measurementIterations" : 5,
+        "measurementTime" : "1 s",
+        "measurementBatchSize" : 1,
+        "params" : {
+            "dim" : "384"
+        },
+        "primaryMetric" : {
+            "score" : 40.50956179607528,
+            "scoreError" : 0.14498560018663784,
+            "scoreConfidence" : [
+                40.364576195888645,
+                40.65454739626192
+            ],
+            "scorePercentiles" : {
+                "0.0" : 39.705659030399026,
+                "50.0" : 40.575885674340554,
+                "90.0" : 40.65610254166969,
+                "95.0" : 40.66912233749779,
+                "99.0" : 40.6727542494118,
+                "99.9" : 40.6727542494118,
+                "99.99" : 40.6727542494118,
+                "99.999" : 40.6727542494118,
+                "99.9999" : 40.6727542494118,
+                "100.0" : 40.6727542494118
+            },
+            "scoreUnit" : "ops/us",
+            "rawData" : [
+                [
+                    40.439572559314755,
+                    39.705659030399026,
+                    40.511719773047815,
+                    40.35980929805726,
+                    40.390710406160224
+                ],
+                [
+                    40.64182479002056,
+                    40.58311670862717,
+                    40.61676800484516,
+                    40.66064787636508,
+                    40.59495512042798
+                ],
+                [
+                    40.59864498688694,
+                    40.61113000602468,
+                    40.52504672233644,
+                    40.65307231853942,
+                    40.6727542494118
+                ],
+                [
+                    40.49127033960468,
+                    40.60380320882468,
+                    40.62708787811822,
+                    40.575885674340554,
+                    40.47262342454035
+                ],
+                [
+                    40.528828351764815,
+                    40.52770388102826,
+                    40.47455940895193,
+                    40.57660721354587,
+                    40.29524367069828
+                ]
+            ]
+        },
+        "secondaryMetrics" : {
+        }
+    },
+    {
+        "jmhVersion" : "1.37",
+        "benchmark" : "com.integrallis.vectors.bench.DistanceKernelBenchmark.simdDotProduct",
+        "mode" : "thrpt",
+        "threads" : 1,
+        "forks" : 5,
+        "jvm" : "/usr/lib/jvm/java-25-openjdk-amd64/bin/java",
+        "jvmArgs" : [
+            "--add-modules",
+            "jdk.incubator.vector",
+            "--add-modules",
+            "jdk.incubator.vector",
+            "-Xmx8g",
+            "-Xms8g",
+            "-XX:+AlwaysPreTouch",
+            "-XX:+UseG1GC",
+            "-XX:MaxGCPauseMillis=100"
+        ],
+        "jdkVersion" : "25.0.5.1",
+        "vmName" : "OpenJDK 64-Bit Server VM",
+        "vmVersion" : "25.0.5.1+2-1-24.04.1-Ubuntu",
+        "warmupIterations" : 3,
+        "warmupTime" : "1 s",
+        "warmupBatchSize" : 1,
+        "measurementIterations" : 5,
+        "measurementTime" : "1 s",
+        "measurementBatchSize" : 1,
+        "params" : {
+            "dim" : "768"
+        },
+        "primaryMetric" : {
+            "score" : 22.18905942961322,
+            "scoreError" : 0.7288835480946707,
+            "scoreConfidence" : [
+                21.46017588151855,
+                22.91794297770789
+            ],
+            "scorePercentiles" : {
+                "0.0" : 20.3546518259283,
+                "50.0" : 22.288361781140928,
+                "90.0" : 23.14048146797327,
+                "95.0" : 23.390139952462565,
+                "99.0" : 23.4737431830098,
+                "99.9" : 23.4737431830098,
+                "99.99" : 23.4737431830098,
+                "99.999" : 23.4737431830098,
+                "99.9999" : 23.4737431830098,
+                "100.0" : 23.4737431830098
+            },
+            "scoreUnit" : "ops/us",
+            "rawData" : [
+                [
+                    20.549149480597933,
+                    20.493423000212783,
+                    20.423175063484013,
+                    20.428101871315636,
+                    20.3546518259283
+                ],
+                [
+                    22.140369971315092,
+                    22.27917189506582,
+                    22.288361781140928,
+                    22.182316694287888,
+                    22.08020092257861
+                ],
+                [
+                    22.23459136786557,
+                    22.23764291530333,
+                    22.332178122611502,
+                    22.300717659344215,
+                    22.27830060606509
+                ],
+                [
+                    23.10409194805388,
+                    23.004523061453487,
+                    22.960522084551066,
+                    23.03058659075884,
+                    22.335266873781517
+                ],
+                [
+                    23.4737431830098,
+                    23.195065747852357,
+                    23.035994202863897,
+                    23.00093469919178,
+                    22.983404171697245
+                ]
+            ]
+        },
+        "secondaryMetrics" : {
+        }
+    },
+    {
+        "jmhVersion" : "1.37",
+        "benchmark" : "com.integrallis.vectors.bench.DistanceKernelBenchmark.simdDotProduct",
+        "mode" : "thrpt",
+        "threads" : 1,
+        "forks" : 5,
+        "jvm" : "/usr/lib/jvm/java-25-openjdk-amd64/bin/java",
+        "jvmArgs" : [
+            "--add-modules",
+            "jdk.incubator.vector",
+            "--add-modules",
+            "jdk.incubator.vector",
+            "-Xmx8g",
+            "-Xms8g",
+            "-XX:+AlwaysPreTouch",
+            "-XX:+UseG1GC",
+            "-XX:MaxGCPauseMillis=100"
+        ],
+        "jdkVersion" : "25.0.5.1",
+        "vmName" : "OpenJDK 64-Bit Server VM",
+        "vmVersion" : "25.0.5.1+2-1-24.04.1-Ubuntu",
+        "warmupIterations" : 3,
+        "warmupTime" : "1 s",
+        "warmupBatchSize" : 1,
+        "measurementIterations" : 5,
+        "measurementTime" : "1 s",
+        "measurementBatchSize" : 1,
+        "params" : {
+            "dim" : "1536"
+        },
+        "primaryMetric" : {
+            "score" : 11.691947811775327,
+            "scoreError" : 0.639876935567443,
+            "scoreConfidence" : [
+                11.052070876207884,
+                12.33182474734277
+            ],
+            "scorePercentiles" : {
+                "0.0" : 10.692805222687877,
+                "50.0" : 11.461994407469714,
+                "90.0" : 12.754949622962405,
+                "95.0" : 12.828078897653137,
+                "99.0" : 12.833152773281258,
+                "99.9" : 12.833152773281258,
+                "99.99" : 12.833152773281258,
+                "99.999" : 12.833152773281258,
+                "99.9999" : 12.833152773281258,
+                "100.0" : 12.833152773281258
+            },
+            "scoreUnit" : "ops/us",
+            "rawData" : [
+                [
+                    12.540456652040694,
+                    12.704908239519785,
+                    12.597389779579807,
+                    12.816239854520857,
+                    12.558654162011013
+                ],
+                [
+                    10.754234981139744,
+                    10.79244241437357,
+                    10.70400872479763,
+                    10.692805222687877,
+                    10.707696222280763
+                ],
+                [
+                    10.916840190869495,
+                    10.908309358139444,
+                    10.919451059404846,
+                    10.910536764057966,
+                    10.960106048970182
+                ],
+                [
+                    12.613100404486557,
+                    12.708489959017983,
+                    12.833152773281258,
+                    12.714089468590103,
+                    12.617370522939845
+                ],
+                [
+                    11.461994407469714,
+                    11.460340876949848,
+                    11.448170122468564,
+                    11.47687615708788,
+                    11.48103092769775
+                ]
+            ]
+        },
+        "secondaryMetrics" : {
+        }
+    },
+    {
+        "jmhVersion" : "1.37",
+        "benchmark" : "com.integrallis.vectors.bench.DistanceKernelBenchmark.simdL2Distance",
+        "mode" : "thrpt",
+        "threads" : 1,
+        "forks" : 5,
+        "jvm" : "/usr/lib/jvm/java-25-openjdk-amd64/bin/java",
+        "jvmArgs" : [
+            "--add-modules",
+            "jdk.incubator.vector",
+            "--add-modules",
+            "jdk.incubator.vector",
+            "-Xmx8g",
+            "-Xms8g",
+            "-XX:+AlwaysPreTouch",
+            "-XX:+UseG1GC",
+            "-XX:MaxGCPauseMillis=100"
+        ],
+        "jdkVersion" : "25.0.5.1",
+        "vmName" : "OpenJDK 64-Bit Server VM",
+        "vmVersion" : "25.0.5.1+2-1-24.04.1-Ubuntu",
+        "warmupIterations" : 3,
+        "warmupTime" : "1 s",
+        "warmupBatchSize" : 1,
+        "measurementIterations" : 5,
+        "measurementTime" : "1 s",
+        "measurementBatchSize" : 1,
+        "params" : {
+            "dim" : "100"
+        },
+        "primaryMetric" : {
+            "score" : 75.03722004237245,
+            "scoreError" : 0.2419316207206684,
+            "scoreConfidence" : [
+                74.79528842165179,
+                75.27915166309312
+            ],
+            "scorePercentiles" : {
+                "0.0" : 73.80303681922177,
+                "50.0" : 75.10251835160469,
+                "90.0" : 75.3301930994572,
+                "95.0" : 75.38653183973167,
+                "99.0" : 75.4081497316819,
+                "99.9" : 75.4081497316819,
+                "99.99" : 75.4081497316819,
+                "99.999" : 75.4081497316819,
+                "99.9999" : 75.4081497316819,
+                "100.0" : 75.4081497316819
+            },
+            "scoreUnit" : "ops/us",
+            "rawData" : [
+                [
+                    75.1672889293957,
+                    75.33609009184781,
+                    75.20540609910528,
+                    75.05471592168293,
+                    75.06935838230936
+                ],
+                [
+                    74.85039024248843,
+                    75.0415306412869,
+                    75.21465685280971,
+                    75.12938562764091,
+                    75.09031600730758
+                ],
+                [
+                    75.32626177119681,
+                    74.78208280524797,
+                    75.00642509357358,
+                    75.16079410638595,
+                    74.98192571035143
+                ],
+                [
+                    75.4081497316819,
+                    75.24114070256314,
+                    75.1674855154496,
+                    74.86235189282482,
+                    74.47744345972556
+                ],
+                [
+                    73.80303681922177,
+                    75.19799581392193,
+                    75.10251835160469,
+                    75.20589009385759,
+                    75.04786039583016
+                ]
+            ]
+        },
+        "secondaryMetrics" : {
+        }
+    },
+    {
+        "jmhVersion" : "1.37",
+        "benchmark" : "com.integrallis.vectors.bench.DistanceKernelBenchmark.simdL2Distance",
+        "mode" : "thrpt",
+        "threads" : 1,
+        "forks" : 5,
+        "jvm" : "/usr/lib/jvm/java-25-openjdk-amd64/bin/java",
+        "jvmArgs" : [
+            "--add-modules",
+            "jdk.incubator.vector",
+            "--add-modules",
+            "jdk.incubator.vector",
+            "-Xmx8g",
+            "-Xms8g",
+            "-XX:+AlwaysPreTouch",
+            "-XX:+UseG1GC",
+            "-XX:MaxGCPauseMillis=100"
+        ],
+        "jdkVersion" : "25.0.5.1",
+        "vmName" : "OpenJDK 64-Bit Server VM",
+        "vmVersion" : "25.0.5.1+2-1-24.04.1-Ubuntu",
+        "warmupIterations" : 3,
+        "warmupTime" : "1 s",
+        "warmupBatchSize" : 1,
+        "measurementIterations" : 5,
+        "measurementTime" : "1 s",
+        "measurementBatchSize" : 1,
+        "params" : {
+            "dim" : "384"
+        },
+        "primaryMetric" : {
+            "score" : 40.236238603198046,
+            "scoreError" : 0.12015066255886706,
+            "scoreConfidence" : [
+                40.11608794063918,
+                40.35638926575691
+            ],
+            "scorePercentiles" : {
+                "0.0" : 39.72359180536772,
+                "50.0" : 40.28658567469431,
+                "90.0" : 40.37269318996152,
+                "95.0" : 40.378410393212995,
+                "99.0" : 40.380702671175015,
+                "99.9" : 40.380702671175015,
+                "99.99" : 40.380702671175015,
+                "99.999" : 40.380702671175015,
+                "99.9999" : 40.380702671175015,
+                "100.0" : 40.380702671175015
+            },
+            "scoreUnit" : "ops/us",
+            "rawData" : [
+                [
+                    40.29241962978796,
+                    40.270031273219935,
+                    40.26941771516653,
+                    40.334429938920096,
+                    40.28658567469431
+                ],
+                [
+                    40.103963029466684,
+                    39.96662554828323,
+                    40.002780154869406,
+                    39.72359180536772,
+                    40.24333838606789
+                ],
+                [
+                    40.30444544112276,
+                    40.35101623176158,
+                    40.37244748684591,
+                    40.279866421132574,
+                    39.987067004403876
+                ],
+                [
+                    40.35762101829026,
+                    40.3021328140133,
+                    40.37306174463494,
+                    40.380702671175015,
+                    40.29318891293441
+                ],
+                [
+                    40.31692116199247,
+                    40.368543171791785,
+                    40.259720544453295,
+                    40.285321096424425,
+                    40.18072620313077
+                ]
+            ]
+        },
+        "secondaryMetrics" : {
+        }
+    },
+    {
+        "jmhVersion" : "1.37",
+        "benchmark" : "com.integrallis.vectors.bench.DistanceKernelBenchmark.simdL2Distance",
+        "mode" : "thrpt",
+        "threads" : 1,
+        "forks" : 5,
+        "jvm" : "/usr/lib/jvm/java-25-openjdk-amd64/bin/java",
+        "jvmArgs" : [
+            "--add-modules",
+            "jdk.incubator.vector",
+            "--add-modules",
+            "jdk.incubator.vector",
+            "-Xmx8g",
+            "-Xms8g",
+            "-XX:+AlwaysPreTouch",
+            "-XX:+UseG1GC",
+            "-XX:MaxGCPauseMillis=100"
+        ],
+        "jdkVersion" : "25.0.5.1",
+        "vmName" : "OpenJDK 64-Bit Server VM",
+        "vmVersion" : "25.0.5.1+2-1-24.04.1-Ubuntu",
+        "warmupIterations" : 3,
+        "warmupTime" : "1 s",
+        "warmupBatchSize" : 1,
+        "measurementIterations" : 5,
+        "measurementTime" : "1 s",
+        "measurementBatchSize" : 1,
+        "params" : {
+            "dim" : "768"
+        },
+        "primaryMetric" : {
+            "score" : 21.85388341893105,
+            "scoreError" : 0.08675289146636123,
+            "scoreConfidence" : [
+                21.76713052746469,
+                21.940636310397412
+            ],
+            "scorePercentiles" : {
+                "0.0" : 21.357516459684195,
+                "50.0" : 21.87007026717398,
+                "90.0" : 21.952334802023394,
+                "95.0" : 21.970674140346937,
+                "99.0" : 21.978140291813297,
+                "99.9" : 21.978140291813297,
+                "99.99" : 21.978140291813297,
+                "99.999" : 21.978140291813297,
+                "99.9999" : 21.978140291813297,
+                "100.0" : 21.978140291813297
+            },
+            "scoreUnit" : "ops/us",
+            "rawData" : [
+                [
+                    21.81664975723504,
+                    21.858320058459462,
+                    21.357516459684195,
+                    21.85062098150405,
+                    21.703841049406567
+                ],
+                [
+                    21.847877993473045,
+                    21.844034677678394,
+                    21.838097804710046,
+                    21.953253120258758,
+                    21.878943202133357
+                ],
+                [
+                    21.978140291813297,
+                    21.897946549866152,
+                    21.887944174102874,
+                    21.84785131259745,
+                    21.863265233024908
+                ],
+                [
+                    21.904617621051536,
+                    21.897528092747443,
+                    21.906816083109483,
+                    21.88535968792326,
+                    21.844744200610215
+                ],
+                [
+                    21.869206584465413,
+                    21.87007026717398,
+                    21.89424231491843,
+                    21.951722589866485,
+                    21.898475365462414
+                ]
+            ]
+        },
+        "secondaryMetrics" : {
+        }
+    },
+    {
+        "jmhVersion" : "1.37",
+        "benchmark" : "com.integrallis.vectors.bench.DistanceKernelBenchmark.simdL2Distance",
+        "mode" : "thrpt",
+        "threads" : 1,
+        "forks" : 5,
+        "jvm" : "/usr/lib/jvm/java-25-openjdk-amd64/bin/java",
+        "jvmArgs" : [
+            "--add-modules",
+            "jdk.incubator.vector",
+            "--add-modules",
+            "jdk.incubator.vector",
+            "-Xmx8g",
+            "-Xms8g",
+            "-XX:+AlwaysPreTouch",
+            "-XX:+UseG1GC",
+            "-XX:MaxGCPauseMillis=100"
+        ],
+        "jdkVersion" : "25.0.5.1",
+        "vmName" : "OpenJDK 64-Bit Server VM",
+        "vmVersion" : "25.0.5.1+2-1-24.04.1-Ubuntu",
+        "warmupIterations" : 3,
+        "warmupTime" : "1 s",
+        "warmupBatchSize" : 1,
+        "measurementIterations" : 5,
+        "measurementTime" : "1 s",
+        "measurementBatchSize" : 1,
+        "params" : {
+            "dim" : "1536"
+        },
+        "primaryMetric" : {
+            "score" : 11.5342829951325,
+            "scoreError" : 0.6662479290738992,
+            "scoreConfidence" : [
+                10.868035066058601,
+                12.200530924206399
+            ],
+            "scorePercentiles" : {
+                "0.0" : 10.508281540404711,
+                "50.0" : 10.961999287412349,
+                "90.0" : 12.750032547527022,
+                "95.0" : 12.755362772636214,
+                "99.0" : 12.755630917523858,
+                "99.9" : 12.755630917523858,
+                "99.99" : 12.755630917523858,
+                "99.999" : 12.755630917523858,
+                "99.9999" : 12.755630917523858,
+                "100.0" : 12.755630917523858
+            },
+            "scoreUnit" : "ops/us",
+            "rawData" : [
+                [
+                    12.755630917523858,
+                    12.723164021534997,
+                    12.746896178390559,
+                    12.729214437125213,
+                    11.361607875647856
+                ],
+                [
+                    10.83032759532359,
+                    10.853314797743423,
+                    10.856745438406644,
+                    10.811271529842838,
+                    10.508281540404711
+                ],
+                [
+                    12.754737101231715,
+                    12.718138120741845,
+                    12.723023283224453,
+                    12.713462441444689,
+                    12.211894919302576
+                ],
+                [
+                    11.012876128192438,
+                    10.961999287412349,
+                    10.944186721963701,
+                    10.931879590982696,
+                    10.990607024325199
+                ],
+                [
+                    10.851162970091034,
+                    10.741979694304215,
+                    10.881866151175334,
+                    10.87647888511936,
+                    10.866328226857261
+                ]
+            ]
+        },
+        "secondaryMetrics" : {
+        }
+    }
+]
+
+
