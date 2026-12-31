@@ -785,8 +785,13 @@ final class PanamaVectorUtilSupport implements VectorUtilSupport {
 
     if (length > 2 * FLOAT_SPECIES.length()) {
       int limit = FLOAT_SPECIES.loopBound(length);
-      res += squareDistanceBody(a, aOffset, b, bOffset, limit);
-      i += limit;
+      // DEV ONLY (#237 screening): tail summed independently of the vector body, then added.
+      float tail = 0f;
+      for (int t = limit; t < length; t++) {
+        float diff = a[aOffset + t] - b[bOffset + t];
+        tail += diff * diff;
+      }
+      return squareDistanceBody(a, aOffset, b, bOffset, limit) + tail;
     }
 
     // Scalar tail
@@ -1110,12 +1115,14 @@ final class PanamaVectorUtilSupport implements VectorUtilSupport {
 
   private static float finishCosine(
       float[] a, float[] b, int start, float sum, float norm1, float norm2) {
+    // DEV ONLY (#237 screening): tails summed independently of the vector body, then added.
+    float ts = 0f, t1 = 0f, t2 = 0f;
     for (int i = start; i < a.length; i++) {
-      sum = MathUtil.fma(a[i], b[i], sum);
-      norm1 = MathUtil.fma(a[i], a[i], norm1);
-      norm2 = MathUtil.fma(b[i], b[i], norm2);
+      ts = MathUtil.fma(a[i], b[i], ts);
+      t1 = MathUtil.fma(a[i], a[i], t1);
+      t2 = MathUtil.fma(b[i], b[i], t2);
     }
-    return MathUtil.cosineFromNorms(sum, norm1, norm2);
+    return MathUtil.cosineFromNorms(sum + ts, norm1 + t1, norm2 + t2);
   }
 
   /** SIMD Q4_0 by Q8_0 GEMV with one activation quantization shared by all rows. */
