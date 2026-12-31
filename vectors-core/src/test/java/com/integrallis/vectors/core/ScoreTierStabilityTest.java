@@ -33,6 +33,10 @@ import org.junit.jupiter.params.provider.ValueSource;
  * the first call here would not be interpreted and a tier change could not be observed. Each lane
  * runs in its own fork: the preferred species, 128-bit lanes, and the forced scalar provider, which
  * are the CI portability lanes. Background compilation is off so the hot pass reads compiled code.
+ *
+ * <p>Two checks keep a green run from being vacuous: the probe refuses a lane whose provider does
+ * not match its label, and a raw {@code reduceLanes(ADD)} positive control must change bits, which
+ * proves C2 compiled the probe. Inherited {@code JAVA_TOOL_OPTIONS} are cleared for the fork.
  */
 @Tag("unit")
 class ScoreTierStabilityTest {
@@ -53,8 +57,15 @@ class ScoreTierStabilityTest {
     command.add("-cp");
     command.add(System.getProperty("java.class.path"));
     command.add(ScoreTierStabilityProbe.class.getName());
+    command.add(lane);
 
-    Process process = ForkedJvmCoverage.process(command).redirectErrorStream(true).start();
+    ProcessBuilder builder = ForkedJvmCoverage.process(command).redirectErrorStream(true);
+    // CI portability lanes set JAVA_TOOL_OPTIONS (for example -Dvectors.forceScalar=true); a fork
+    // inheriting it would run that lane under every label, and a JIT flag there could keep C2 out.
+    builder.environment().remove("JAVA_TOOL_OPTIONS");
+    builder.environment().remove("JDK_JAVA_OPTIONS");
+    builder.environment().remove("_JAVA_OPTIONS");
+    Process process = builder.start();
     String output;
     boolean completed;
     try {
@@ -66,6 +77,6 @@ class ScoreTierStabilityTest {
     System.out.print(output);
     assertThat(completed).as("probe timed out; output:%n%s", output).isTrue();
     assertThat(process.exitValue()).as("lane %s probe output:%n%s", lane, output).isZero();
-    assertThat(output).contains("bit-stable across JIT tiers");
+    assertThat(output).contains("bit-stable across JIT tiers; positive control changed");
   }
 }

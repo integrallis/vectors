@@ -22,6 +22,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.SplittableRandom;
+import jdk.incubator.vector.FloatVector;
+import jdk.incubator.vector.VectorOperators;
 
 /**
  * Fresh-JVM probe used by {@link ScoreTierStabilityTest}: every public score kernel must return the
@@ -64,9 +66,21 @@ final class ScoreTierStabilityProbe {
     int[] score(Case c);
   }
 
+  /**
+   * Positive control: a raw {@code reduceLanes(ADD)} dot product, which leaves the lane order to
+   * the JIT tier. It must come out UNSTABLE. If it is stable, C2 never compiled the probe (for
+   * example under {@code -XX:TieredStopAtLevel=1} or {@code -Xint}) and every STABLE line is
+   * vacuous.
+   */
+  static final String CONTROL = "CONTROL raw reduceLanes(ADD) dot";
+
   public static void main(String[] args) {
+    String lane = args.length == 0 ? "preferred" : args[0];
+    checkLane(lane);
     List<Case> cases = cases();
     Map<String, Scorer> scorers = scorers();
+    scorers.put(CONTROL, c -> one(rawReduceLanesDot(c.query(), c.rows()[0])));
+    System.out.println("lane=" + lane);
     System.out.println(
         "provider="
             + VectorizationProvider.buildToggleSummary(VectorizationProvider.getInstance())
@@ -121,12 +135,66 @@ final class ScoreTierStabilityProbe {
               + " "
               + nullToEmpty(first);
       System.out.println((changed == 0 ? "STABLE   " : "UNSTABLE ") + line);
-      if (changed != 0) unstable.add(scorer.getKey());
+      if (scorer.getKey().equals(CONTROL)) {
+        if (changed == 0) {
+          throw new AssertionError(
+              "positive control stayed stable: C2 did not compile the probe, so the stability"
+                  + " results prove nothing (JVM arguments: "
+                  + java.lang.management.ManagementFactory.getRuntimeMXBean().getInputArguments()
+                  + ")");
+        }
+      } else if (changed != 0) {
+        unstable.add(scorer.getKey());
+      }
     }
     if (!unstable.isEmpty()) {
       throw new AssertionError("score bits changed between cold and hot calls: " + unstable);
     }
-    System.out.println("all " + scorers.size() + " scorers bit-stable across JIT tiers");
+    System.out.println(
+        "all "
+            + (scorers.size() - 1)
+            + " scorers bit-stable across JIT tiers; positive control changed");
+  }
+
+  /** The lane label must describe the provider that actually ran. */
+  private static void checkLane(String lane) {
+    boolean panama = VectorizationProvider.isPanamaEnabled();
+    int bits = panama ? PanamaVectorUtilSupport.FLOAT_SPECIES.vectorBitSize() : 0;
+    boolean ok =
+        switch (lane) {
+          case "preferred" ->
+              panama
+                  && System.getProperty("vectors.maxBits") == null
+                  && System.getProperty("vectors.forceScalar") == null;
+          case "maxBits=128" -> panama && bits == 128;
+          case "forceScalar" -> !panama && VectorizationProvider.isForcedScalar();
+          default -> false;
+        };
+    if (!ok) {
+      throw new AssertionError(
+          "lane "
+              + lane
+              + " ran panama="
+              + panama
+              + " floatBits="
+              + bits
+              + " with JVM arguments "
+              + java.lang.management.ManagementFactory.getRuntimeMXBean().getInputArguments());
+    }
+  }
+
+  private static float rawReduceLanesDot(float[] a, float[] b) {
+    var species = PanamaVectorUtilSupport.FLOAT_SPECIES;
+    FloatVector accumulator = FloatVector.zero(species);
+    int limit = species.loopBound(a.length);
+    for (int i = 0; i < limit; i += species.length()) {
+      accumulator =
+          FloatVector.fromArray(species, a, i)
+              .fma(FloatVector.fromArray(species, b, i), accumulator);
+    }
+    float sum = accumulator.reduceLanes(VectorOperators.ADD);
+    for (int i = limit; i < a.length; i++) sum = Math.fma(a[i], b[i], sum);
+    return sum;
   }
 
   private static String nullToEmpty(String value) {
