@@ -188,17 +188,20 @@ public final class ManifestMigration {
   }
 
   /**
-   * Rewrites one version 4, 5 or 6 manifest as the current version.
+   * Returns a version 4, 5 or 6 manifest header rewritten as the current version, validated,
+   * without touching any file. Used by {@link #migrate} and by {@link
+   * Manifest#fromBytesAcceptingOlder} for generations pulled from object storage that an older
+   * build shipped.
    *
-   * <p>The old header is copied forward verbatim up to the recipe fields, so every value the
-   * collection already carried — offsets, lengths, per-file CRCs, the creation timestamp — survives
-   * exactly. Only the version, the header length, the new recipe region and the self CRC are
-   * written. Version 4 has no recipe to claim; version 5's and 6's recipe survives unchanged. Only
-   * version 6 may carry the segmented-payload flag. No older version carries an HNSW seed.
+   * @param old the old header bytes
+   * @param fromVersion its version, which must be 4, 5 or 6
+   * @param where a description of the source, for error messages
+   * @throws IOException if the header is malformed or fails its own self CRC
    */
-  private static void upgradeToCurrent(Path generation, int fromVersion) throws IOException {
-    Path manifestFile = generation.resolve(FileFormat.MANIFEST_FILE);
-    byte[] old = Files.readAllBytes(manifestFile);
+  static byte[] upgradedBytes(byte[] old, int fromVersion, String where) throws IOException {
+    if (fromVersion < OLDEST_SUPPORTED || fromVersion >= FileFormat.VERSION_MANIFEST) {
+      throw new IOException(where + " has manifest version " + fromVersion + ", not 4 to 6");
+    }
     int oldHeaderSize = fromVersion == 4 ? V4_HEADER_SIZE : V5_HEADER_SIZE;
     int oldSelfCrcOffset = fromVersion == 4 ? V4_SELF_CRC_OFFSET : V5_SELF_CRC_OFFSET;
     int allowedFlags =
@@ -206,8 +209,7 @@ public final class ManifestMigration {
             ? Manifest.FLAG_VECTORS_NORMALIZED | Manifest.FLAG_SEGMENTED_PAYLOADS
             : Manifest.FLAG_VECTORS_NORMALIZED;
     if (old.length != oldHeaderSize) {
-      throw new IOException(
-          "manifest at " + manifestFile + " has invalid length for version " + fromVersion);
+      throw new IOException(where + " has invalid length for version " + fromVersion);
     }
 
     ByteBuffer oldBuf = ByteBuffer.wrap(old).order(ByteOrder.LITTLE_ENDIAN);
@@ -215,8 +217,7 @@ public final class ManifestMigration {
         || oldBuf.getInt(4) != fromVersion
         || oldBuf.getInt(8) != oldHeaderSize
         || (oldBuf.getInt(12) & ~allowedFlags) != 0) {
-      throw new IOException(
-          "invalid version " + fromVersion + " manifest header at " + manifestFile);
+      throw new IOException("invalid version " + fromVersion + " manifest header: " + where);
     }
     int storedSelfCrc = oldBuf.getInt(oldSelfCrcOffset);
     CRC32 check = new CRC32();
@@ -225,8 +226,7 @@ public final class ManifestMigration {
       // Refuse rather than propagate: migrating a corrupt header would launder the corruption into
       // a manifest that passes its own checksum.
       throw new IOException(
-          "manifest at "
-              + manifestFile
+          where
               + " fails its own version "
               + fromVersion
               + " self CRC; it is corrupt and must not be migrated");
@@ -242,7 +242,23 @@ public final class ManifestMigration {
     CRC32 self = new CRC32();
     self.update(upgraded, 0, Manifest.SELF_CRC_OFFSET);
     out.putInt(Manifest.SELF_CRC_OFFSET, (int) self.getValue());
-    Manifest.fromBytes(upgraded); // Validate semantic fields before writing anything.
+    Manifest.fromBytes(upgraded); // Validate semantic fields before anything uses them.
+    return upgraded;
+  }
+
+  /**
+   * Rewrites one version 4, 5 or 6 manifest as the current version.
+   *
+   * <p>The old header is copied forward verbatim up to the recipe fields, so every value the
+   * collection already carried — offsets, lengths, per-file CRCs, the creation timestamp — survives
+   * exactly. Only the version, the header length, the new recipe region and the self CRC are
+   * written. Version 4 has no recipe to claim; version 5's and 6's recipe survives unchanged. Only
+   * version 6 may carry the segmented-payload flag. No older version carries an HNSW seed.
+   */
+  private static void upgradeToCurrent(Path generation, int fromVersion) throws IOException {
+    Path manifestFile = generation.resolve(FileFormat.MANIFEST_FILE);
+    byte[] old = Files.readAllBytes(manifestFile);
+    byte[] upgraded = upgradedBytes(old, fromVersion, "manifest at " + manifestFile);
 
     // Keep the original so the collection can go back to the build that wrote it.
     Path backup = generation.resolve(FileFormat.MANIFEST_FILE + ".v" + fromVersion + ".bak");

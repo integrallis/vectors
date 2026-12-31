@@ -154,6 +154,34 @@ public record VectorCollectionConfig(
   }
 
   /**
+   * Returns this configuration with its HNSW seed replaced by one recorded in a generation, unless
+   * the seed was set explicitly on the builder (#231). A seed carried forward this way is still
+   * inherited, so a later generation can replace it again.
+   */
+  public VectorCollectionConfig withInheritedHnswSeed(long recordedSeed) {
+    if (hnswParams == null || hnswParams.seedExplicit() || hnswParams.seed() == recordedSeed) {
+      return this;
+    }
+    return new VectorCollectionConfig(
+        dimension,
+        metric,
+        indexType,
+        quantizerKind,
+        autoCommitThreshold,
+        storageRoot,
+        new HnswParams(
+            hnswParams.m(), hnswParams.efConstruction(), hnswParams.threads(), recordedSeed, false),
+        vamanaParams,
+        quantizerParams,
+        ivfParams,
+        cuvsParams,
+        ivfPqParams,
+        normalizeCosineVectors,
+        quantizedOnly,
+        recipe);
+  }
+
+  /**
    * 13-arg convenience constructor that defaults {@link #quantizedOnly()} to {@code false} (the
    * full-precision vectors are kept alongside any quantized codes, which is what a queryable
    * collection wants). Preserves the shape of every call site written before {@code quantizedOnly}
@@ -529,8 +557,12 @@ public record VectorCollectionConfig(
    *     cores for large builds, single-threaded for small ones); explicit values must be {@code >=
    *     1}, where {@code 1} forces deterministic single-threaded construction.
    * @param seed random seed for node levels in full builds and appends
+   * @param seedExplicit whether the seed was set explicitly ({@code hnswSeed}). An inherited seed
+   *     (the default, or one read from a generation) follows the newest generation the collection
+   *     opens or refreshes to; an explicit one is kept and recorded by the next commit.
    */
-  public record HnswParams(int m, int efConstruction, int threads, long seed) {
+  public record HnswParams(
+      int m, int efConstruction, int threads, long seed, boolean seedExplicit) {
 
     /**
      * Seed used when none is given. It is the constant appends have always drawn levels from, so a
@@ -551,9 +583,14 @@ public record VectorCollectionConfig(
       }
     }
 
-    /** Convenience constructor using {@link #DEFAULT_SEED}. */
+    /** Constructor with an explicit seed. */
+    public HnswParams(int m, int efConstruction, int threads, long seed) {
+      this(m, efConstruction, threads, seed, true);
+    }
+
+    /** Convenience constructor using {@link #DEFAULT_SEED} as an inherited seed. */
     public HnswParams(int m, int efConstruction, int threads) {
-      this(m, efConstruction, threads, DEFAULT_SEED);
+      this(m, efConstruction, threads, DEFAULT_SEED, false);
     }
 
     /** Convenience constructor defaulting to single-threaded (deterministic) construction. */

@@ -170,7 +170,9 @@ public final class GenerationSync {
     if (manifestBytes == null) {
       throw new IOException("published generation has no manifest");
     }
-    Manifest manifest = Manifest.fromBytes(manifestBytes);
+    // A leader that has not been upgraded yet ships older manifests; read them as recording no
+    // HNSW seed and store them locally in the current format (#231).
+    Manifest manifest = Manifest.fromBytesAcceptingOlder(manifestBytes);
     if (manifest.generationNumber() != generationNumber) {
       throw new IOException("requested generation and manifest generations disagree");
     }
@@ -178,7 +180,7 @@ public final class GenerationSync {
     Path localGenDir = localRoot.resolve(genDirName);
     if (Files.exists(localGenDir)) {
       if (!java.util.Arrays.equals(
-          Files.readAllBytes(localGenDir.resolve(FileFormat.MANIFEST_FILE)), manifestBytes)) {
+          Files.readAllBytes(localGenDir.resolve(FileFormat.MANIFEST_FILE)), manifest.toBytes())) {
         throw new IOException("existing generation differs from remote manifest");
       }
       source.verifyExisting(localGenDir);

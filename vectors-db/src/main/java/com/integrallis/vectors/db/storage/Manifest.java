@@ -798,6 +798,44 @@ public record Manifest(
   }
 
   /**
+   * Parses a manifest that may come from an older build, as a follower does when it pulls a
+   * generation from object storage that a not-yet-upgraded leader shipped. Versions 4 to 6 are
+   * upgraded in memory exactly as {@link ManifestMigration} upgrades them on disk, so a version 6
+   * generation reads as recording no HNSW seed. A version newer than this build is refused with a
+   * message that says so, rather than the generic mismatch {@link #fromBytes} reports.
+   *
+   * <p>The local reader stays exact: {@link #fromBytes} still refuses every other version, so a
+   * collection on disk is upgraded only through an explicit migration.
+   *
+   * @throws IOException if the bytes are not a manifest this build can read
+   */
+  public static Manifest fromBytesAcceptingOlder(byte[] bytes) throws IOException {
+    Objects.requireNonNull(bytes, "bytes must not be null");
+    if (bytes.length < 8) {
+      throw new IOException("Manifest truncated: " + bytes.length + " bytes");
+    }
+    ByteBuffer head = ByteBuffer.wrap(bytes, 0, 8).order(ByteOrder.LITTLE_ENDIAN);
+    if (head.getInt(0) != FileFormat.MAGIC_MANIFEST) {
+      return fromBytes(bytes); // reports the magic mismatch
+    }
+    int version = head.getInt(4);
+    if (version > FileFormat.VERSION_MANIFEST) {
+      throw new IOException(
+          "Manifest version "
+              + version
+              + " was written by a newer vectors build; this build reads versions "
+              + ManifestMigration.OLDEST_SUPPORTED
+              + " to "
+              + FileFormat.VERSION_MANIFEST
+              + ". Upgrade every reader before the writer that ships to it.");
+    }
+    if (version == FileFormat.VERSION_MANIFEST || version < ManifestMigration.OLDEST_SUPPORTED) {
+      return fromBytes(bytes);
+    }
+    return fromBytes(ManifestMigration.upgradedBytes(bytes, version, "shipped manifest"));
+  }
+
+  /**
    * Writes this manifest to {@code file} and fsyncs before returning. The file is opened with
    * {@link StandardOpenOption#CREATE_NEW}, so this is a one-shot write: reinvoking it on an
    * existing path is a programmer error, not an overwrite.
