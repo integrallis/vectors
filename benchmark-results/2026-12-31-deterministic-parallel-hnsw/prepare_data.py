@@ -13,7 +13,11 @@ record = {}
 for name, sha in SOURCES.items():
     src = out / f"{name}.hdf5"
     if not src.exists():
-        urllib.request.urlretrieve(f"https://ann-benchmarks.com/{name}.hdf5", src)
+        # The site answers 403 to urllib's default User-Agent (observed 2026-12-31).
+        req = urllib.request.Request(f"https://ann-benchmarks.com/{name}.hdf5", headers={"User-Agent": "curl/8"})
+        with urllib.request.urlopen(req) as r, src.open("wb") as w:
+            while chunk := r.read(1 << 20):
+                w.write(chunk)
     got = hashlib.file_digest(src.open("rb"), "sha256").hexdigest()
     if got != sha:
         raise SystemExit(f"{src}: sha256 {got} != {sha}")
