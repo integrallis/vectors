@@ -329,6 +329,11 @@ public final class GenerationDirectory {
       throw new IOException(
           "in-flight tmp generation directory already exists (run recover() first): " + tmpDir);
     }
+    // Every generation this build publishes is current-format, whoever asks: a commit, a pull, a
+    // restore. Older retained manifests are upgraded first, so an older build refuses the
+    // collection instead of walking CURRENT back past this generation (#231). Before, not after:
+    // a crash in between leaves only current-format manifests.
+    ManifestMigration.upgradeRetainedGenerations(storageRoot);
 
     Files.createDirectory(tmpDir);
     try {

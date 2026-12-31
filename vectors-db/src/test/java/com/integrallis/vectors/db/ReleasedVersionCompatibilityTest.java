@@ -122,6 +122,79 @@ class ReleasedVersionCompatibilityTest {
   }
 
   @Test
+  void aFollowerThatPullsANewerGenerationIsRefusedByTheOlderRelease() throws Exception {
+    // The follower holds version 6 generations its 0.1.52 self pulled; this build then pulls a
+    // version 7 generation into it. 0.1.52 must refuse the follower, not walk CURRENT back.
+    Path remote = dir.resolve("remote");
+    Path leader = dir.resolve("leader");
+    Path follower = dir.resolve("follower");
+    assertThat(released("shipLegacy", remote, leader)).isEqualTo("size=780");
+    assertThat(released("follow", remote, follower)).isEqualTo("size=780");
+
+    var backend = new LocalFileStorageBackend(remote);
+    GenerationShippingSubscriber shipper = new GenerationShippingSubscriber(backend, "");
+    try (VectorCollection c = builder(leader).replicateTo(shipper).build()) {
+      float[][] rows = rows();
+      for (int i = 800; i < 850; i++) c.add(Document.of("v" + i, rows[i], "t" + i));
+      c.commit();
+    } finally {
+      shipper.close();
+    }
+    long shipped = GenerationSync.currentGeneration(backend, "");
+    assertThat(GenerationSync.pull(backend, "", follower)).isEqualTo(shipped);
+
+    assertThat(released("open", follower))
+        .as("0.1.52 must refuse the follower, not roll it back")
+        .startsWith("ERROR")
+        .contains("manifest format version 7");
+    try (VectorCollection c = builder(follower).build()) {
+      assertThat(c.size()).isEqualTo(830);
+    }
+  }
+
+  @Test
+  void advancingCurrentToAnAlreadyPulledGenerationAlsoUpgradesOlderManifests() throws Exception {
+    // The other publishing branch of pull: the generation directory is already local but CURRENT
+    // still points at an older generation.
+    Path remote = dir.resolve("remote");
+    Path leader = dir.resolve("leader");
+    Path follower = dir.resolve("follower");
+    released("shipLegacy", remote, leader);
+    released("follow", remote, follower);
+    long olderCurrent = GenerationDirectory.readCurrent(follower);
+    var backend = new LocalFileStorageBackend(remote);
+    GenerationShippingSubscriber shipper = new GenerationShippingSubscriber(backend, "");
+    try (VectorCollection c = builder(leader).replicateTo(shipper).build()) {
+      float[][] rows = rows();
+      for (int i = 800; i < 850; i++) c.add(Document.of("v" + i, rows[i], "t" + i));
+      c.commit();
+    } finally {
+      shipper.close();
+    }
+    long shipped = GenerationSync.pull(backend, "", follower);
+    // Put the follower back in the half-published state: older manifests at version 6 (from their
+    // .bak copies) and CURRENT at the older generation, with the new directory already present.
+    try (Stream<Path> gens = Files.list(follower)) {
+      for (Path gen : gens.filter(p -> p.getFileName().toString().startsWith("gen-")).toList()) {
+        Path bak = gen.resolve(FileFormat.MANIFEST_FILE + ".v6.bak");
+        if (Files.exists(bak)) {
+          Files.copy(
+              bak,
+              gen.resolve(FileFormat.MANIFEST_FILE),
+              java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+          Files.delete(bak);
+        }
+      }
+    }
+    GenerationDirectory.writeCurrentAtomic(follower, olderCurrent);
+    assertThat(version(follower.resolve(FileFormat.generationDirName(olderCurrent)))).isEqualTo(6);
+
+    assertThat(GenerationSync.pull(backend, "", follower)).isEqualTo(shipped);
+    assertThat(version(follower.resolve(FileFormat.generationDirName(olderCurrent)))).isEqualTo(7);
+    assertThat(released("open", follower)).startsWith("ERROR");
+  }
+
+  @Test
   void recoveryDoesNotFallBackPastAGenerationANewerBuildWrote() throws Exception {
     // Protects the next format bump the way 0.1.52 was not protected against this one.
     Path root = dir.resolve("collection");
