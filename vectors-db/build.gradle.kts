@@ -51,3 +51,26 @@ val shippingScalarTest by tasks.registering(Test::class) {
 }
 
 tasks.named("check") { dependsOn(shippingScalarTest) }
+
+// The released 0.1.52 artifacts, run in a forked JVM by the cross-version tests (#231): a
+// collection this build commits to must be refused by 0.1.52, never rolled back. A detached
+// configuration, because a dependency on this module's own coordinates (this build's version is
+// also 0.1.52) would otherwise resolve to this project instead of the published jar.
+val released0152 =
+    configurations.detachedConfiguration(dependencies.create("com.integrallis:vectors-db:0.1.52")).apply {
+        attributes {
+            attribute(Usage.USAGE_ATTRIBUTE, objects.named(Usage.JAVA_RUNTIME))
+            attribute(Category.CATEGORY_ATTRIBUTE, objects.named(Category.LIBRARY))
+        }
+    }
+
+tasks.withType<Test>().configureEach {
+    inputs.files(released0152).withPropertyName("released0152").withNormalizer(ClasspathNormalizer::class)
+    jvmArgumentProviders.add(
+        CommandLineArgumentProvider { listOf("-Dvectors.released0152.classpath=" + released0152.asPath) })
+}
+
+tasks.register("printReleased0152") {
+    val cp = released0152
+    doLast { cp.files.forEach { println(it) } }
+}

@@ -135,6 +135,48 @@ class ShippedHnswSeedTest {
   }
 
   @Test
+  void followerPullsAVersion5GenerationThatTheLocalReaderWouldRefuse() throws Exception {
+    // Versions 4 and 5 are not read locally without a migration, but a follower must still pull
+    // them from a leader that old. Built from a generation this build shipped, rewritten as the
+    // version 5 header it extends.
+    Path transport = dir.resolve("remote");
+    var backend = new LocalFileStorageBackend(transport);
+    GenerationShippingSubscriber shipper = new GenerationShippingSubscriber(backend, "");
+    try (VectorCollection leader =
+        VectorCollection.builder()
+            .dimension(DIM)
+            .metric(SimilarityFunction.EUCLIDEAN)
+            .indexType(IndexType.FLAT)
+            .storagePath(dir.resolve("leader"))
+            .replicateTo(shipper)
+            .build()) {
+      for (int i = 0; i < 20; i++) leader.add(Document.of("v" + i, vec(i)));
+      leader.commit();
+    } finally {
+      shipper.close();
+    }
+    long generation = GenerationSync.currentGeneration(backend, "");
+    String key = FileFormat.generationDirName(generation) + "/" + FileFormat.MANIFEST_FILE;
+    byte[] v5 = java.util.Arrays.copyOf(backend.get(key), 200);
+    ByteBuffer buf = ByteBuffer.wrap(v5).order(ByteOrder.LITTLE_ENDIAN);
+    buf.putInt(4, 5).putInt(8, 200).putInt(12, buf.getInt(12) & 0x1);
+    CRC32 crc = new CRC32();
+    crc.update(v5, 0, 196);
+    buf.putInt(196, (int) crc.getValue());
+    backend.put(key, v5);
+
+    Path follower = dir.resolve("follower");
+    assertThat(GenerationSync.pull(backend, "", follower)).isEqualTo(generation);
+    Manifest local =
+        Manifest.readFrom(
+            follower
+                .resolve(FileFormat.generationDirName(generation))
+                .resolve(FileFormat.MANIFEST_FILE));
+    assertThat(local.liveCount()).isEqualTo(20);
+    assertThat(local.hnswSeed()).isEmpty();
+  }
+
+  @Test
   void aSecondPullOfTheSameVersion6GenerationIsANoOp() throws Exception {
     Path remote = copyFixture("shipped-v6-0.1.52");
     var backend = new LocalFileStorageBackend(remote);

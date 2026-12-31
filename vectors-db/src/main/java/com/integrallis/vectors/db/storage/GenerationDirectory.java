@@ -597,6 +597,7 @@ public final class GenerationDirectory {
     long currentGen = readCurrent(storageRoot);
     if (currentGen >= 0) {
       Path genDir = storageRoot.resolve(FileFormat.generationDirName(currentGen));
+      refuseNewerManifest(storageRoot, genDir);
       Manifest manifest = tryReadManifest(genDir);
       if (manifest != null
           && manifest.generationNumber() == currentGen
@@ -614,6 +615,7 @@ public final class GenerationDirectory {
     candidates.sort(Comparator.reverseOrder());
     for (long candidate : candidates) {
       Path genDir = storageRoot.resolve(FileFormat.generationDirName(candidate));
+      refuseNewerManifest(storageRoot, genDir);
       Manifest manifest = tryReadManifest(genDir);
       if (manifest != null
           && manifest.generationNumber() == candidate
@@ -655,6 +657,28 @@ public final class GenerationDirectory {
   // ---------------------------------------------------------------------------
   // Helpers.
   // ---------------------------------------------------------------------------
+
+  /**
+   * Refuses to walk recovery back past a generation a newer build wrote. Skipping it as "corrupt"
+   * would silently serve an older generation and lose every commit since: 0.1.52 did exactly that
+   * to collections this build had committed to, until #231 rewrote their older manifests.
+   */
+  private static void refuseNewerManifest(Path storageRoot, Path genDir) throws IOException {
+    Integer version = peekManifestVersion(genDir);
+    if (version != null && version > FileFormat.VERSION_MANIFEST) {
+      throw new IOException(
+          "collection at "
+              + storageRoot
+              + " has a generation written with manifest format version "
+              + version
+              + " ("
+              + genDir.getFileName()
+              + "); this build reads up to version "
+              + FileFormat.VERSION_MANIFEST
+              + ". It was written by a newer build; upgrade vectors to open it. Recovery does not"
+              + " fall back to an older generation, because that would discard the newer commits.");
+    }
+  }
 
   /**
    * Returns the list of {@code gen-NNNNNNNNNNNNNNNN} sub-directories directly under {@code

@@ -273,6 +273,29 @@ class ManifestTest {
     }
 
     @Test
+    void aNewerVersionIsReportedAsWrittenByANewerBuild() {
+      byte[] encoded = sample().toBytes();
+      ByteBuffer.wrap(encoded)
+          .order(ByteOrder.LITTLE_ENDIAN)
+          .putInt(4, FileFormat.VERSION_MANIFEST + 1);
+      assertThatIOException()
+          .isThrownBy(() -> Manifest.fromBytes(encoded))
+          .withMessageContaining("newer vectors build");
+    }
+
+    @Test
+    void version6IsReadDirectlyAsRecordingNoSeed() throws IOException {
+      Manifest original = sample();
+      byte[] v6 = java.util.Arrays.copyOf(original.toBytes(), 200);
+      ByteBuffer buf = ByteBuffer.wrap(v6).order(ByteOrder.LITTLE_ENDIAN);
+      buf.putInt(4, 6).putInt(8, 200).putInt(12, buf.getInt(12) & 0x3);
+      buf.putInt(196, (int) Checksums.ofBytes(v6, 0, 196));
+      Manifest read = Manifest.fromBytes(v6);
+      assertThat(read.hnswSeed()).isEmpty();
+      assertThat(read).isEqualTo(original);
+    }
+
+    @Test
     void seedBytesWithoutTheSeedFlagAreRejected() {
       byte[] encoded = sample().toBytes();
       ByteBuffer buf = ByteBuffer.wrap(encoded).order(ByteOrder.LITTLE_ENDIAN);

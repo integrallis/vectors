@@ -708,6 +708,16 @@ public record Manifest(
               FileFormat.MAGIC_MANIFEST, magic));
     }
     int version = buf.getInt();
+    if (version > FileFormat.VERSION_MANIFEST) {
+      throw new IOException(
+          "Manifest version "
+              + version
+              + " was written by a newer vectors build; this build reads versions "
+              + READABLE_PREVIOUS_VERSION
+              + " and "
+              + FileFormat.VERSION_MANIFEST
+              + ". Upgrade every reader before the writer that ships to it.");
+    }
     if (version != FileFormat.VERSION_MANIFEST) {
       throw new IOException(
           "Manifest version mismatch: expected "

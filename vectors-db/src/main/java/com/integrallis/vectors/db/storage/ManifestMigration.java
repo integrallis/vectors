@@ -142,6 +142,52 @@ public final class ManifestMigration {
   }
 
   /**
+   * Upgrades every retained generation older than this build writes, keeping each old header as
+   * {@code manifest.bin.v<n>.bak}, and returns how many were upgraded. A generation whose header
+   * fails its own validation is left untouched: no build can serve it.
+   *
+   * <p>Called before a collection's first commit in the current format (#231). Without it a version
+   * 6 build that opens the collection again finds a CURRENT it cannot read, walks back to the
+   * newest version 6 generation, and silently loses every commit since; with every retained
+   * manifest at the current version it refuses to open instead.
+   *
+   * @param collectionRoot the collection's storage path
+   * @return the number of generations upgraded
+   * @throws IOException if the root cannot be listed or a manifest cannot be replaced
+   */
+  public static int upgradeRetainedGenerations(Path collectionRoot) throws IOException {
+    Objects.requireNonNull(collectionRoot, "collectionRoot");
+    if (!Files.isDirectory(collectionRoot)) {
+      return 0;
+    }
+    List<Path> generations;
+    try (var stream = Files.list(collectionRoot)) {
+      generations =
+          stream
+              .filter(Files::isDirectory)
+              .filter(p -> p.getFileName().toString().startsWith(FileFormat.GENERATION_DIR_PREFIX))
+              .sorted()
+              .toList();
+    }
+    int upgraded = 0;
+    for (Path generation : generations) {
+      Integer version = GenerationDirectory.peekManifestVersion(generation);
+      if (version == null || version < OLDEST_SUPPORTED || version >= FileFormat.VERSION_MANIFEST) {
+        continue;
+      }
+      byte[] old = Files.readAllBytes(generation.resolve(FileFormat.MANIFEST_FILE));
+      try {
+        upgradedBytes(old, version, "manifest in " + generation);
+      } catch (IOException corrupt) {
+        continue; // fails its own checks: unservable by any build, so nothing to protect
+      }
+      upgradeToCurrent(generation, version);
+      upgraded++;
+    }
+    return upgraded;
+  }
+
+  /**
    * Whether any generation under {@code collectionRoot} is older than this build writes.
    *
    * @param collectionRoot the collection's storage path

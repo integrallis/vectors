@@ -387,7 +387,8 @@ final class ChunkedGenerationTransport {
         throw new IOException("invalid embedded manifest length");
       }
       byte[] manifestBytes = input.readNBytes(manifestLength);
-      Manifest manifest = Manifest.fromBytesAcceptingOlder(manifestBytes);
+      // Chunked recipes postdate version 6, which fromBytes reads directly; nothing older exists.
+      Manifest manifest = Manifest.fromBytes(manifestBytes);
       var descriptors = new LinkedHashMap<String, byte[]>();
       if (manifest.segmentedPayloads()) {
         for (var kind : SegmentedPayload.Kind.values()) {
