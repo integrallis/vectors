@@ -20,6 +20,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import java.lang.management.ManagementFactory;
 import java.util.SplittableRandom;
 import jdk.incubator.vector.FloatVector;
+import jdk.incubator.vector.VectorOperators;
 import jdk.incubator.vector.VectorSpecies;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -178,21 +179,8 @@ class CosineAllocationTest {
 
   // Arithmetic oracle copied from 4bc505b, before removal of the temporary result arrays.
   // Comparing raw finite values catches changes to FMA grouping, reductions and scalar tails.
-  // #237: its lane sums were reduceLanes(ADD), whose order is the JIT tier's choice, so the
-  // interpreted oracle summed sequentially and the compiled one did not. They are now the
-  // split-half tree written out below, independent of the production helper, which the
-  // compiled reduceLanes(ADD) already matched on every tested host.
   private static final class LegacyCosine {
     private static final VectorSpecies<Float> FLOAT_SPECIES = PanamaVectorUtilSupport.FLOAT_SPECIES;
-
-    /** Lane i plus lane i + n/2, halving until one lane remains. */
-    private static float splitHalfSum(FloatVector vector) {
-      float[] lanes = vector.toArray();
-      for (int width = lanes.length / 2; width >= 1; width /= 2) {
-        for (int lane = 0; lane < width; lane++) lanes[lane] = lanes[lane] + lanes[lane + width];
-      }
-      return lanes[0];
-    }
 
     private static FloatVector fma(FloatVector a, FloatVector b, FloatVector c) {
       return PanamaVectorUtilSupport.fma(a, b, c);
@@ -283,9 +271,9 @@ class CosineAllocationTest {
       }
 
       return new float[] {
-        splitHalfSum(s0.add(s1).add(s2.add(s3))),
-        splitHalfSum(n1_0.add(n1_1).add(n1_2.add(n1_3))),
-        splitHalfSum(n2_0.add(n2_1).add(n2_2.add(n2_3)))
+        s0.add(s1).add(s2.add(s3)).reduceLanes(VectorOperators.ADD),
+        n1_0.add(n1_1).add(n1_2.add(n1_3)).reduceLanes(VectorOperators.ADD),
+        n2_0.add(n2_1).add(n2_2.add(n2_3)).reduceLanes(VectorOperators.ADD)
       };
     }
 
@@ -301,7 +289,11 @@ class CosineAllocationTest {
         n1 = fma(va, va, n1);
         n2 = fma(vb, vb, n2);
       }
-      return new float[] {splitHalfSum(s), splitHalfSum(n1), splitHalfSum(n2)};
+      return new float[] {
+        s.reduceLanes(VectorOperators.ADD),
+        n1.reduceLanes(VectorOperators.ADD),
+        n2.reduceLanes(VectorOperators.ADD)
+      };
     }
   }
 }

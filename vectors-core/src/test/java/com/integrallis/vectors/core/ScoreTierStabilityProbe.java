@@ -75,7 +75,7 @@ final class ScoreTierStabilityProbe {
   static final String CONTROL = "CONTROL raw reduceLanes(ADD) dot";
 
   public static void main(String[] args) {
-    String lane = args.length == 0 ? "preferred" : args[0];
+    String lane = args.length == 0 ? "deterministic" : args[0];
     checkLane(lane);
     List<Case> cases = cases();
     Map<String, Scorer> scorers = scorers();
@@ -159,14 +159,16 @@ final class ScoreTierStabilityProbe {
   /** The lane label must describe the provider that actually ran. */
   private static void checkLane(String lane) {
     boolean panama = VectorizationProvider.isPanamaEnabled();
+    boolean deterministic =
+        VectorizationProvider.getInstance() instanceof DeterministicPanamaVectorUtilSupport;
     int bits = panama ? PanamaVectorUtilSupport.FLOAT_SPECIES.vectorBitSize() : 0;
     boolean ok =
         switch (lane) {
-          case "preferred" ->
-              panama
+          case "deterministic" ->
+              deterministic
                   && System.getProperty("vectors.maxBits") == null
                   && System.getProperty("vectors.forceScalar") == null;
-          case "maxBits=128" -> panama && bits == 128;
+          case "deterministic maxBits=128" -> deterministic && bits == 128;
           case "forceScalar" -> !panama && VectorizationProvider.isForcedScalar();
           default -> false;
         };
@@ -176,6 +178,8 @@ final class ScoreTierStabilityProbe {
               + lane
               + " ran panama="
               + panama
+              + " provider="
+              + VectorizationProvider.getInstance().getClass().getSimpleName()
               + " floatBits="
               + bits
               + " with JVM arguments "
