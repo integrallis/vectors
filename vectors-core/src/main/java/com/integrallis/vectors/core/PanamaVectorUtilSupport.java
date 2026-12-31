@@ -2178,28 +2178,43 @@ final class PanamaVectorUtilSupport implements VectorUtilSupport {
     return new AssertionError("unsupported float vector length: " + vector.length());
   }
 
+  // Rotations for the split-half sum: lane i is paired with lane i + distance, wrapping. One set
+  // per float shape, because reduceAdd is called with 128-, 256- and 512-bit vectors.
+  private static final VectorShuffle<Float> SUM_128_ROTATE_2 =
+      VectorShuffle.iota(FloatVector.SPECIES_128, 2, 1, true);
+  private static final VectorShuffle<Float> SUM_128_ROTATE_1 =
+      VectorShuffle.iota(FloatVector.SPECIES_128, 1, 1, true);
+  private static final VectorShuffle<Float> SUM_256_ROTATE_4 =
+      VectorShuffle.iota(FloatVector.SPECIES_256, 4, 1, true);
+  private static final VectorShuffle<Float> SUM_256_ROTATE_2 =
+      VectorShuffle.iota(FloatVector.SPECIES_256, 2, 1, true);
+  private static final VectorShuffle<Float> SUM_256_ROTATE_1 =
+      VectorShuffle.iota(FloatVector.SPECIES_256, 1, 1, true);
+  private static final VectorShuffle<Float> SUM_512_ROTATE_8 =
+      VectorShuffle.iota(FloatVector.SPECIES_512, 8, 1, true);
+  private static final VectorShuffle<Float> SUM_512_ROTATE_4 =
+      VectorShuffle.iota(FloatVector.SPECIES_512, 4, 1, true);
+  private static final VectorShuffle<Float> SUM_512_ROTATE_2 =
+      VectorShuffle.iota(FloatVector.SPECIES_512, 2, 1, true);
+  private static final VectorShuffle<Float> SUM_512_ROTATE_1 =
+      VectorShuffle.iota(FloatVector.SPECIES_512, 1, 1, true);
+
+  // One whole-vector rotate-and-add per halving down to four lanes, then the last two levels from
+  // lanes 0..3: lane i + 4 meets lane i first, so the order stays split-half.
   private static float reduceAdd4(FloatVector vector) {
-    return (vector.lane(2) + vector.lane(0)) + (vector.lane(3) + vector.lane(1));
+    vector = vector.add(vector.rearrange(SUM_128_ROTATE_2));
+    return vector.lane(0) + vector.lane(1);
   }
 
   private static float reduceAdd8(FloatVector vector) {
-    float even = (vector.lane(4) + vector.lane(0)) + (vector.lane(6) + vector.lane(2));
-    float odd = (vector.lane(5) + vector.lane(1)) + (vector.lane(7) + vector.lane(3));
-    return even + odd;
+    vector = vector.add(vector.rearrange(SUM_256_ROTATE_4));
+    return (vector.lane(0) + vector.lane(2)) + (vector.lane(1) + vector.lane(3));
   }
 
   private static float reduceAdd16(FloatVector vector) {
-    float lane0 = vector.lane(8) + vector.lane(0);
-    float lane1 = vector.lane(9) + vector.lane(1);
-    float lane2 = vector.lane(10) + vector.lane(2);
-    float lane3 = vector.lane(11) + vector.lane(3);
-    float lane4 = vector.lane(12) + vector.lane(4);
-    float lane5 = vector.lane(13) + vector.lane(5);
-    float lane6 = vector.lane(14) + vector.lane(6);
-    float lane7 = vector.lane(15) + vector.lane(7);
-    float even = (lane4 + lane0) + (lane6 + lane2);
-    float odd = (lane5 + lane1) + (lane7 + lane3);
-    return even + odd;
+    vector = vector.add(vector.rearrange(SUM_512_ROTATE_8));
+    vector = vector.add(vector.rearrange(SUM_512_ROTATE_4));
+    return (vector.lane(0) + vector.lane(2)) + (vector.lane(1) + vector.lane(3));
   }
 
   private static float q4_0Q8_0RowDot(
