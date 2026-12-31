@@ -94,3 +94,25 @@ Arms:        main 99ea9718, G, H, T. run-arms.sh with ROUNDS=1 FORKS=3, on one c
 - 2026-12-31T16:06:53Z run-arms.sh started (main/G/H/T, ROUNDS=1 FORKS=3).
 - 2026-12-31T16:43:18Z artifacts copied back to vps-cpx62-dev2/; server 184035551 deleted in the same command.
 - 2026-12-31T16:43:21Z firewall 12548920 deleted. Re-audit: neither remains. Shared slot released.
+
+## Round 4: qualifying run on the dedicated ccx33 (written before creation)
+
+```
+Round 3b direction (3 forks, shared vCPU):
+  - G was the best candidate: dot, L2 and matVecDot at or near main. Gaps: cosine dim=100 0.906 and
+    dim=384 0.964, L2 dim=100 0.973, matVecDot dim=128 1.043x.
+  - H (three-way cosine sums) was worse on cosine.
+  - T (independent tails) did not close L2 dim=100 (0.899). Both were dropped.
+Candidate:   G2 d05bd9ea (bench/237-cand-g2), which is G with per-width four-row helpers so they inline
+             under JaCoCo. Bit-equal to the PR (78/78 hot digests), cold/hot passes in all three lanes,
+             and the JaCoCo flat-scan check passes at 256 and 128 bits (248 B).
+Arms:        main 99ea9718, pr 0923363a, G2 d05bd9ea. run-arms.sh, ROUNDS=3, FORKS=5, 15 forks per arm.
+Pass rule:   Per cell, as in rounds 1 and 2: a difference only if the fork ranges are disjoint or
+             P <= 0.10 / >= 0.90.
+             G2 replaces pr on the PR branch if it is no worse than pr in every cell and better in at
+             least one.
+             The shipped arm "costs nothing measurable" only if no cell is slower than main under the
+             rule. Otherwise the table goes to the owner.
+Box:         one ccx33, fsn1, EUR 0.2612/h, expected ~1h45m, delete-by +4 h. Delete only the ids
+             recorded below.
+```
