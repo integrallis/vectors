@@ -16,7 +16,6 @@
 package com.integrallis.vectors.db.storage;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.integrallis.vectors.core.Document;
 import com.integrallis.vectors.core.SimilarityFunction;
@@ -38,9 +37,9 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
- * Reopens a collection written by the released vectors 0.1.52 (manifest version 6), which records
- * no HNSW seed. The fixture's bytes come from the Maven Central jars, through {@code
- * GenerateManifestV6Fixture}, not from this build.
+ * Opens a collection written by the released vectors 0.1.52 (manifest version 6), which records no
+ * HNSW seed: directly, and after an optional {@link ManifestMigration}. The fixture's bytes come
+ * from the Maven Central jars, through {@code GenerateManifestV6Fixture}, not from this build.
  */
 @Tag("unit")
 class ManifestV6UpgradeTest {
@@ -92,12 +91,40 @@ class ManifestV6UpgradeTest {
   }
 
   @Test
-  void version6CollectionIsRefusedWithoutMigration() throws Exception {
+  void version6CollectionOpensAndSearchesUnchangedThenWritesVersion7() throws Exception {
     Path root = fixtureCopy();
-    assertThatThrownBy(() -> open(root, false, null).close())
-        .rootCause()
-        .hasMessageContaining("manifest format version 6")
-        .hasMessageContaining("ManifestMigration");
+    Path newest = newestGeneration(root);
+    byte[] manifestBefore = Files.readAllBytes(newest.resolve(FileFormat.MANIFEST_FILE));
+    byte[] graphBefore = Files.readAllBytes(newest.resolve(FileFormat.GRAPH_FILE));
+    List<String> expected = Files.readAllLines(root.resolve("expected-answers.txt"));
+
+    try (VectorCollection c = open(root, false, null)) {
+      assertThat(c.size()).isEqualTo(300);
+      assertThat(c.get("v123").text()).isEqualTo("text-123");
+      assertThat(answers(c)).as("the 0.1.52 answers").isEqualTo(expected);
+      assertThat(c.config().hnswParams().seed())
+          .as("a version 6 generation records no seed")
+          .isEqualTo(VectorCollectionBuilder.DEFAULT_HNSW_SEED);
+    }
+    // Opening rewrote nothing.
+    assertThat(Files.readAllBytes(newest.resolve(FileFormat.MANIFEST_FILE)))
+        .isEqualTo(manifestBefore);
+    assertThat(Files.readAllBytes(newest.resolve(FileFormat.GRAPH_FILE))).isEqualTo(graphBefore);
+    assertThat(newest.resolve(FileFormat.MANIFEST_FILE + ".v6.bak")).doesNotExist();
+
+    try (VectorCollection c = open(root, false, 7L)) {
+      c.add(Document.of("extra", new float[] {1, 2, 3, 4, 5, 6, 7, 8}));
+      c.commit();
+    }
+    Path next = newestGeneration(root);
+    assertThat(next).isNotEqualTo(newest);
+    assertThat(GenerationDirectory.peekManifestVersion(next))
+        .isEqualTo(FileFormat.VERSION_MANIFEST);
+    assertThat(Manifest.readFrom(next.resolve(FileFormat.MANIFEST_FILE)).hnswSeed()).hasValue(7L);
+    try (VectorCollection c = open(root, false, null)) {
+      assertThat(c.size()).isEqualTo(301);
+      assertThat(c.config().hnswParams().seed()).isEqualTo(7L);
+    }
   }
 
   @Test
