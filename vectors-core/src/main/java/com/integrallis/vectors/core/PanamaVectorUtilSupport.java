@@ -2206,6 +2206,66 @@ final class PanamaVectorUtilSupport implements VectorUtilSupport {
   // lanes 0..3: lane i + 4 meets lane i first, so the order stays split-half.
   // In-lane XOR partners (lane i with lane i ^ k) give the same split-half pairs as rotations,
   // but only the first step crosses the 128-bit halves.
+  private static final int FLOAT_LANES = FLOAT_SPECIES.length();
+  private static final VectorShuffle<Float> ROWS_XOR_8 = rowsXor(8);
+  private static final VectorShuffle<Float> ROWS_XOR_4 = rowsXor(4);
+  private static final VectorShuffle<Float> ROWS_XOR_2 = rowsXor(2);
+  private static final VectorShuffle<Float> ROWS_XOR_1 = rowsXor(1);
+  private static final VectorMask<Float> ROWS_MASK_4 = rowsMask(4);
+  private static final VectorMask<Float> ROWS_MASK_2 = rowsMask(2);
+  private static final VectorMask<Float> ROWS_MASK_1 = rowsMask(1);
+  static final int ROW_SUM_LANE_0 = 0;
+  static final int ROW_SUM_LANE_1 = FLOAT_LANES >= 8 ? 4 : 2;
+  static final int ROW_SUM_LANE_2 = FLOAT_LANES >= 8 ? 2 : 1;
+  static final int ROW_SUM_LANE_3 = FLOAT_LANES >= 8 ? 6 : 3;
+
+  private static VectorShuffle<Float> rowsXor(int distance) {
+    return VectorShuffle.fromOp(
+        FLOAT_SPECIES, lane -> distance < FLOAT_SPECIES.length() ? lane ^ distance : lane);
+  }
+
+  private static VectorMask<Float> rowsMask(int bit) {
+    boolean[] bits = new boolean[FLOAT_SPECIES.length()];
+    for (int lane = 0; lane < bits.length; lane++) bits[lane] = (lane & bit) != 0;
+    return VectorMask.fromArray(FLOAT_SPECIES, bits, 0);
+  }
+
+  /**
+   * Split-half sums of four FLOAT_SPECIES accumulators at once (FLOAT_LANES >= 4), each bit-equal
+   * to {@link #reduceAdd} of that accumulator. Each level pairs lane i with lane i ^ k inside every
+   * row and packs two rows into one vector, so four rows share the shuffles one row used to need.
+   * Row r's sum is in lane ROW_SUM_LANE_r.
+   */
+  private static FloatVector reduceAdd4Rows(
+      FloatVector a0, FloatVector a1, FloatVector a2, FloatVector a3) {
+    if (FLOAT_LANES == 16) {
+      a0 = a0.add(a0.rearrange(ROWS_XOR_8));
+      a1 = a1.add(a1.rearrange(ROWS_XOR_8));
+      a2 = a2.add(a2.rearrange(ROWS_XOR_8));
+      a3 = a3.add(a3.rearrange(ROWS_XOR_8));
+    }
+    if (FLOAT_LANES >= 8) {
+      FloatVector t01 =
+          a0.blend(a1.rearrange(ROWS_XOR_4), ROWS_MASK_4)
+              .add(a0.rearrange(ROWS_XOR_4).blend(a1, ROWS_MASK_4));
+      FloatVector t23 =
+          a2.blend(a3.rearrange(ROWS_XOR_4), ROWS_MASK_4)
+              .add(a2.rearrange(ROWS_XOR_4).blend(a3, ROWS_MASK_4));
+      FloatVector u =
+          t01.blend(t23.rearrange(ROWS_XOR_2), ROWS_MASK_2)
+              .add(t01.rearrange(ROWS_XOR_2).blend(t23, ROWS_MASK_2));
+      return u.add(u.rearrange(ROWS_XOR_1));
+    }
+    FloatVector t01 =
+        a0.blend(a1.rearrange(ROWS_XOR_2), ROWS_MASK_2)
+            .add(a0.rearrange(ROWS_XOR_2).blend(a1, ROWS_MASK_2));
+    FloatVector t23 =
+        a2.blend(a3.rearrange(ROWS_XOR_2), ROWS_MASK_2)
+            .add(a2.rearrange(ROWS_XOR_2).blend(a3, ROWS_MASK_2));
+    return t01.blend(t23.rearrange(ROWS_XOR_1), ROWS_MASK_1)
+        .add(t01.rearrange(ROWS_XOR_1).blend(t23, ROWS_MASK_1));
+  }
+
   private static float reduceAdd4(FloatVector vector) {
     vector = vector.add(vector.rearrange(SUM_128_XOR_2));
     return vector.lane(0) + vector.lane(1);
@@ -7485,10 +7545,19 @@ final class PanamaVectorUtilSupport implements VectorUtilSupport {
         acc3 = fma(qv, FloatVector.fromArray(FLOAT_SPECIES, r3, i), acc3);
       }
 
-      float s0 = reduceAdd(acc0);
-      float s1 = reduceAdd(acc1);
-      float s2 = reduceAdd(acc2);
-      float s3 = reduceAdd(acc3);
+      float s0, s1, s2, s3;
+      if (FLOAT_LANES >= 4) {
+        FloatVector sums = reduceAdd4Rows(acc0, acc1, acc2, acc3);
+        s0 = sums.lane(ROW_SUM_LANE_0);
+        s1 = sums.lane(ROW_SUM_LANE_1);
+        s2 = sums.lane(ROW_SUM_LANE_2);
+        s3 = sums.lane(ROW_SUM_LANE_3);
+      } else {
+        s0 = reduceAdd(acc0);
+        s1 = reduceAdd(acc1);
+        s2 = reduceAdd(acc2);
+        s3 = reduceAdd(acc3);
+      }
 
       // Scalar tail (remaining elements after SIMD loop bound)
       for (int i = limit; i < dim; i++) {
