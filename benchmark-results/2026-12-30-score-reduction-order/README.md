@@ -16,7 +16,32 @@ Raw output of `ScoreTierStabilityTest` (vectors-core). One fresh JVM per lane (p
 - `glove-cosine-norm-probe.txt`: the issue's `CosineNormProbe` (#236), GloVe-100 query 17 / train 3899,
   3 runs per arm. On current main the pair no longer varies on this host. That is a null for this pair.
 
-## raw/, summary.md: JMH cost check
+## vps-ccx33/: JMH cost check on a quiet box (the result)
+
+`run.sh`, unchanged, was run on a dedicated Hetzner ccx33 (AMD EPYC-Milan, 8 dedicated vCPU, Linux 6.8, OpenJDK 25.0.5.1).
+It used a public clone at 86248d69, 3 interleaved rounds and 15 forks per arm, baseline 99ea9718 vs candidate 4e110c32.
+Raw JMH JSON and logs are in `vps-ccx33/out/`, the host spec is `vps-ccx33/host/host.txt`, `summarize.py vps-ccx33/out` produces `vps-ccx33/summary.md`,
+and the box lifecycle is in `vps-log.md`. The decision rule was written before creation: a cell is a difference only
+if the fork ranges are disjoint, or P(candidate fork better) is <= 0.10 or >= 0.90.
+
+**Verdict: a measured regression, not a null.**
+
+| cell | candidate/baseline | P(c better) |
+|---|---|---|
+| `matVecDot_fused` dim=128 k=256 (time) | 1.603x slower | 0.00, disjoint ranges |
+| `matVecDot_fused` dim=768 (time) | 1.323x slower | 0.00, disjoint ranges |
+| `matVecDot_fused` dim=1536 (time) | 1.125x slower | 0.01 |
+| `simdCosine` dim=100 (throughput) | 0.738 | 0.00, disjoint ranges |
+| `simdCosine` dim=768 | 0.941 | 0.00 |
+| `simdL2Distance` dim=100 | 0.878 | 0.00, disjoint ranges |
+| `simdL2Distance` dim=1536 | 0.917 | 0.05 |
+
+All other cells are nulls under the rule, including cosine at 384 and 1536 and L2 at 384 and 768.
+`simdDotProduct`, whose reduction order this PR did not change, is null in all four dims (0.89 to 1.00, P 0.23 to 0.49).
+That serves as an internal check that the box was not drifting between arms. The cost is largest where the reduction is a
+large share of the work: short rows, and one reduction per row in the fused GEMV.
+
+## raw/, summary.md: laptop run (development only, not qualifying)
 
 `run.sh` runs the repository's `DistanceKernelBenchmark` (simd dot/L2/cosine, dim 100/384/768/1536)
 and `MatVecBenchmark.matVecDot_fused` (k=256) from each ref's jmhJar. It uses the fork JVM options of
