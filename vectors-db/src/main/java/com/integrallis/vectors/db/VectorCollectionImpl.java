@@ -602,7 +602,8 @@ final class VectorCollectionImpl implements VectorCollection {
       case FLAT -> new FlatScanAdapter();
       case HNSW -> {
         VectorCollectionConfig.HnswParams p = config.hnswParams();
-        yield new HnswIndexAdapter(p.m(), p.efConstruction(), p.threads(), p.seed());
+        yield new HnswIndexAdapter(
+            p.m(), p.efConstruction(), p.threads(), p.seed(), p.deterministicParallel());
       }
       case VAMANA -> {
         VectorCollectionConfig.VamanaParams p = config.vamanaParams();
@@ -2270,7 +2271,12 @@ final class VectorCollectionImpl implements VectorCollection {
             : hp.threads();
     var builder =
         ConcurrentHnswGraphBuilder.create(
-            hp.m(), hp.efConstruction(), successor.asVectors(), indexMetric(), hp.seed() ^ carried);
+                hp.m(),
+                hp.efConstruction(),
+                successor.asVectors(),
+                indexMetric(),
+                hp.seed() ^ carried)
+            .deterministic(hp.deterministicParallel());
 
     HnswGraph appended;
     if (old == writerGraph && old.capacity() >= successor.size()) {
@@ -2326,6 +2332,7 @@ final class VectorCollectionImpl implements VectorCollection {
                 new InMemoryVectors(matrix),
                 indexMetric(),
                 hp.seed() ^ carried)
+            .deterministic(hp.deterministicParallel())
             .append(old, carried, threads, scoresAreReal);
     writerGraph = appended;
     return appended == null ? null : HnswGraphCodec.encode(appended);
@@ -2336,7 +2343,8 @@ final class VectorCollectionImpl implements VectorCollection {
       case HNSW -> {
         VectorCollectionConfig.HnswParams hp = config.hnswParams();
         HnswIndexAdapter adapter =
-            new HnswIndexAdapter(hp.m(), hp.efConstruction(), hp.threads(), hp.seed());
+            new HnswIndexAdapter(
+                hp.m(), hp.efConstruction(), hp.threads(), hp.seed(), hp.deterministicParallel());
         adapter.build(matrix, indexMetric());
         HnswGraph graph = adapter.graph();
         adoptWriterGraph(graph); // seeds the append chain for the next commit

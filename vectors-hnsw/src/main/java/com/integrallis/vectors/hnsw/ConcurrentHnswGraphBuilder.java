@@ -45,6 +45,18 @@ import java.util.concurrent.locks.ReentrantLock;
  *       writes acquire the target node's lock for the duration of the insert + prune.
  * </ol>
  *
+ * <p><b>Deterministic mode</b> ({@link #deterministic(boolean)}, #274) replaces the concurrent
+ * phase with batch-synchronous insertion after ParlayANN's prefix doubling (Manohar et al., PPoPP
+ * 2024, arXiv:2305.04359, §3 and §4.2). Nodes are inserted in ordinal order in batches {@code [b, b
+ * + min(b, θ))}, θ = max(1, ⌊{@value #BATCH_CAP_FRACTION}·n⌋), so batch boundaries depend only on
+ * {@code n}. Within a batch every node searches the graph as it stood at the batch start, which is
+ * read-only while the batch searches run. Forward edges are then written per node, and reverse
+ * edges are grouped by target and applied in source-ordinal order, each followed by the usual
+ * diversity prune, with every target owned by one task. After each batch the entry point moves to
+ * the first node of strictly greater level. No step depends on scheduling or on the thread count,
+ * so the same seed gives the same graph at any parallelism. Nodes within a batch do not see each
+ * other; the doubling keeps early batches small and θ caps the late ones.
+ *
  * <p>Instances are single-use: call {@link #build()} or {@link #build(int)} exactly once.
  */
 public final class ConcurrentHnswGraphBuilder {
@@ -54,6 +66,14 @@ public final class ConcurrentHnswGraphBuilder {
   private final RandomAccessVectors vectors;
   private final SimilarityFunction similarityFunction;
   private final RandomLevelGenerator levelGenerator;
+
+  /**
+   * Batch cap as a fraction of the node count in deterministic mode. ParlayANN §3: "we upper bound
+   * the batch size by θ, which we empirically set to 0.02n".
+   */
+  public static final double BATCH_CAP_FRACTION = 0.02;
+
+  private boolean deterministic;
 
   // Fused bulk scoring is safe only when the backing store returns stable vector references.
   private final boolean useBulk;
@@ -118,6 +138,18 @@ public final class ConcurrentHnswGraphBuilder {
     return new ConcurrentHnswGraphBuilder(maxConnections, efConstruction, vectors, sim, seed);
   }
 
+  /**
+   * Selects batch-synchronous insertion, whose graph does not depend on scheduling or on the thread
+   * count (see the class documentation). Applies to {@link #build}, {@link #append} and {@link
+   * #appendInPlace}. Default: {@code false}, the lock-based concurrent insertion.
+   *
+   * @return this builder
+   */
+  public ConcurrentHnswGraphBuilder deterministic(boolean enabled) {
+    this.deterministic = enabled;
+    return this;
+  }
+
   /** Builds using {@code Runtime.availableProcessors()} threads. */
   public HnswGraph build() {
     return build(Runtime.getRuntime().availableProcessors());
@@ -150,6 +182,14 @@ public final class ConcurrentHnswGraphBuilder {
     for (int i = 0; i < n; i++) {
       graph.initNode(i, levels[i]);
       locks[i] = new ReentrantLock();
+    }
+    if (deterministic) {
+      // Batches grow from node 0, the entry until a taller node is inserted.
+      graph.setEntryNode(0, levels[0]);
+      if (n > 1) {
+        insertBatched(graph, 1, n, parallelism, null);
+      }
+      return graph;
     }
     graph.setEntryNode(entryNode, maxLevel);
 
@@ -435,6 +475,12 @@ public final class ConcurrentHnswGraphBuilder {
     // strand every search that starts there.
     graph.setEntryNode(entryNode, maxLevel);
 
+    if (deterministic) {
+      insertBatched(graph, firstNewOrdinal, n, parallelism, providedExecutor);
+      trimLayerZero(graph, n);
+      return graph;
+    }
+
     // --- Phase 3: insert the appended nodes through the ordinary path ---
     ReentrantLock[] locks = providedLocks;
     if (locks == null) {
@@ -484,8 +530,15 @@ public final class ConcurrentHnswGraphBuilder {
       graph.setEntryNode(tallestNew, tallestNewLevel);
     }
 
-    // Reclaim the temporary overflow slot on every layer-0 array before the graph is serialised or
-    // searched, so the M contract holds for carried-over nodes that gained backlinks above.
+    trimLayerZero(graph, n);
+    return graph;
+  }
+
+  /**
+   * Reclaims the temporary overflow slot on every layer-0 array before the graph is serialised or
+   * searched, so the M contract holds for carried-over nodes that gained backlinks.
+   */
+  private static void trimLayerZero(HnswGraph graph, int n) {
     int maxConn0 = graph.maxConnections0();
     for (int j = 0; j < n; j++) {
       NeighborArray na = graph.getNeighbors(j, 0);
@@ -493,7 +546,234 @@ public final class ConcurrentHnswGraphBuilder {
         na.trim(maxConn0);
       }
     }
-    return graph;
+  }
+
+  // ---------------------------------------------------------------------------
+  // Deterministic batch-synchronous insertion (#274)
+  // ---------------------------------------------------------------------------
+
+  /**
+   * Inserts nodes {@code [from, n)}, already initialised with their levels, in prefix-doubling
+   * batches. The graph's entry point must be a node below {@code from}.
+   */
+  private void insertBatched(
+      HnswGraph graph, int from, int n, int parallelism, ExecutorService providedExecutor) {
+    int theta = (int) Math.max(1L, (long) Math.floor(BATCH_CAP_FRACTION * n));
+    int maxNbrs = graph.maxConnections0() + 1;
+    var threadCtx =
+        ThreadLocal.withInitial(
+            () -> new WorkContext(n, efConstruction, maxNbrs, dimension, useSegments, !useBulk));
+    int threads = Math.max(1, parallelism);
+    ExecutorService exec =
+        threads == 1
+            ? null
+            : providedExecutor != null ? providedExecutor : Executors.newFixedThreadPool(threads);
+    try {
+      int entry = graph.entryNode();
+      int entryLevel = graph.maxLevel();
+      int begin = from;
+      while (begin < n) {
+        int end = (int) Math.min(n, (long) begin + Math.min(begin, theta));
+        insertBatch(graph, begin, end, entry, entryLevel, exec, threads, threadCtx);
+        for (int u = begin; u < end; u++) {
+          if (graph.nodeLevel(u) > entryLevel) {
+            entry = u;
+            entryLevel = graph.nodeLevel(u);
+          }
+        }
+        graph.setEntryNode(entry, entryLevel);
+        begin = end;
+      }
+    } finally {
+      if (exec != null && exec != providedExecutor) {
+        exec.close();
+      }
+    }
+  }
+
+  /** One batch: parallel snapshot searches, then forward edges, then grouped reverse edges. */
+  private void insertBatch(
+      HnswGraph graph,
+      int begin,
+      int end,
+      int entry,
+      int entryLevel,
+      ExecutorService exec,
+      int threads,
+      ThreadLocal<WorkContext> threadCtx) {
+    int count = end - begin;
+    NeighborArray[][] selected = new NeighborArray[count][];
+
+    // Phase A: every node of the batch searches the snapshot. Nothing writes the graph meanwhile.
+    forEachIndex(
+        exec,
+        threads,
+        count,
+        i ->
+            selected[i] =
+                searchSnapshot(
+                    begin + i,
+                    graph.nodeLevel(begin + i),
+                    entry,
+                    entryLevel,
+                    graph,
+                    threadCtx.get()));
+
+    // Phase B1: forward edges. Each node writes only its own lists.
+    for (int i = 0; i < count; i++) {
+      NeighborArray[] perLayer = selected[i];
+      for (int layer = 0; layer < perLayer.length; layer++) {
+        if (perLayer[layer] != null) {
+          graph.getNeighbors(begin + i, layer).copyFrom(perLayer[layer]);
+        }
+      }
+    }
+
+    // Phase B2: reverse edges, layer by layer, grouped by target in source-ordinal order.
+    int topLayer = Math.min(entryLevel, maxLevelOf(graph, begin, end));
+    for (int layer = topLayer; layer >= 0; layer--) {
+      applyReverseEdges(graph, begin, selected, layer, exec, threads, threadCtx);
+    }
+  }
+
+  private static int maxLevelOf(HnswGraph graph, int begin, int end) {
+    int max = 0;
+    for (int u = begin; u < end; u++) {
+      max = Math.max(max, graph.nodeLevel(u));
+    }
+    return max;
+  }
+
+  /**
+   * Descends from the snapshot entry and selects neighbours on every layer the node shares with the
+   * snapshot. Returns one selection per layer {@code 0..level}; layers above the snapshot's top
+   * stay {@code null}, as in sequential insertion.
+   */
+  private NeighborArray[] searchSnapshot(
+      int nodeId, int level, int entry, int entryLevel, HnswGraph graph, WorkContext ctx) {
+    float[] query = insertionQuery(nodeId, ctx);
+    if (useSegments) {
+      MemorySegment.copy(query, 0, ctx.queryScratchSeg, ValueLayout.JAVA_FLOAT, 0L, dimension);
+    }
+    int currentBest = entry;
+    for (int layer = entryLevel; layer > level; layer--) {
+      currentBest = greedyConcurrent(query, currentBest, layer, graph, null, ctx, nodeId);
+    }
+    NeighborArray[] out = new NeighborArray[level + 1];
+    int[] entryPoints = {currentBest};
+    for (int layer = Math.min(level, entryLevel); layer >= 0; layer--) {
+      int maxConn = (layer == 0) ? graph.maxConnections0() : maxConnections;
+      NeighborArray found =
+          searchLayerConcurrent(
+              query, entryPoints, efConstruction, layer, graph, null, ctx, nodeId);
+      out[layer] = NeighborSelector.selectDiverse(found, maxConn, vectors, similarityFunction);
+      entryPoints = topNodes(found, Math.min(efConstruction, found.size()));
+    }
+    return out;
+  }
+
+  /**
+   * Adds the batch's reverse edges on one layer. Edges are keyed by (target, position in source
+   * order), so each target receives its new backlinks in source-ordinal order whatever the thread
+   * count, and each target is pruned by exactly one task.
+   */
+  private void applyReverseEdges(
+      HnswGraph graph,
+      int begin,
+      NeighborArray[][] selected,
+      int layer,
+      ExecutorService exec,
+      int threads,
+      ThreadLocal<WorkContext> threadCtx) {
+    int total = 0;
+    for (NeighborArray[] perLayer : selected) {
+      if (layer < perLayer.length && perLayer[layer] != null) {
+        total += perLayer[layer].size();
+      }
+    }
+    if (total == 0) {
+      return;
+    }
+    int[] sources = new int[total];
+    float[] scores = new float[total];
+    long[] keys = new long[total];
+    int e = 0;
+    for (int i = 0; i < selected.length; i++) {
+      NeighborArray[] perLayer = selected[i];
+      if (layer >= perLayer.length || perLayer[layer] == null) {
+        continue;
+      }
+      NeighborArray forward = perLayer[layer];
+      for (int k = 0; k < forward.size(); k++) {
+        sources[e] = begin + i;
+        scores[e] = forward.score(k);
+        keys[e] = ((long) forward.node(k) << 32) | e;
+        e++;
+      }
+    }
+    // Keys are distinct, so the sorted order is unique and the sort algorithm is irrelevant.
+    Arrays.sort(keys);
+    List<int[]> groups = new ArrayList<>();
+    int start = 0;
+    for (int j = 1; j <= total; j++) {
+      if (j == total || (keys[j] >>> 32) != (keys[start] >>> 32)) {
+        groups.add(new int[] {start, j});
+        start = j;
+      }
+    }
+    int maxConn = (layer == 0) ? graph.maxConnections0() : maxConnections;
+    forEachIndex(
+        exec,
+        threads,
+        groups.size(),
+        g -> {
+          int[] range = groups.get(g);
+          int target = (int) (keys[range[0]] >>> 32);
+          NeighborArray list = graph.getNeighbors(target, layer);
+          WorkContext ctx = threadCtx.get();
+          for (int j = range[0]; j < range[1]; j++) {
+            int edge = (int) keys[j];
+            list.insert(sources[edge], scores[edge]);
+            if (list.size() > maxConn) {
+              NeighborArray pruned =
+                  NeighborSelector.selectDiverseWithScratch(
+                      list,
+                      maxConn,
+                      vectors,
+                      similarityFunction,
+                      null,
+                      ctx.pruneResult,
+                      null,
+                      null);
+              list.copyFrom(pruned);
+            }
+          }
+        });
+  }
+
+  /** Runs {@code body} for every index in {@code [0, count)}, inline or split across the pool. */
+  private static void forEachIndex(
+      ExecutorService exec, int threads, int count, java.util.function.IntConsumer body) {
+    if (exec == null || count <= 1) {
+      for (int i = 0; i < count; i++) {
+        body.accept(i);
+      }
+      return;
+    }
+    int chunks = Math.min(count, threads * 4);
+    List<Future<?>> futures = new ArrayList<>(chunks);
+    for (int c = 0; c < chunks; c++) {
+      int lo = (int) ((long) count * c / chunks);
+      int hi = (int) ((long) count * (c + 1) / chunks);
+      futures.add(
+          exec.submit(
+              () -> {
+                for (int i = lo; i < hi; i++) {
+                  body.accept(i);
+                }
+              }));
+    }
+    awaitAll(futures);
   }
 
   // ---------------------------------------------------------------------------
@@ -817,6 +1097,14 @@ public final class ConcurrentHnswGraphBuilder {
    */
   private int snapshotNeighbors(
       int nodeId, int layer, HnswGraph graph, ReentrantLock[] locks, int[] dest) {
+    if (locks == null) {
+      // Deterministic mode: the snapshot is read-only while searches run, so no lock is needed.
+      NeighborArray na = graph.getNeighbors(nodeId, layer);
+      if (na == null) return 0;
+      int n = na.size();
+      for (int i = 0; i < n; i++) dest[i] = na.node(i);
+      return n;
+    }
     locks[nodeId].lock();
     try {
       NeighborArray na = graph.getNeighbors(nodeId, layer);

@@ -170,7 +170,12 @@ public record VectorCollectionConfig(
         autoCommitThreshold,
         storageRoot,
         new HnswParams(
-            hnswParams.m(), hnswParams.efConstruction(), hnswParams.threads(), recordedSeed, false),
+            hnswParams.m(),
+            hnswParams.efConstruction(),
+            hnswParams.threads(),
+            recordedSeed,
+            false,
+            hnswParams.deterministicParallel()),
         vamanaParams,
         quantizerParams,
         ivfParams,
@@ -560,9 +565,16 @@ public record VectorCollectionConfig(
    * @param seedExplicit whether the seed was set explicitly ({@code hnswSeed}). An inherited seed
    *     (the default, or one read from a generation) follows the newest generation the collection
    *     opens or refreshes to; an explicit one is kept and recorded by the next commit.
+   * @param deterministicParallel whether builds and appends use batch-synchronous construction
+   *     (#274), whose graph depends on the seed and the data but not on {@code threads}
    */
   public record HnswParams(
-      int m, int efConstruction, int threads, long seed, boolean seedExplicit) {
+      int m,
+      int efConstruction,
+      int threads,
+      long seed,
+      boolean seedExplicit,
+      boolean deterministicParallel) {
 
     /**
      * Seed used when none is given. It is the constant appends have always drawn levels from, so a
@@ -581,6 +593,11 @@ public record VectorCollectionConfig(
       if (threads < 0) {
         throw new IllegalArgumentException("threads must be >= 0 (0 = auto): " + threads);
       }
+    }
+
+    /** Constructor with the lock-based parallel construction. */
+    public HnswParams(int m, int efConstruction, int threads, long seed, boolean seedExplicit) {
+      this(m, efConstruction, threads, seed, seedExplicit, false);
     }
 
     /** Constructor with an explicit seed. */
