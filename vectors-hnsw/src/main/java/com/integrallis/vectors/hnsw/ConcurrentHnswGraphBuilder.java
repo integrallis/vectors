@@ -73,7 +73,8 @@ public final class ConcurrentHnswGraphBuilder {
    */
   public static final double BATCH_CAP_FRACTION = 0.02;
 
-  private boolean deterministic;
+  // Volatile: set by the caller thread, read by build methods that may run elsewhere.
+  private volatile boolean deterministic;
 
   // Fused bulk scoring is safe only when the backing store returns stable vector references.
   private final boolean useBulk;
