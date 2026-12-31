@@ -71,3 +71,5 @@ Local evidence destination: vps-ccx33-round2/.
 - 2026-12-31T08:41:41Z Ubuntu openjdk-25 25.0.5.1 installed; public clone checked out at 444fd732, all three arm shas present. run-arms.sh running (nohup), 3 rounds x 5 forks, output /root/work/out.
 - 2026-12-31T10:29:14Z artifacts (out/, host/, run.console) copied back to vps-ccx33-round2/; server 183969733 deleted in the same command.
 - 2026-12-31T10:29:18Z firewall 12545137 deleted. Re-audit: neither remains. Slot released.
+- 2026-12-31T15:58:12Z artifacts copied back to vps-cpx62-dev/; server 184029827 deleted in the same command.
+- 2026-12-31T15:58:14Z firewall 12548623 deleted. Re-audit: neither remains. Shared slot released.
