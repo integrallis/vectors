@@ -121,3 +121,20 @@ Box:         one ccx33, fsn1, EUR 0.2612/h, expected ~1h45m, delete-by +4 h. Del
 - 2026-12-31T18:55:49Z OpenJDK 25 installed, public clone at c4577a81 (runner), run-arms.sh started (main/pr/G2, ROUNDS=3 FORKS=5).
 - 2026-12-31T20:48:25Z artifacts copied back to vps-ccx33-round4/; server 184059052 deleted in the same command.
 - 2026-12-31T20:48:27Z firewall 12550245 deleted. Re-audit: neither remains. Dedicated slot released.
+
+## Round 5: final table for both paths (owner decision: deterministic sums are opt-in; written before creation)
+
+```
+Decision:    The deterministic sums go into the default path only if no cell is slower than main on
+             the ccx33. Rounds 2 and 4 both measured fused matVecDot dim=128 at 1.21x main's time, so
+             the default stays main's kernels and the sums ship opt-in (845567a9 and its evidence commit).
+Arms:        main=99ea9718; default=<head> (no property); det=<head>@-Dvectors.deterministicScores=true.
+             run-arms.sh, ROUNDS=3, FORKS=5, 15 forks per arm, same benchmarks and JVM options.
+Pass rule:   Per cell, as before: a difference only if the fork ranges are disjoint or P <= 0.10 / >= 0.90.
+             default vs main is expected to be null everywhere. Its kernels are main's by
+             DefaultScoreKernelsMatchMainTest, so any non-null cell is reported as host noise or a
+             harness defect, never as a kernel effect.
+             det vs main is reported as the documented cost of the opt-in mode.
+Box:         one ccx33, fsn1, EUR 0.2612/h, expected ~1h45m, delete-by +4 h. Delete only the ids
+             recorded below.
+```
