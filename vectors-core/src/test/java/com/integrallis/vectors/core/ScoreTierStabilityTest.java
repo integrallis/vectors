@@ -27,12 +27,15 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
 /**
- * Every public score kernel returns the same bits for an unchanged input in every JIT tier (#237).
+ * With {@code -Dvectors.deterministicScores=true}, every public score kernel returns the same bits
+ * for an unchanged input in every JIT tier (#237). The default Panama kernels make no such promise
+ * and are not tested here; {@code DefaultScoreKernelsMatchMainTest} pins them to main's code.
  *
  * <p>A fresh JVM is required: in this test JVM other tests have already compiled the kernels, so
  * the first call here would not be interpreted and a tier change could not be observed. Each lane
- * runs in its own fork: the preferred species, 128-bit lanes, and the forced scalar provider, which
- * are the CI portability lanes. Background compilation is off so the hot pass reads compiled code.
+ * runs in its own fork: the deterministic provider at the preferred species and at 128-bit lanes,
+ * and the forced scalar provider, which is tier-stable by construction. Background compilation is
+ * off so the hot pass reads compiled code.
  *
  * <p>Two checks keep a green run from being vacuous: the probe refuses a lane whose provider does
  * not match its label, and a raw {@code reduceLanes(ADD)} positive control must change bits, which
@@ -42,7 +45,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 class ScoreTierStabilityTest {
 
   @ParameterizedTest(name = "{0}")
-  @ValueSource(strings = {"preferred", "maxBits=128", "forceScalar"})
+  @ValueSource(strings = {"deterministic", "deterministic maxBits=128", "forceScalar"})
   void everyScoreKernelReturnsTheSameBitsColdAndHot(String lane) throws Exception {
     List<String> command = new ArrayList<>();
     command.add(Path.of(System.getProperty("java.home"), "bin", "java").toString());
@@ -50,9 +53,13 @@ class ScoreTierStabilityTest {
     command.add("jdk.incubator.vector");
     command.add("-XX:-BackgroundCompilation");
     switch (lane) {
-      case "maxBits=128" -> command.add("-Dvectors.maxBits=128");
+      case "deterministic" -> command.add("-Dvectors.deterministicScores=true");
+      case "deterministic maxBits=128" -> {
+        command.add("-Dvectors.deterministicScores=true");
+        command.add("-Dvectors.maxBits=128");
+      }
       case "forceScalar" -> command.add("-Dvectors.forceScalar=true");
-      default -> {}
+      default -> throw new IllegalArgumentException(lane);
     }
     command.add("-cp");
     command.add(System.getProperty("java.class.path"));

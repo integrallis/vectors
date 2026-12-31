@@ -38,6 +38,11 @@ import java.util.logging.Logger;
  * load.
  *
  * <p>{@code -Dvectors.forceScalar=true} bypasses discovery entirely and pins the scalar kernels.
+ *
+ * <p>{@code -Dvectors.deterministicScores=true} selects Panama float score kernels whose bits do
+ * not depend on the JIT tier (the default kernels can differ by one ULP between a method's first,
+ * interpreted calls and its compiled ones). It costs speed: see {@code
+ * DeterministicPanamaVectorUtilSupport}. The scalar kernels are tier-stable already.
  */
 public final class VectorizationProvider {
 
@@ -117,6 +122,8 @@ public final class VectorizationProvider {
   static String buildToggleSummary(VectorUtilSupport impl) {
     String forceScalar = System.getProperty("vectors.forceScalar");
     String maxBits = System.getProperty("vectors.maxBits");
+    String deterministicScores =
+        System.getProperty(PanamaVectorUtilSupportProvider.DETERMINISTIC_SCORES_PROPERTY);
     String useVectorFMA = System.getProperty("vectors.useVectorFMA");
     String useScalarFMA = System.getProperty("vectors.useScalarFMA");
     String ggufParallel = System.getProperty("vectors.gguf.parallel");
@@ -169,6 +176,13 @@ public final class VectorizationProvider {
     if (maxBits != null) {
       if (!first) sb.append(", ");
       sb.append("vectors.maxBits=").append(maxBits);
+      first = false;
+    }
+    if (deterministicScores != null) {
+      if (!first) sb.append(", ");
+      sb.append(PanamaVectorUtilSupportProvider.DETERMINISTIC_SCORES_PROPERTY)
+          .append('=')
+          .append(deterministicScores);
       first = false;
     }
     if (useVectorFMA != null) {
