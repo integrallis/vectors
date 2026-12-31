@@ -179,8 +179,8 @@ public final class GenerationSync {
     var source = new Download(backend, genKeyPrefix, manifest, recipe, prefix);
     Path localGenDir = localRoot.resolve(genDirName);
     if (Files.exists(localGenDir)) {
-      if (!java.util.Arrays.equals(
-          Files.readAllBytes(localGenDir.resolve(FileFormat.MANIFEST_FILE)), manifest.toBytes())) {
+      // Compare parsed manifests: either side may be a version 6 header read as version 7.
+      if (!Manifest.readFrom(localGenDir.resolve(FileFormat.MANIFEST_FILE)).equals(manifest)) {
         throw new IOException("existing generation differs from remote manifest");
       }
       source.verifyExisting(localGenDir);

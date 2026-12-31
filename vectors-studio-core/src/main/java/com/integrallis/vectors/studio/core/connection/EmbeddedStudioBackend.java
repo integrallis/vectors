@@ -117,7 +117,9 @@ public final class EmbeddedStudioBackend implements StudioBackend {
           CollectionFormat format =
               CollectionFormat.of(peekVersion(manifest), FileFormat.VERSION_MANIFEST);
           scannedFormats.put(name, format);
-          if (format.status() != CollectionFormat.Status.CURRENT) {
+          // Version 6 opens directly (seed recorded as none) and is still offered a migration.
+          if (format.status() != CollectionFormat.Status.CURRENT
+              && format.version() != Manifest.READABLE_PREVIOUS_VERSION) {
             // Readable manifests only. Listing it anyway, with its format, is the whole point: the
             // user can then be offered a migration instead of wondering where the collection went.
             scannedUnopened.put(name, 0);

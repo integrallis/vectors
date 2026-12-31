@@ -718,6 +718,7 @@ public final class GenerationDirectory {
           .map(GenerationDirectory::peekManifestVersion)
           .filter(java.util.Objects::nonNull)
           .filter(version -> version != FileFormat.VERSION_MANIFEST)
+          .filter(version -> version != Manifest.READABLE_PREVIOUS_VERSION)
           .findFirst()
           .orElse(null);
     } catch (IOException unreadable) {

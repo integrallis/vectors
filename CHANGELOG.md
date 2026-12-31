@@ -4,16 +4,19 @@ All notable changes to java-vectors are documented here.
 
 ## [Unreleased]
 
-### Changed — BREAKING (on-disk format)
+### Changed (on-disk format)
 
-- **`VERSION_MANIFEST` 6 → 7. Collections written by 0.1.52 or earlier do not open until their
-  manifests are migrated** with `ManifestMigration` (or `migrateOlderFormats(true)`, the batch
-  modules or `java-vectors.migrate-on-startup`). Version 7 adds an 8-byte HNSW build seed at offset
-  196, flagged by `flags` bit 2, which moves the self CRC to 204 and the header from 200 to 208
-  bytes. No payload file changes. `ManifestMigration` now upgrades versions 4, 5 and 6; an upgraded
-  generation records no seed, keeps its recipe, normalization and segmented-payload flags, and keeps
-  the old header as `manifest.bin.v<n>.bak`. Tested on a collection written by the released 0.1.52
-  jars: documents, `graph.bin` bytes and search answers are unchanged after migration (#231).
+- **`VERSION_MANIFEST` 6 → 7.** Version 7 adds an 8-byte HNSW build seed at offset 196, flagged by
+  `flags` bit 2, which moves the self CRC to 204 and the header from 200 to 208 bytes. No payload
+  file changes (#231).
+- **Collections written by 0.1.52 open without a migration step.** A version 6 manifest is read
+  directly as recording no HNSW seed, nothing is rewritten on open, and the next commit writes a
+  version 7 generation. Tested on a collection written by the released 0.1.52 jars: documents,
+  `graph.bin` and the 0.1.52 search answers are unchanged. Versions 4 and 5 still need
+  `ManifestMigration` (or `migrateOlderFormats(true)`), which now also upgrades version 6 ahead of
+  time for anyone who wants every generation in the current format; an upgraded generation records
+  no seed and keeps the old header as `manifest.bin.v<n>.bak`. Studio opens version 6 collections
+  and still offers the migration.
 - **Rolling upgrades: upgrade followers before the leader.** A follower on this release pulls
   generations an older leader shipped (manifest versions 4 to 6), reads them as recording no HNSW
   seed and stores them in the current format (`Manifest.fromBytesAcceptingOlder`); tested against

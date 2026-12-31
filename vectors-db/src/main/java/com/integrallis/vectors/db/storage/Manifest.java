@@ -328,6 +328,12 @@ public record Manifest(
   /** Offset in bytes at which the self-CRC32 word lives. */
   public static final int SELF_CRC_OFFSET = 204;
 
+  /**
+   * The one older version {@link #fromBytes} reads directly, as recording no HNSW seed. Older
+   * versions still need {@link ManifestMigration}.
+   */
+  public static final int READABLE_PREVIOUS_VERSION = 6;
+
   /** Offset of the int64 HNSW build seed. */
   public static final int HNSW_SEED_OFFSET = 196;
 
@@ -677,6 +683,17 @@ public record Manifest(
    */
   public static Manifest fromBytes(byte[] bytes) throws IOException {
     Objects.requireNonNull(bytes, "bytes must not be null");
+    if (bytes.length >= 8) {
+      ByteBuffer head = ByteBuffer.wrap(bytes, 0, 8).order(ByteOrder.LITTLE_ENDIAN);
+      if (head.getInt(0) == FileFormat.MAGIC_MANIFEST
+          && head.getInt(4) == READABLE_PREVIOUS_VERSION) {
+        // Version 6 differs from 7 only by the absent seed, so a collection written by 0.1.52 opens
+        // without a migration step and records no seed; its next commit writes version 7 (#231).
+        return fromBytes(
+            ManifestMigration.upgradedBytes(
+                bytes, READABLE_PREVIOUS_VERSION, "version 6 manifest"));
+      }
+    }
     if (bytes.length < HEADER_SIZE) {
       throw new IOException(
           "Manifest truncated: expected at least " + HEADER_SIZE + " bytes, got " + bytes.length);
