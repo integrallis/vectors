@@ -44,6 +44,7 @@ val shippingScalarTest by tasks.registering(Test::class) {
         includeTestsMatching("*MutationGenerationReuseTest")
         includeTestsMatching("*SegmentedGenerationRecoveryTest")
         includeTestsMatching("*GenerationPublicationInvariantsTest")
+        includeTestsMatching("*DeterministicParallelCollectionTest")
     }
     systemProperty("vectors.forceScalar", "true")
     maxParallelForks = 1
@@ -74,3 +75,6 @@ tasks.register("printReleased0152") {
     val cp = released0152
     doLast { cp.files.forEach { println(it) } }
 }
+
+// Thread-count-independent graphs (#274) are asserted only under the scalar provider (#237).
+tasks.named<Test>("test") { useJUnitPlatform { excludeTags("scalar-determinism") } }

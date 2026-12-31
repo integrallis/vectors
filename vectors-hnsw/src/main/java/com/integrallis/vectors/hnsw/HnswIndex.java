@@ -364,6 +364,7 @@ public final class HnswIndex {
     private int efConstruction = 200;
     private long seed = DEFAULT_SEED;
     private int parallelism = 1;
+    private boolean deterministicParallel;
 
     private Builder(RandomAccessVectors vectors, SimilarityFunction similarityFunction) {
       this.vectors = vectors;
@@ -402,10 +403,27 @@ public final class HnswIndex {
       return this;
     }
 
+    /**
+     * Selects batch-synchronous construction (#274), whose graph depends on the seed and the data
+     * but not on the thread count: the same seed gives the same graph at any {@link #parallelism}.
+     * The graph differs from the one {@code parallelism(1)} builds without this option, because
+     * nodes in one batch do not see each other. Default: {@code false}.
+     */
+    public Builder deterministicParallel(boolean enabled) {
+      this.deterministicParallel = enabled;
+      return this;
+    }
+
     /** Builds the HNSW index by inserting all vectors. */
     public HnswIndex build() {
       HnswGraph graph;
-      if (parallelism <= 1) {
+      if (deterministicParallel) {
+        graph =
+            ConcurrentHnswGraphBuilder.create(
+                    maxConnections, efConstruction, vectors, similarityFunction, seed)
+                .deterministic(true)
+                .build(parallelism);
+      } else if (parallelism <= 1) {
         graph =
             HnswGraphBuilder.create(
                     maxConnections, efConstruction, vectors, similarityFunction, seed)

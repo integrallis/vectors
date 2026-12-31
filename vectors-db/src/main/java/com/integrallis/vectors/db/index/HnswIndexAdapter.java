@@ -71,6 +71,9 @@ public final class HnswIndexAdapter implements IndexSpi {
    */
   private final long seed;
 
+  /** Whether builds and appends use batch-synchronous construction (#274). */
+  private final boolean deterministicParallel;
+
   // Null until build() is called, or if build() was called with an empty vector array.
   private HnswIndex index;
   private int dimension;
@@ -122,6 +125,26 @@ public final class HnswIndexAdapter implements IndexSpi {
    * @throws IllegalArgumentException if any argument violates the contract
    */
   public HnswIndexAdapter(int maxConnections, int efConstruction, int buildThreads, long seed) {
+    this(maxConnections, efConstruction, buildThreads, seed, false);
+  }
+
+  /**
+   * Creates a new adapter, optionally with batch-synchronous construction (#274), whose graph does
+   * not depend on {@code buildThreads}.
+   *
+   * @param maxConnections HNSW {@code M} (must be positive)
+   * @param efConstruction beam width during construction (must be {@code >= maxConnections})
+   * @param buildThreads worker threads for construction; {@code 0} = auto
+   * @param seed seed for node levels in full builds and appends
+   * @param deterministicParallel whether to use batch-synchronous construction
+   * @throws IllegalArgumentException if any argument violates the contract
+   */
+  public HnswIndexAdapter(
+      int maxConnections,
+      int efConstruction,
+      int buildThreads,
+      long seed,
+      boolean deterministicParallel) {
     if (maxConnections <= 0) {
       throw new IllegalArgumentException("maxConnections must be positive: " + maxConnections);
     }
@@ -140,6 +163,7 @@ public final class HnswIndexAdapter implements IndexSpi {
     this.efConstruction = efConstruction;
     this.buildThreads = buildThreads;
     this.seed = seed;
+    this.deterministicParallel = deterministicParallel;
   }
 
   @Override
@@ -170,6 +194,7 @@ public final class HnswIndexAdapter implements IndexSpi {
             .efConstruction(efConstruction)
             .parallelism(resolvedThreads)
             .seed(seed)
+            .deterministicParallel(deterministicParallel)
             .build();
   }
 
@@ -362,6 +387,7 @@ public final class HnswIndexAdapter implements IndexSpi {
     HnswGraph appended =
         ConcurrentHnswGraphBuilder.create(
                 maxConnections, efConstruction, vectors, metric, seed ^ firstNewOrdinal)
+            .deterministic(deterministicParallel)
             .append(old, firstNewOrdinal, resolvedThreads, /* scoresAreReal= */ true);
     if (appended == null) {
       this.index = null;

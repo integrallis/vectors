@@ -139,6 +139,7 @@ public final class VectorCollectionBuilder {
   private int hnswEfConstruction = DEFAULT_HNSW_EF_CONSTRUCTION;
   private int hnswBuildThreads = DEFAULT_HNSW_BUILD_THREADS;
   private Long hnswSeed; // null = the recorded seed, else DEFAULT_HNSW_SEED
+  private boolean hnswDeterministicParallelBuild;
   private int vamanaMaxDegree = DEFAULT_VAMANA_R;
   private int vamanaSearchListSize = DEFAULT_VAMANA_L;
   private float vamanaAlpha = DEFAULT_VAMANA_ALPHA;
@@ -344,6 +345,21 @@ public final class VectorCollectionBuilder {
    */
   public VectorCollectionBuilder hnswSeed(long seed) {
     this.hnswSeed = seed;
+    return this;
+  }
+
+  /**
+   * Selects batch-synchronous HNSW construction (#274) for full builds and appends. Its graph
+   * depends on the seed, the vectors in ordinal order, {@code M}, {@code efConstruction} and the
+   * metric, but not on {@link #hnswBuildThreads(int)}: the same seed gives the same graph at any
+   * thread count, including one. It is a different graph from the default construction's. Ignored
+   * unless {@link #indexType(IndexType)} is {@link IndexType#HNSW}. Default: {@code false}.
+   *
+   * <p>Bit identity also needs the similarity kernel to return the same bits for the same pair;
+   * under the default SIMD provider a cosine score can differ by one ULP within a JVM (#237).
+   */
+  public VectorCollectionBuilder hnswDeterministicParallelBuild(boolean enabled) {
+    this.hnswDeterministicParallelBuild = enabled;
     return this;
   }
 
@@ -964,7 +980,12 @@ public final class VectorCollectionBuilder {
     VectorCollectionConfig.HnswParams hnswParams =
         (indexType == IndexType.HNSW)
             ? new VectorCollectionConfig.HnswParams(
-                hnswM, hnswEfConstruction, hnswBuildThreads, resolveHnswSeed(), hnswSeed != null)
+                hnswM,
+                hnswEfConstruction,
+                hnswBuildThreads,
+                resolveHnswSeed(),
+                hnswSeed != null,
+                hnswDeterministicParallelBuild)
             : null;
     VectorCollectionConfig.VamanaParams vamanaParams =
         (indexType == IndexType.VAMANA)
