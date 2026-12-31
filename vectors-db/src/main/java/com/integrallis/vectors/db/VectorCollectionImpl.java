@@ -376,6 +376,13 @@ final class VectorCollectionImpl implements VectorCollection {
   private volatile VectorCollectionConfig config;
 
   /**
+   * Set when the collection opened with generations older than this build writes. The first commit
+   * upgrades them before publishing, so an older build refuses the collection rather than walking
+   * CURRENT back to its newest older-format generation and losing the commits since (#231).
+   */
+  private boolean upgradeRetainedManifestsBeforeCommit;
+
+  /**
    * #A: whether vectors are L2-unit-normalized at ingest/search so the index scores them with
    * {@link SimilarityFunction#DOT_PRODUCT} instead of the true COSINE kernel. Initialized from
    * {@link VectorCollectionConfig#normalizeForCosine()} for a fresh collection; for a reopened
@@ -666,6 +673,8 @@ final class VectorCollectionImpl implements VectorCollection {
     // pass). For a fresh collection this equals config.normalizeForCosine() by construction.
     this.normalizeForCosine = rr.manifest().vectorsNormalized();
     adoptRecordedHnswSeed(rr.manifest());
+    this.upgradeRetainedManifestsBeforeCommit =
+        com.integrallis.vectors.db.storage.ManifestMigration.migrationAvailable(storageRoot);
     return openGeneration(rr.generationDir(), rr.manifest());
   }
 
@@ -1695,6 +1704,18 @@ final class VectorCollectionImpl implements VectorCollection {
                     ? java.util.OptionalLong.empty()
                     : java.util.OptionalLong.of(config.hnswParams().seed()));
     long newGenNumber = manifest.generationNumber();
+    if (upgradeRetainedManifestsBeforeCommit) {
+      // Before, not after, the new generation: a crash in between leaves only current-format
+      // manifests, which an older build refuses instead of rolling back.
+      try {
+        com.integrallis.vectors.db.storage.ManifestMigration.upgradeRetainedGenerations(
+            config.storageRoot());
+      } catch (IOException e) {
+        throw new UncheckedIOException(
+            "cannot upgrade the older-format manifests of " + config.storageRoot(), e);
+      }
+      upgradeRetainedManifestsBeforeCommit = false;
+    }
     GenerationDirectory.WriteResult wr;
     try {
       wr =

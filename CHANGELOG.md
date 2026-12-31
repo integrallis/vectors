@@ -17,6 +17,19 @@ All notable changes to java-vectors are documented here.
   time for anyone who wants every generation in the current format; an upgraded generation records
   no seed and keeps the old header as `manifest.bin.v<n>.bak`. Studio opens version 6 collections
   and still offers the migration.
+- **Rolling back to 0.1.52 after committing with this release is refused, not silent.** 0.1.52
+  cannot read a version 7 CURRENT; it used to walk back to the newest version 6 generation, serve
+  it without error and lose every commit since (reproduced: 100 of 880 documents), then fail its
+  own next commit with "generation directory already exists". This release therefore rewrites every
+  retained older manifest of a collection to version 7 (keeping `manifest.bin.v<n>.bak`) just before
+  its first version 7 commit. 0.1.52 then refuses to open the collection ("written with manifest
+  format version 7"), and nothing is lost; tested against the released 0.1.52 jars. Opening without
+  committing rewrites nothing, so 0.1.52 can still open such a collection. To go back after a
+  commit, restore from backup; the `.bak` headers describe only the generations that existed at the
+  upgrade.
+- **Recovery no longer falls back past a generation a newer build wrote.** If CURRENT, or any
+  generation directory, holds a manifest newer than this build reads, opening fails with an error
+  naming the version instead of serving an older generation. This protects the next format bump.
 - **Rolling upgrades: upgrade followers before the leader.** A follower on this release pulls
   generations an older leader shipped (manifest versions 4 to 6), reads them as recording no HNSW
   seed and stores them in the current format (`Manifest.fromBytesAcceptingOlder`); tested against
