@@ -371,7 +371,9 @@ final class VectorCollectionImpl implements VectorCollection {
     }
   }
 
-  private final VectorCollectionConfig config;
+  // Volatile, not final: an inherited HNSW seed follows the newest generation opened or refreshed
+  // (#231). Replaced only under the writer lock.
+  private volatile VectorCollectionConfig config;
 
   /**
    * #A: whether vectors are L2-unit-normalized at ingest/search so the index scores them with
@@ -663,7 +665,19 @@ final class VectorCollectionImpl implements VectorCollection {
     // vectors.bin was actually written (rather than whatever the reopening builder happened to
     // pass). For a fresh collection this equals config.normalizeForCosine() by construction.
     this.normalizeForCosine = rr.manifest().vectorsNormalized();
+    adoptRecordedHnswSeed(rr.manifest());
     return openGeneration(rr.generationDir(), rr.manifest());
+  }
+
+  /**
+   * Adopts the HNSW seed a generation recorded, unless the builder set one explicitly. Without this
+   * a follower opened before its first pull would stamp the default seed onto its next commit and
+   * drop the seed the leader shipped.
+   */
+  private void adoptRecordedHnswSeed(Manifest manifest) {
+    if (manifest.hnswSeed().isPresent()) {
+      this.config = config.withInheritedHnswSeed(manifest.hnswSeed().getAsLong());
+    }
   }
 
   private Generation openGeneration(Path genDir, Manifest manifest) throws IOException {
@@ -1165,6 +1179,7 @@ final class VectorCollectionImpl implements VectorCollection {
         return false; // nothing newer than what we already serve
       }
       Generation newGen = openGeneration(rr.generationDir(), rr.manifest());
+      adoptRecordedHnswSeed(rr.manifest());
       this.generation = newGen;
       adoptWriterGraph(null); // this generation came from elsewhere; discard its predecessor
       this.nextGenerationNumber = Math.max(this.nextGenerationNumber, rr.generationNumber() + 1L);

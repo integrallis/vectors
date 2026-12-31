@@ -964,7 +964,7 @@ public final class VectorCollectionBuilder {
     VectorCollectionConfig.HnswParams hnswParams =
         (indexType == IndexType.HNSW)
             ? new VectorCollectionConfig.HnswParams(
-                hnswM, hnswEfConstruction, hnswBuildThreads, resolveHnswSeed())
+                hnswM, hnswEfConstruction, hnswBuildThreads, resolveHnswSeed(), hnswSeed != null)
             : null;
     VectorCollectionConfig.VamanaParams vamanaParams =
         (indexType == IndexType.VAMANA)
@@ -1093,23 +1093,15 @@ public final class VectorCollectionBuilder {
   }
 
   /**
-   * The seed this build uses: an explicit {@link #hnswSeed(long)}, else the one recorded in the
-   * newest generation's manifest, else {@link #DEFAULT_HNSW_SEED}. Every generation the collection
-   * writes records the seed in its manifest, so a later open that omits it keeps using it.
+   * The seed this build starts from: an explicit {@link #hnswSeed(long)}, else {@link
+   * #DEFAULT_HNSW_SEED} as an inherited seed. A persistent collection then adopts the seed its
+   * recovered generation recorded (and, on {@code refresh()}, the seed of each newer generation)
+   * unless the seed is explicit; see {@code VectorCollectionImpl#adoptRecordedHnswSeed}. Reading it
+   * there rather than here means the seed comes from the generation crash recovery actually opens,
+   * not from whatever manifest happens to be newest on disk.
    */
   private long resolveHnswSeed() {
-    if (hnswSeed != null) {
-      return hnswSeed;
-    }
-    if (storageRoot == null) {
-      return DEFAULT_HNSW_SEED;
-    }
-    try {
-      return StoredRecipeAnchor.hnswSeed(storageRoot).orElse(DEFAULT_HNSW_SEED);
-    } catch (java.io.IOException e) {
-      throw new java.io.UncheckedIOException(
-          "failed to read the recorded HNSW seed under " + storageRoot, e);
-    }
+    return hnswSeed != null ? hnswSeed : DEFAULT_HNSW_SEED;
   }
 
   /**

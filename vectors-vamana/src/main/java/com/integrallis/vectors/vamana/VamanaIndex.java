@@ -330,6 +330,12 @@ public final class VamanaIndex {
     return new VamanaIndex(topology, null, vectors, sim);
   }
 
+  /**
+   * Seed used when a build is not given one: {@code 42}, the collection-level {@code
+   * DEFAULT_VAMANA_SEED}. Through 0.1.52 the default was {@code System.nanoTime()}.
+   */
+  public static final long DEFAULT_SEED = 42L;
+
   /** Builder for {@link VamanaIndex}. */
   public static final class Builder {
 
@@ -338,7 +344,7 @@ public final class VamanaIndex {
     private int maxDegree = 64;
     private int searchListSize = 128;
     private float alpha = 1.2f;
-    private long seed = System.nanoTime();
+    private long seed = DEFAULT_SEED;
     private int buildThreads = 1;
 
     private Builder(RandomAccessVectors vectors, SimilarityFunction sim) {
@@ -373,7 +379,7 @@ public final class VamanaIndex {
       return this;
     }
 
-    /** Sets the random seed for deterministic construction (default: System.nanoTime()). */
+    /** Sets the random seed for construction. Default: {@link VamanaIndex#DEFAULT_SEED}. */
     public Builder seed(long seed) {
       this.seed = seed;
       return this;
