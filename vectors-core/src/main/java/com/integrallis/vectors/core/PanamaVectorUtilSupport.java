@@ -7608,10 +7608,19 @@ final class PanamaVectorUtilSupport implements VectorUtilSupport {
         acc3 = fma(qv, FloatVector.fromArray(FLOAT_SPECIES, rowMajorMatrix, base3 + i), acc3);
       }
 
-      float s0 = reduceAdd(acc0);
-      float s1 = reduceAdd(acc1);
-      float s2 = reduceAdd(acc2);
-      float s3 = reduceAdd(acc3);
+      float s0, s1, s2, s3;
+      if (FLOAT_LANES >= 4) {
+        FloatVector sSums = reduceAdd4Rows(acc0, acc1, acc2, acc3);
+        s0 = sSums.lane(ROW_SUM_LANE_0);
+        s1 = sSums.lane(ROW_SUM_LANE_1);
+        s2 = sSums.lane(ROW_SUM_LANE_2);
+        s3 = sSums.lane(ROW_SUM_LANE_3);
+      } else {
+        s0 = reduceAdd(acc0);
+        s1 = reduceAdd(acc1);
+        s2 = reduceAdd(acc2);
+        s3 = reduceAdd(acc3);
+      }
 
       for (int i = limit; i < cols; i++) {
         float q = query[i];
@@ -7878,10 +7887,19 @@ final class PanamaVectorUtilSupport implements VectorUtilSupport {
                 acc3);
       }
 
-      float s0 = reduceAdd(acc0);
-      float s1 = reduceAdd(acc1);
-      float s2 = reduceAdd(acc2);
-      float s3 = reduceAdd(acc3);
+      float s0, s1, s2, s3;
+      if (FLOAT_LANES >= 4) {
+        FloatVector sSums = reduceAdd4Rows(acc0, acc1, acc2, acc3);
+        s0 = sSums.lane(ROW_SUM_LANE_0);
+        s1 = sSums.lane(ROW_SUM_LANE_1);
+        s2 = sSums.lane(ROW_SUM_LANE_2);
+        s3 = sSums.lane(ROW_SUM_LANE_3);
+      } else {
+        s0 = reduceAdd(acc0);
+        s1 = reduceAdd(acc1);
+        s2 = reduceAdd(acc2);
+        s3 = reduceAdd(acc3);
+      }
 
       // Scalar tail (remaining elements after SIMD loop bound)
       for (int i = limit; i < dim; i++) {
@@ -8065,14 +8083,32 @@ final class PanamaVectorUtilSupport implements VectorUtilSupport {
         n3 = fma(v3, v3, n3);
       }
 
-      float dot0 = reduceAdd(d0);
-      float dot1 = reduceAdd(d1);
-      float dot2 = reduceAdd(d2);
-      float dot3 = reduceAdd(d3);
-      float rn0 = reduceAdd(n0);
-      float rn1 = reduceAdd(n1);
-      float rn2 = reduceAdd(n2);
-      float rn3 = reduceAdd(n3);
+      float dot0, dot1, dot2, dot3;
+      if (FLOAT_LANES >= 4) {
+        FloatVector dotSums = reduceAdd4Rows(d0, d1, d2, d3);
+        dot0 = dotSums.lane(ROW_SUM_LANE_0);
+        dot1 = dotSums.lane(ROW_SUM_LANE_1);
+        dot2 = dotSums.lane(ROW_SUM_LANE_2);
+        dot3 = dotSums.lane(ROW_SUM_LANE_3);
+      } else {
+        dot0 = reduceAdd(d0);
+        dot1 = reduceAdd(d1);
+        dot2 = reduceAdd(d2);
+        dot3 = reduceAdd(d3);
+      }
+      float rn0, rn1, rn2, rn3;
+      if (FLOAT_LANES >= 4) {
+        FloatVector rnSums = reduceAdd4Rows(n0, n1, n2, n3);
+        rn0 = rnSums.lane(ROW_SUM_LANE_0);
+        rn1 = rnSums.lane(ROW_SUM_LANE_1);
+        rn2 = rnSums.lane(ROW_SUM_LANE_2);
+        rn3 = rnSums.lane(ROW_SUM_LANE_3);
+      } else {
+        rn0 = reduceAdd(n0);
+        rn1 = reduceAdd(n1);
+        rn2 = reduceAdd(n2);
+        rn3 = reduceAdd(n3);
+      }
 
       // Scalar tail (remaining elements after SIMD loop bound)
       for (int i = limit; i < dim; i++) {
@@ -8168,14 +8204,32 @@ final class PanamaVectorUtilSupport implements VectorUtilSupport {
         n3 = fma(v3, v3, n3);
       }
 
-      float dot0 = reduceAdd(d0);
-      float dot1 = reduceAdd(d1);
-      float dot2 = reduceAdd(d2);
-      float dot3 = reduceAdd(d3);
-      float rn0 = reduceAdd(n0);
-      float rn1 = reduceAdd(n1);
-      float rn2 = reduceAdd(n2);
-      float rn3 = reduceAdd(n3);
+      float dot0, dot1, dot2, dot3;
+      if (FLOAT_LANES >= 4) {
+        FloatVector dotSums = reduceAdd4Rows(d0, d1, d2, d3);
+        dot0 = dotSums.lane(ROW_SUM_LANE_0);
+        dot1 = dotSums.lane(ROW_SUM_LANE_1);
+        dot2 = dotSums.lane(ROW_SUM_LANE_2);
+        dot3 = dotSums.lane(ROW_SUM_LANE_3);
+      } else {
+        dot0 = reduceAdd(d0);
+        dot1 = reduceAdd(d1);
+        dot2 = reduceAdd(d2);
+        dot3 = reduceAdd(d3);
+      }
+      float rn0, rn1, rn2, rn3;
+      if (FLOAT_LANES >= 4) {
+        FloatVector rnSums = reduceAdd4Rows(n0, n1, n2, n3);
+        rn0 = rnSums.lane(ROW_SUM_LANE_0);
+        rn1 = rnSums.lane(ROW_SUM_LANE_1);
+        rn2 = rnSums.lane(ROW_SUM_LANE_2);
+        rn3 = rnSums.lane(ROW_SUM_LANE_3);
+      } else {
+        rn0 = reduceAdd(n0);
+        rn1 = reduceAdd(n1);
+        rn2 = reduceAdd(n2);
+        rn3 = reduceAdd(n3);
+      }
 
       for (int i = limit; i < dim; i++) {
         float q = query[i];
@@ -8276,14 +8330,32 @@ final class PanamaVectorUtilSupport implements VectorUtilSupport {
         n3 = fma(v3, v3, n3);
       }
 
-      float dot0 = reduceAdd(d0);
-      float dot1 = reduceAdd(d1);
-      float dot2 = reduceAdd(d2);
-      float dot3 = reduceAdd(d3);
-      float rn0 = reduceAdd(n0);
-      float rn1 = reduceAdd(n1);
-      float rn2 = reduceAdd(n2);
-      float rn3 = reduceAdd(n3);
+      float dot0, dot1, dot2, dot3;
+      if (FLOAT_LANES >= 4) {
+        FloatVector dotSums = reduceAdd4Rows(d0, d1, d2, d3);
+        dot0 = dotSums.lane(ROW_SUM_LANE_0);
+        dot1 = dotSums.lane(ROW_SUM_LANE_1);
+        dot2 = dotSums.lane(ROW_SUM_LANE_2);
+        dot3 = dotSums.lane(ROW_SUM_LANE_3);
+      } else {
+        dot0 = reduceAdd(d0);
+        dot1 = reduceAdd(d1);
+        dot2 = reduceAdd(d2);
+        dot3 = reduceAdd(d3);
+      }
+      float rn0, rn1, rn2, rn3;
+      if (FLOAT_LANES >= 4) {
+        FloatVector rnSums = reduceAdd4Rows(n0, n1, n2, n3);
+        rn0 = rnSums.lane(ROW_SUM_LANE_0);
+        rn1 = rnSums.lane(ROW_SUM_LANE_1);
+        rn2 = rnSums.lane(ROW_SUM_LANE_2);
+        rn3 = rnSums.lane(ROW_SUM_LANE_3);
+      } else {
+        rn0 = reduceAdd(n0);
+        rn1 = reduceAdd(n1);
+        rn2 = reduceAdd(n2);
+        rn3 = reduceAdd(n3);
+      }
 
       for (int i = limit; i < dim; i++) {
         float q = query[i];

@@ -71,3 +71,25 @@ Local evidence destination: vps-ccx33-round2/.
 - 2026-12-31T08:41:41Z Ubuntu openjdk-25 25.0.5.1 installed; public clone checked out at 444fd732, all three arm shas present. run-arms.sh running (nohup), 3 rounds x 5 forks, output /root/work/out.
 - 2026-12-31T10:29:14Z artifacts (out/, host/, run.console) copied back to vps-ccx33-round2/; server 183969733 deleted in the same command.
 - 2026-12-31T10:29:18Z firewall 12545137 deleted. Re-audit: neither remains. Slot released.
+
+## Round 3a: dev screening on the shared slot (not a qualifying run)
+
+```
+Purpose:                    The owner keeps #272 open until the deterministic sum costs nothing measurable
+                            against main. This round screens candidates before the qualifying ccx33 run.
+                            Its numbers are direction only and are not reported as results.
+Candidates:                 E ee8bf098 (bench/237-cand-xor): split-half sum with in-lane XOR partners
+                            (lane i ^ k) after the first halving, ending at lane 0 + lane 1.
+                            F b802e142 (bench/237-cand-xor-rows): E plus a four-row transposed split-half
+                            sum in matVecDot(float[][]).
+                            Both are bit-equal to the PR (hot digests 78/78), pass cold/hot in all three
+                            lanes, and pass the JaCoCo flat-scan allocation check (248 B). Rejected
+                            locally before any box: reinterpretShape-based halving (C, D) ran ~0.55x of
+                            B's cosine dim=100 throughput on the laptop, a large enough effect to discard.
+Arms:                       main 99ea9718, pr 0923363a, E, F. run-arms.sh with ROUNDS=1 FORKS=3.
+Box:                        one cpx62 (16 shared vCPU), fsn1, ubuntu-24.04, EUR 0.2452/h, expected ~45 min,
+                            delete-by +3 h.
+```
+- 2026-12-31T15:25:24Z inventory before creation: 1 server (184029141 memory-842-beam, a ccx33 from another session, which holds no slot-dedicated dir; untouched), 1 firewall (12548577, theirs), 0 volumes, 0 floating IPs, 0 snapshots. Shared slot claimed.
+- 2026-12-31T15:25:39Z server `vectors-237-dev` created: id 184029827, cpx62, fsn1, IPv4 2.31.245.151, firewall id 12548623 (TCP/22 from the operator /32), delete-by=2026-12-31-1930Z. Identity guard: delete only 184029827 and 12548623.
+- 2026-12-31T15:27:11Z OpenJDK 25 installed, public clone at 600c639f (runner), run-arms.sh started with ARMS main/pr/E/F, ROUNDS=1 FORKS=3.
