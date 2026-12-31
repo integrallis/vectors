@@ -4,21 +4,34 @@ All notable changes to java-vectors are documented here.
 
 ## [Unreleased]
 
+### Changed — BREAKING (on-disk format)
+
+- **`VERSION_MANIFEST` 6 → 7. Collections written by 0.1.52 or earlier do not open until their
+  manifests are migrated** with `ManifestMigration` (or `migrateOlderFormats(true)`, the batch
+  modules or `java-vectors.migrate-on-startup`). Version 7 adds an 8-byte HNSW build seed at offset
+  196, flagged by `flags` bit 2, which moves the self CRC to 204 and the header from 200 to 208
+  bytes. No payload file changes. `ManifestMigration` now upgrades versions 4, 5 and 6; an upgraded
+  generation records no seed, keeps its recipe, normalization and segmented-payload flags, and keeps
+  the old header as `manifest.bin.v<n>.bak`. Tested on a collection written by the released 0.1.52
+  jars: documents, `graph.bin` bytes and search answers are unchanged after migration (#231).
+
 ### Added
 
 - `VectorCollectionBuilder.hnswSeed(long)` sets the seed that draws HNSW node levels in full builds
-  and appends (#231), exposed as `VectorCollectionConfig.HnswParams.seed()`. An explicit seed on a
-  persistent collection is recorded in `hnsw-build.properties` at the storage root and used by a
-  later open that omits it. A single-threaded build (`hnswBuildThreads(1)`, or the auto default
-  below 10,000 vectors) with the same seed, data order, `M`, `efConstruction` and metric produces
-  the same graph and the same answers; a parallel build keeps levels and the entry point but not
-  edges.
+  and appends (#231), exposed as `VectorCollectionConfig.HnswParams.seed()`. Every generation of a
+  persistent HNSW collection records the seed in its manifest, inside the self CRC, from the
+  bootstrap manifest onward, and it ships with the generation. A reopen that omits `hnswSeed` uses
+  the seed in the newest generation; a different explicit seed is recorded by the next commit. A
+  single-threaded build (`hnswBuildThreads(1)`, or the auto default below 10,000 vectors) with the
+  same seed, data order, `M`, `efConstruction` and metric produces the same graph and the same
+  answers; a parallel build keeps levels and the entry point but not edges.
 
 ### Changed
 
-- A full HNSW build in a collection no longer seeds itself from `System.nanoTime()`. Without an
-  explicit or recorded seed it uses `DEFAULT_HNSW_SEED` (`0x5DEECE66D`, the constant appends
-  already used), so appends draw the same levels as before.
+- No HNSW build is seeded from `System.nanoTime()` by default any more. `HnswIndex.Builder` and
+  `HnswGraphBuilder.create` without a seed use `HnswIndex.DEFAULT_SEED`, and a collection without an
+  explicit or recorded seed uses `DEFAULT_HNSW_SEED`; both are `0x5DEECE66D`, the constant appends
+  already used, so appends draw the same levels as before.
 
 ## [0.1.52] - 2026-12-30
 

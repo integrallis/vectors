@@ -229,9 +229,9 @@ class ManifestTest {
 
     @Test
     void unknownFlagsRejected() {
-      // Bits 0 and 1 are defined. Every other bit must be rejected, even alongside valid flags.
-      for (int bit = 2; bit < Integer.SIZE; bit++) {
-        for (int definedFlags = 0; definedFlags < 4; definedFlags++) {
+      // Bits 0, 1 and 2 are defined. Every other bit must be rejected, even alongside valid flags.
+      for (int bit = 3; bit < Integer.SIZE; bit++) {
+        for (int definedFlags = 0; definedFlags < 8; definedFlags++) {
           byte[] encoded = sample().toBytes();
           ByteBuffer buf = ByteBuffer.wrap(encoded).order(ByteOrder.LITTLE_ENDIAN);
           buf.putInt(12, (1 << bit) | definedFlags);
@@ -246,7 +246,7 @@ class ManifestTest {
 
     @Test
     void definedFlagsRoundTripIndependently() throws IOException {
-      for (int flags = 0; flags < 4; flags++) {
+      for (int flags = 0; flags < 8; flags++) {
         byte[] encoded = sample().toBytes();
         ByteBuffer buf = ByteBuffer.wrap(encoded).order(ByteOrder.LITTLE_ENDIAN);
         buf.putInt(12, flags);
@@ -256,8 +256,32 @@ class ManifestTest {
         Manifest decoded = Manifest.fromBytes(encoded);
         assertThat(decoded.vectorsNormalized()).isEqualTo((flags & 1) != 0);
         assertThat(decoded.segmentedPayloads()).isEqualTo((flags & 2) != 0);
+        assertThat(decoded.hnswSeed().isPresent()).isEqualTo((flags & 4) != 0);
         assertThat(decoded.toBytes()).isEqualTo(encoded);
       }
+    }
+
+    @Test
+    void hnswSeedRoundTripsIncludingNegativeAndZero() throws IOException {
+      for (long seed : new long[] {0L, -1L, Long.MIN_VALUE, Long.MAX_VALUE, 0x5DEECE66DL}) {
+        Manifest m = sample().withHnswSeed(java.util.OptionalLong.of(seed));
+        Manifest decoded = Manifest.fromBytes(m.toBytes());
+        assertThat(decoded.hnswSeed()).hasValue(seed);
+        assertThat(decoded).isEqualTo(m);
+      }
+      assertThat(Manifest.fromBytes(sample().toBytes()).hnswSeed()).isEmpty();
+    }
+
+    @Test
+    void seedBytesWithoutTheSeedFlagAreRejected() {
+      byte[] encoded = sample().toBytes();
+      ByteBuffer buf = ByteBuffer.wrap(encoded).order(ByteOrder.LITTLE_ENDIAN);
+      buf.putLong(Manifest.HNSW_SEED_OFFSET, 42L);
+      buf.putInt(
+          Manifest.SELF_CRC_OFFSET, (int) Checksums.ofBytes(encoded, 0, Manifest.SELF_CRC_OFFSET));
+      assertThatIOException()
+          .isThrownBy(() -> Manifest.fromBytes(encoded))
+          .withMessageContaining("seed");
     }
 
     @Test

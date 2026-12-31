@@ -22,9 +22,9 @@ import com.integrallis.vectors.core.Document;
 import com.integrallis.vectors.core.SimilarityFunction;
 import com.integrallis.vectors.db.storage.FileFormat;
 import com.integrallis.vectors.db.storage.HnswGraphCodec;
+import com.integrallis.vectors.db.storage.Manifest;
 import com.integrallis.vectors.hnsw.HnswGraph;
 import java.io.IOException;
-import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -130,9 +130,9 @@ class HnswBuildSeedTest {
       assertThat(c.config().hnswParams().seed())
           .isEqualTo(VectorCollectionBuilder.DEFAULT_HNSW_SEED);
     }
-    assertThat(dir.resolve("a").resolve(FileFormat.HNSW_BUILD_FILE))
-        .as("a default seed is not written to disk")
-        .doesNotExist();
+    assertThat(newestManifest(dir.resolve("a")).hnswSeed())
+        .as("the default seed is recorded like any other")
+        .hasValue(VectorCollectionBuilder.DEFAULT_HNSW_SEED);
   }
 
   @Test
@@ -178,23 +178,52 @@ class HnswBuildSeedTest {
   }
 
   @Test
-  void explicitSeedOnReopenReplacesTheRecordedOne() {
+  void emptyCollectionRecordsItsSeedBeforeAnyCommit() throws IOException {
+    // The bootstrap manifest carries the seed, so no window exists in which the collection has a
+    // seed that is not on disk (the recipe sidecar once had one: vectors#105).
+    Path root = dir.resolve("empty");
+    open(root, SimilarityFunction.EUCLIDEAN, 1, 7L).close();
+    assertThat(newestManifest(root).hnswSeed()).hasValue(7L);
+  }
+
+  @Test
+  void explicitSeedOnReopenIsRecordedByTheNextCommit() throws IOException {
     Path root = dir.resolve("c");
     open(root, SimilarityFunction.EUCLIDEAN, 1, 7L).close();
-    open(root, SimilarityFunction.EUCLIDEAN, 1, 9L).close();
+    try (VectorCollection c = open(root, SimilarityFunction.EUCLIDEAN, 1, 9L)) {
+      c.add(Document.of("v0", rows(1, 3L)[0]));
+      c.commit();
+    }
+    assertThat(newestManifest(root).hnswSeed()).hasValue(9L);
     try (VectorCollection c = open(root, SimilarityFunction.EUCLIDEAN, 1, null)) {
       assertThat(c.config().hnswParams().seed()).isEqualTo(9L);
     }
   }
 
   @Test
-  void malformedRecordedSeedIsRefused() throws IOException {
-    Path root = dir.resolve("bad");
-    Files.createDirectories(root);
-    Files.writeString(root.resolve(FileFormat.HNSW_BUILD_FILE), "seed=not-a-number\n");
-    assertThatThrownBy(() -> open(root, SimilarityFunction.EUCLIDEAN, 1, null))
-        .isInstanceOf(UncheckedIOException.class)
-        .hasStackTraceContaining("invalid seed");
+  void recordedSeedIsCoveredByTheManifestCrc() throws IOException {
+    Path root = dir.resolve("crc");
+    open(root, SimilarityFunction.EUCLIDEAN, 1, 7L).close();
+    Path manifest = newestManifestPath(root);
+    byte[] bytes = Files.readAllBytes(manifest);
+    bytes[Manifest.HNSW_SEED_OFFSET] ^= 1;
+    Files.write(manifest, bytes);
+    assertThatThrownBy(() -> Manifest.fromBytes(bytes)).hasMessageContaining("self-CRC");
+    assertThatThrownBy(() -> open(root, SimilarityFunction.EUCLIDEAN, 1, null).close())
+        .isInstanceOf(RuntimeException.class);
+  }
+
+  @Test
+  void nonHnswCollectionsRecordNoSeed() throws IOException {
+    Path root = dir.resolve("flat");
+    VectorCollection.builder()
+        .dimension(DIM)
+        .metric(SimilarityFunction.EUCLIDEAN)
+        .indexType(IndexType.FLAT)
+        .storagePath(root)
+        .build()
+        .close();
+    assertThat(newestManifest(root).hnswSeed()).isEmpty();
   }
 
   // ---------------------------------------------------------------------------
@@ -273,6 +302,20 @@ class HnswBuildSeedTest {
       assertThat(graphs).as("committed graph.bin under " + root).isNotEmpty();
       return Files.readAllBytes(graphs.getLast());
     }
+  }
+
+  private static Path newestManifestPath(Path root) throws IOException {
+    try (Stream<Path> gens = Files.list(root)) {
+      return gens.filter(p -> p.getFileName().toString().startsWith("gen-"))
+          .sorted()
+          .reduce((a, b) -> b)
+          .orElseThrow()
+          .resolve(FileFormat.MANIFEST_FILE);
+    }
+  }
+
+  private static Manifest newestManifest(Path root) throws IOException {
+    return Manifest.readFrom(newestManifestPath(root));
   }
 
   private static HnswGraph graph(Path root) throws IOException {

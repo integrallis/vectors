@@ -41,7 +41,10 @@ import java.util.zip.CRC32;
  * that holds a hash it cannot derive from stored text writes {@code metadata.bin} in {@code
  * VERSION_METADATA_WITH_HASHES}; see {@link MappedMetadataStore}.) Version 6 adds a flag for
  * segmented payloads. Upgrading an ordinary version 5 generation preserves its recipe and
- * normalization flags and leaves its contiguous payload files intact.
+ * normalization flags and leaves its contiguous payload files intact. Version 7 adds an 8-byte HNSW
+ * build seed at offset 196, moving the self CRC to 204 and the header to 208 bytes; an upgraded
+ * generation records no seed (flags bit 2 clear), so the next open uses the builder's seed or the
+ * default, and the next commit records it. A version 6 generation keeps its segmented-payload flag.
  *
  * <p>So the upgrade is a few hundred bytes per generation, not a rebuild. That distinction matters
  * because the alternative is re-running an embedding model over the whole corpus: migrating the
@@ -66,6 +69,12 @@ public final class ManifestMigration {
 
   /** Offset of the version 4 self CRC, which is also the length it covers. */
   private static final int V4_SELF_CRC_OFFSET = 160;
+
+  /** Header size of a version 5 or 6 manifest. */
+  private static final int V5_HEADER_SIZE = 200;
+
+  /** Offset of the version 5 and 6 self CRC. */
+  private static final int V5_SELF_CRC_OFFSET = 196;
 
   /** The oldest manifest version this class can read. */
   public static final int OLDEST_SUPPORTED = 4;
@@ -179,19 +188,23 @@ public final class ManifestMigration {
   }
 
   /**
-   * Rewrites one version 4 or 5 manifest as the current version.
+   * Rewrites one version 4, 5 or 6 manifest as the current version.
    *
    * <p>The old header is copied forward verbatim up to the recipe fields, so every value the
    * collection already carried — offsets, lengths, per-file CRCs, the creation timestamp — survives
    * exactly. Only the version, the header length, the new recipe region and the self CRC are
-   * written. Version 4 has no recipe to claim; version 5's recipe survives unchanged. Neither older
-   * format used segmented payloads, so only the normalization flag is accepted.
+   * written. Version 4 has no recipe to claim; version 5's and 6's recipe survives unchanged. Only
+   * version 6 may carry the segmented-payload flag. No older version carries an HNSW seed.
    */
   private static void upgradeToCurrent(Path generation, int fromVersion) throws IOException {
     Path manifestFile = generation.resolve(FileFormat.MANIFEST_FILE);
     byte[] old = Files.readAllBytes(manifestFile);
-    int oldHeaderSize = fromVersion == 4 ? V4_HEADER_SIZE : 200;
-    int oldSelfCrcOffset = fromVersion == 4 ? V4_SELF_CRC_OFFSET : 196;
+    int oldHeaderSize = fromVersion == 4 ? V4_HEADER_SIZE : V5_HEADER_SIZE;
+    int oldSelfCrcOffset = fromVersion == 4 ? V4_SELF_CRC_OFFSET : V5_SELF_CRC_OFFSET;
+    int allowedFlags =
+        fromVersion == 6
+            ? Manifest.FLAG_VECTORS_NORMALIZED | Manifest.FLAG_SEGMENTED_PAYLOADS
+            : Manifest.FLAG_VECTORS_NORMALIZED;
     if (old.length != oldHeaderSize) {
       throw new IOException(
           "manifest at " + manifestFile + " has invalid length for version " + fromVersion);
@@ -201,7 +214,7 @@ public final class ManifestMigration {
     if (oldBuf.getInt(0) != FileFormat.MAGIC_MANIFEST
         || oldBuf.getInt(4) != fromVersion
         || oldBuf.getInt(8) != oldHeaderSize
-        || (oldBuf.getInt(12) & ~1) != 0) {
+        || (oldBuf.getInt(12) & ~allowedFlags) != 0) {
       throw new IOException(
           "invalid version " + fromVersion + " manifest header at " + manifestFile);
     }
@@ -224,7 +237,8 @@ public final class ManifestMigration {
     ByteBuffer out = ByteBuffer.wrap(upgraded).order(ByteOrder.LITTLE_ENDIAN);
     out.putInt(4, FileFormat.VERSION_MANIFEST);
     out.putInt(8, Manifest.HEADER_SIZE);
-    // v4's absent recipe stays zero; v5's complete recipe region was copied above.
+    // v4's absent recipe stays zero; v5's and v6's recipe region was copied above. The seed region
+    // stays zero with its flag clear: no older version recorded one.
     CRC32 self = new CRC32();
     self.update(upgraded, 0, Manifest.SELF_CRC_OFFSET);
     out.putInt(Manifest.SELF_CRC_OFFSET, (int) self.getValue());

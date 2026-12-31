@@ -86,9 +86,11 @@ public final class FileFormat {
    * Current manifest format version. Bumped to 4 in Step 6: the header grew by 24 bytes to store
    * {@code tombstoneCount} + {@code tombstonesBinLength} + {@code tombstonesBinCrc32} for
    * tombstone-based deletion. Readers refuse v1/v2/v3 files; there is no on-disk compat shim
-   * because {@code vectors-db} is unreleased.
+   * because {@code vectors-db} is unreleased. Version 5 added the embedding-recipe anchor, version
+   * 6 the segmented-payload flag, and version 7 the HNSW build seed (#231); {@link
+   * ManifestMigration} upgrades versions 4 to 6 in place.
    */
-  public static final int VERSION_MANIFEST = 6;
+  public static final int VERSION_MANIFEST = 7;
 
   /** Current idmap format version. */
   public static final int VERSION_IDMAP = 1;
@@ -218,16 +220,6 @@ public final class FileFormat {
 
   /** Temp name for an in-flight recipe write; see {@code RecipeStore} for the ordering rule. */
   public static final String RECIPE_TMP_FILE = "recipe.json.tmp";
-
-  /**
-   * HNSW build settings recorded at the collection root, as {@code key=value} lines. Holds the
-   * explicitly requested graph seed so a reopened collection builds with it; see {@code
-   * HnswBuildStore}.
-   */
-  public static final String HNSW_BUILD_FILE = "hnsw-build.properties";
-
-  /** Temp name for an in-flight {@link #HNSW_BUILD_FILE} write. */
-  public static final String HNSW_BUILD_TMP_FILE = "hnsw-build.properties.tmp";
 
   /**
    * Fixed header size in bytes used by both {@link

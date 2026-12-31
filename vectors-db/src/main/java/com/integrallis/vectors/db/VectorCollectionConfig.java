@@ -509,11 +509,11 @@ public record VectorCollectionConfig(
 
   /**
    * HNSW graph-construction parameters captured on {@code VectorCollection.builder().build()}.
-   * {@code M} is persisted inside {@code graph.bin}. An explicitly set {@code seed} is recorded in
-   * the collection's {@code hnsw-build.properties} so a reopened collection that omits it builds
-   * with the same seed. {@code efConstruction} and {@code threads} are build-time hints that are
-   * NOT preserved across a close/reopen, so a reopened collection that triggers another commit will
-   * use whichever values the caller sets on the new builder invocation.
+   * {@code M} is persisted inside {@code graph.bin}. {@code seed} is recorded in every generation's
+   * manifest, so a reopened collection that omits it builds with the same seed. {@code
+   * efConstruction} and {@code threads} are build-time hints that are NOT preserved across a
+   * close/reopen, so a reopened collection that triggers another commit will use whichever values
+   * the caller sets on the new builder invocation.
    *
    * <p><b>What the seed guarantees.</b> The seed fixes the random level of every node, and it fixes
    * the level draws of every append. A full build with {@code threads == 1} (or auto with fewer
@@ -536,7 +536,7 @@ public record VectorCollectionConfig(
      * Seed used when none is given. It is the constant appends have always drawn levels from, so a
      * collection that never sets a seed appends exactly as it did before seeds were configurable.
      */
-    public static final long DEFAULT_SEED = 0x5DEECE66DL;
+    public static final long DEFAULT_SEED = com.integrallis.vectors.hnsw.HnswIndex.DEFAULT_SEED;
 
     public HnswParams {
       if (m <= 0) {

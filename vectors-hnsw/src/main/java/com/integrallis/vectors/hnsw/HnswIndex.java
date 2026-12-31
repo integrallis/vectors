@@ -49,6 +49,12 @@ import java.util.function.IntPredicate;
  */
 public final class HnswIndex {
 
+  /**
+   * Seed used when a build is not given one. A fixed constant, so an unseeded single-threaded build
+   * is reproducible; through 0.1.52 the default was {@code System.nanoTime()}.
+   */
+  public static final long DEFAULT_SEED = 0x5DEECE66DL;
+
   private final HnswGraph graph;
   private final RandomAccessVectors vectors;
   private final SimilarityFunction similarityFunction;
@@ -356,7 +362,7 @@ public final class HnswIndex {
     private final SimilarityFunction similarityFunction;
     private int maxConnections = 16;
     private int efConstruction = 200;
-    private long seed = System.nanoTime();
+    private long seed = DEFAULT_SEED;
     private int parallelism = 1;
 
     private Builder(RandomAccessVectors vectors, SimilarityFunction similarityFunction) {
@@ -376,7 +382,7 @@ public final class HnswIndex {
       return this;
     }
 
-    /** Sets the random seed for deterministic construction. */
+    /** Sets the random seed for node levels. Default: {@link HnswIndex#DEFAULT_SEED}. */
     public Builder seed(long seed) {
       this.seed = seed;
       return this;
