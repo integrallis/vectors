@@ -27,3 +27,8 @@ Local evidence destination: this directory, vps-ccx33/.
 ```
 
 ## Log
+- 2026-12-31T05:30:06Z inventory before creation: 1 server (183927047 memory-390-reader, another session's, untouched), 1 firewall (12543133, theirs), 0 volumes, 0 floating IPs, 0 snapshots. Dedicated slot claimed 05:29:25Z.
+- 2026-12-31T05:30:15Z server `vectors-237-jmh` created: id 183943329, ccx33, fsn1, IPv4 138.199.149.116, firewall `vectors-237-ssh` id 12543911 (TCP/22 from the operator /32), labels purpose=vectors-237-reduction-jmh delete-by=2026-12-31-0930Z. Identity guard: delete only 183943329 and 12543911.
+- 2026-12-31T05:33:42Z JDK openjdk 25.0.5.1 (Ubuntu openjdk-25-jdk-headless 25.0.5.1+2-1-24.04.1); public clone checked out at 86248d69, both arm shas present. run.sh started (nohup) with ROUNDS=3 FORKS=5, output /root/work/out.
+- 2026-12-31T06:46:49Z artifacts (out/, host/, run.console) copied back to vps-ccx33/; server 183943329 deleted in the same command.
+- 2026-12-31T06:46:54Z firewall 12543911 deleted. Re-audit: neither remains (other sessions' resources untouched). Slot released.
