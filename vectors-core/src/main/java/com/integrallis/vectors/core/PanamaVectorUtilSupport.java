@@ -1074,13 +1074,14 @@ final class PanamaVectorUtilSupport implements VectorUtilSupport {
       n2_0 = fma(vb, vb, n2_0);
     }
 
-    return finishCosine(
-        a,
-        b,
-        limit,
-        reduceAdd(s0.add(s1).add(s2.add(s3))),
-        reduceAdd(n1_0.add(n1_1).add(n1_2.add(n1_3))),
-        reduceAdd(n2_0.add(n2_1).add(n2_2.add(n2_3))));
+    FloatVector dot = s0.add(s1).add(s2.add(s3));
+    FloatVector aNorm = n1_0.add(n1_1).add(n1_2.add(n1_3));
+    FloatVector bNorm = n2_0.add(n2_1).add(n2_2.add(n2_3));
+    FloatVector sums3 = FLOAT_LANES >= 4 ? reduceAdd4Rows(dot, aNorm, bNorm, bNorm) : null;
+    float sum = FLOAT_LANES >= 4 ? sums3.lane(ROW_SUM_LANE_0) : reduceAdd(dot);
+    float norm1 = FLOAT_LANES >= 4 ? sums3.lane(ROW_SUM_LANE_1) : reduceAdd(aNorm);
+    float norm2 = FLOAT_LANES >= 4 ? sums3.lane(ROW_SUM_LANE_2) : reduceAdd(bNorm);
+    return finishCosine(a, b, limit, sum, norm1, norm2);
   }
 
   /**
@@ -1100,7 +1101,11 @@ final class PanamaVectorUtilSupport implements VectorUtilSupport {
       n1 = fma(va, va, n1);
       n2 = fma(vb, vb, n2);
     }
-    return finishCosine(a, b, limit, reduceAdd(s), reduceAdd(n1), reduceAdd(n2));
+    FloatVector sums3 = FLOAT_LANES >= 4 ? reduceAdd4Rows(s, n1, n2, n2) : null;
+    float sum = FLOAT_LANES >= 4 ? sums3.lane(ROW_SUM_LANE_0) : reduceAdd(s);
+    float norm1 = FLOAT_LANES >= 4 ? sums3.lane(ROW_SUM_LANE_1) : reduceAdd(n1);
+    float norm2 = FLOAT_LANES >= 4 ? sums3.lane(ROW_SUM_LANE_2) : reduceAdd(n2);
+    return finishCosine(a, b, limit, sum, norm1, norm2);
   }
 
   private static float finishCosine(
@@ -2238,24 +2243,37 @@ final class PanamaVectorUtilSupport implements VectorUtilSupport {
    */
   private static FloatVector reduceAdd4Rows(
       FloatVector a0, FloatVector a1, FloatVector a2, FloatVector a3) {
-    if (FLOAT_LANES == 16) {
-      a0 = a0.add(a0.rearrange(ROWS_XOR_8));
-      a1 = a1.add(a1.rearrange(ROWS_XOR_8));
-      a2 = a2.add(a2.rearrange(ROWS_XOR_8));
-      a3 = a3.add(a3.rearrange(ROWS_XOR_8));
-    }
-    if (FLOAT_LANES >= 8) {
-      FloatVector t01 =
-          a0.blend(a1.rearrange(ROWS_XOR_4), ROWS_MASK_4)
-              .add(a0.rearrange(ROWS_XOR_4).blend(a1, ROWS_MASK_4));
-      FloatVector t23 =
-          a2.blend(a3.rearrange(ROWS_XOR_4), ROWS_MASK_4)
-              .add(a2.rearrange(ROWS_XOR_4).blend(a3, ROWS_MASK_4));
-      FloatVector u =
-          t01.blend(t23.rearrange(ROWS_XOR_2), ROWS_MASK_2)
-              .add(t01.rearrange(ROWS_XOR_2).blend(t23, ROWS_MASK_2));
-      return u.add(u.rearrange(ROWS_XOR_1));
-    }
+    // Per-width bodies keep each method small enough to inline under coverage instrumentation.
+    if (FLOAT_LANES == 4) return reduceAdd4Rows4(a0, a1, a2, a3);
+    if (FLOAT_LANES == 8) return reduceAdd4Rows8(a0, a1, a2, a3);
+    return reduceAdd4Rows16(a0, a1, a2, a3);
+  }
+
+  private static FloatVector reduceAdd4Rows16(
+      FloatVector a0, FloatVector a1, FloatVector a2, FloatVector a3) {
+    return reduceAdd4Rows8(
+        a0.add(a0.rearrange(ROWS_XOR_8)),
+        a1.add(a1.rearrange(ROWS_XOR_8)),
+        a2.add(a2.rearrange(ROWS_XOR_8)),
+        a3.add(a3.rearrange(ROWS_XOR_8)));
+  }
+
+  private static FloatVector reduceAdd4Rows8(
+      FloatVector a0, FloatVector a1, FloatVector a2, FloatVector a3) {
+    FloatVector t01 =
+        a0.blend(a1.rearrange(ROWS_XOR_4), ROWS_MASK_4)
+            .add(a0.rearrange(ROWS_XOR_4).blend(a1, ROWS_MASK_4));
+    FloatVector t23 =
+        a2.blend(a3.rearrange(ROWS_XOR_4), ROWS_MASK_4)
+            .add(a2.rearrange(ROWS_XOR_4).blend(a3, ROWS_MASK_4));
+    FloatVector u =
+        t01.blend(t23.rearrange(ROWS_XOR_2), ROWS_MASK_2)
+            .add(t01.rearrange(ROWS_XOR_2).blend(t23, ROWS_MASK_2));
+    return u.add(u.rearrange(ROWS_XOR_1));
+  }
+
+  private static FloatVector reduceAdd4Rows4(
+      FloatVector a0, FloatVector a1, FloatVector a2, FloatVector a3) {
     FloatVector t01 =
         a0.blend(a1.rearrange(ROWS_XOR_2), ROWS_MASK_2)
             .add(a0.rearrange(ROWS_XOR_2).blend(a1, ROWS_MASK_2));
@@ -7022,9 +7040,19 @@ final class PanamaVectorUtilSupport implements VectorUtilSupport {
         n2_0 = fma(vb, vb, n2_0);
       }
 
-      sum = reduceAdd(s0.add(s1).add(s2.add(s3)));
-      norm1 = reduceAdd(n1_0.add(n1_1).add(n1_2.add(n1_3)));
-      norm2 = reduceAdd(n2_0.add(n2_1).add(n2_2.add(n2_3)));
+      FloatVector dotSum = s0.add(s1).add(s2.add(s3));
+      FloatVector aNormSum = n1_0.add(n1_1).add(n1_2.add(n1_3));
+      FloatVector bNormSum = n2_0.add(n2_1).add(n2_2.add(n2_3));
+      if (FLOAT_LANES >= 4) {
+        FloatVector sums = reduceAdd4Rows(dotSum, aNormSum, bNormSum, bNormSum);
+        sum = sums.lane(ROW_SUM_LANE_0);
+        norm1 = sums.lane(ROW_SUM_LANE_1);
+        norm2 = sums.lane(ROW_SUM_LANE_2);
+      } else {
+        sum = reduceAdd(dotSum);
+        norm1 = reduceAdd(aNormSum);
+        norm2 = reduceAdd(bNormSum);
+      }
     } else if (dimensions >= lanes) {
       // Short vectors: single-accumulator vector body (no unroll prologue cost).
       int limit = FLOAT_SPECIES.loopBound(dimensions);
@@ -7041,9 +7069,16 @@ final class PanamaVectorUtilSupport implements VectorUtilSupport {
         vn1 = fma(va, va, vn1);
         vn2 = fma(vb, vb, vn2);
       }
-      sum = reduceAdd(vs);
-      norm1 = reduceAdd(vn1);
-      norm2 = reduceAdd(vn2);
+      if (FLOAT_LANES >= 4) {
+        FloatVector sums = reduceAdd4Rows(vs, vn1, vn2, vn2);
+        sum = sums.lane(ROW_SUM_LANE_0);
+        norm1 = sums.lane(ROW_SUM_LANE_1);
+        norm2 = sums.lane(ROW_SUM_LANE_2);
+      } else {
+        sum = reduceAdd(vs);
+        norm1 = reduceAdd(vn1);
+        norm2 = reduceAdd(vn2);
+      }
     }
 
     // Scalar tail
@@ -7120,8 +7155,16 @@ final class PanamaVectorUtilSupport implements VectorUtilSupport {
         n2_0 = fma(vb, vb, n2_0);
       }
 
-      sum = reduceAdd(s0.add(s1).add(s2.add(s3)));
-      norm2 = reduceAdd(n2_0.add(n2_1).add(n2_2.add(n2_3)));
+      FloatVector dotSum = s0.add(s1).add(s2.add(s3));
+      FloatVector normSum = n2_0.add(n2_1).add(n2_2.add(n2_3));
+      if (FLOAT_LANES >= 4) {
+        FloatVector sums = reduceAdd4Rows(dotSum, normSum, dotSum, normSum);
+        sum = sums.lane(ROW_SUM_LANE_0);
+        norm2 = sums.lane(ROW_SUM_LANE_1);
+      } else {
+        sum = reduceAdd(dotSum);
+        norm2 = reduceAdd(normSum);
+      }
     }
 
     // Scalar tail
