@@ -56,3 +56,29 @@ point both ways (`matVecDot_fused` 0.69x to 0.91x time, `simdDotProduct` 0.61x t
 per-width methods. **Result: null. The laptop cannot resolve a difference in either direction, and
 no speed claim is made.** A quiet-box run (`run.sh` on a bench VPS) is needed to settle cost. It has
 not been run, because spend needs owner approval.
+
+## vps-ccx33-round2/: faster fixed-order sum (shipped)
+
+Same frozen protocol, run by `run-arms.sh` with 3 arms interleaved and 15 forks per arm, on a fresh
+dedicated ccx33 (same CPU model). The arms were main 99ea9718, pr 4e110c32 and candB 73a339cf. The pass
+rule and the rejection of candidate A before measurement are in `vps-log.md`. The full tables are in
+`vps-ccx33-round2/summary.md`.
+
+- **candB vs pr:** candB is never worse and is better in 10 of 15 cells. The largest gains are cosine
+  dim=100 at 1.35x throughput and matVecDot dim=128 at 0.87x time. Under the rule, **candB ships**, as
+  commit 0923363a on the PR branch, with the same split-half bits.
+- **candB vs main (still slower in 7 cells, all P = 0.00 or 0.01):**
+
+| cell | candB / main |
+|---|---|
+| `matVecDot_fused` dim=128 (time) | 1.210x slower |
+| `matVecDot_fused` dim=768 (time) | 1.016x slower |
+| `matVecDot_fused` dim=1536 (time) | 1.011x slower |
+| `simdCosine` dim=384 | 0.944 |
+| `simdL2Distance` dim=100 | 0.944 |
+| `simdL2Distance` dim=384 | 0.966 |
+| `simdL2Distance` dim=768 | 0.980 |
+
+  candB is faster than main in 4 cells: cosine dim=100 at 1.032, and dot at dims 100, 384 and 768 at
+  1.006 to 1.035 (P >= 0.90). The other 4 cells are nulls. In this round the PR arm reproduced round
+  1's direction against main: matVecDot dim=128 at 1.40x and cosine dim=100 at 0.77.
