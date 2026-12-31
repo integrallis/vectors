@@ -41,6 +41,13 @@ public class PanamaVectorUtilSupportProvider implements VectorUtilSupportProvide
   private static final Logger LOG =
       Logger.getLogger(PanamaVectorUtilSupportProvider.class.getName());
 
+  /**
+   * System property selecting {@link DeterministicPanamaVectorUtilSupport}: float scores that are
+   * bit-identical in every JIT tier, at a measured speed cost. Read once, when the provider is
+   * created; the default kernels are used when it is absent or not {@code true}.
+   */
+  public static final String DETERMINISTIC_SCORES_PROPERTY = "vectors.deterministicScores";
+
   private Throwable failure;
 
   /** Public no-arg constructor required by {@link java.util.ServiceLoader}. */
@@ -95,7 +102,10 @@ public class PanamaVectorUtilSupportProvider implements VectorUtilSupportProvide
 
   @Override
   public VectorUtilSupport create() {
-    VectorUtilSupport instance = new PanamaVectorUtilSupport();
+    boolean deterministic = Boolean.getBoolean(DETERMINISTIC_SCORES_PROPERTY);
+    // The kernel is chosen once, here; the default path is PanamaVectorUtilSupport unchanged.
+    VectorUtilSupport instance =
+        deterministic ? new DeterministicPanamaVectorUtilSupport() : new PanamaVectorUtilSupport();
     String capNote =
         PanamaVectorUtilSupport.VECTOR_BITSIZE < PanamaConstants.PREFERRED_BITS
             ? " (capped from hardware-preferred "
@@ -106,6 +116,7 @@ public class PanamaVectorUtilSupportProvider implements VectorUtilSupportProvide
         "vectors-core: Using Panama Vector API SIMD provider (vector bits: "
             + PanamaVectorUtilSupport.VECTOR_BITSIZE
             + capNote
+            + (deterministic ? "; tier-deterministic float scores" : "")
             + ")");
     return instance;
   }

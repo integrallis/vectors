@@ -24,14 +24,23 @@ import java.lang.classfile.ClassFile;
 import java.lang.classfile.ClassModel;
 import java.lang.classfile.CodeModel;
 import java.lang.classfile.MethodModel;
+import java.lang.classfile.Opcode;
 import java.lang.classfile.constantpool.MemberRefEntry;
+import java.lang.classfile.constantpool.MethodHandleEntry;
 import java.lang.classfile.constantpool.PoolEntry;
+import java.lang.classfile.instruction.InvokeDynamicInstruction;
 import java.lang.classfile.instruction.InvokeInstruction;
+import java.lang.reflect.AccessFlag;
 import java.net.URISyntaxException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
@@ -46,22 +55,30 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
- * Structural rule (#237): no vectors-core main class calls {@code reduceLanes} on a floating-point
- * vector.
+ * Structural rules for the order of float lane sums (#237).
  *
  * <p>A float {@code reduceLanes(ADD)} leaves the addition order to the compiler: the interpreter
- * and C1 sum lanes in sequence, C2 uses a tree, so one unchanged vector pair scores one ULP apart
- * on its first and later calls. Float reductions must use a fixed-order helper that reads lanes at
- * constant indices ({@code reduceAdd}, {@code reduceFloatLanes}, {@code reduceLanesFixedTree}).
+ * and C1 sum lanes in sequence, C2 uses a tree, so one unchanged vector pair can score one ULP
+ * apart on its first and later calls. The default {@link PanamaVectorUtilSupport} kernels accept
+ * that for speed. {@link DeterministicPanamaVectorUtilSupport}, selected by {@code
+ * -Dvectors.deterministicScores=true}, must not:
+ *
+ * <ol>
+ *   <li>No main class other than {@code PanamaVectorUtilSupport} (the default fast path, pinned to
+ *       main's code by {@code DefaultScoreKernelsMatchMainTest}) may contain a float {@code
+ *       reduceLanes} at all, as a call, a method reference or a method handle.
+ *   <li>No public method of the deterministic provider may reach one. Calls are followed through
+ *       the deterministic class, the default class it extends, the interface's default methods,
+ *       {@code super} calls, private helpers and lambdas, with virtual calls resolved the way the
+ *       JVM dispatches them for a deterministic instance. A score method that is added to the
+ *       default provider later without a deterministic override fails here.
+ * </ol>
  *
  * <p>Integer reductions are exempt by type, not by a list of call sites: {@code IntVector}, {@code
  * LongVector}, {@code ShortVector} and {@code ByteVector} addition is associative modulo 2^n, so
  * every order returns identical bits. A call through the untyped {@code Vector} interface is
- * refused, because its element type cannot be proven integral from the bytecode.
- *
- * <p>The rule is checked on the compiled bytecode of every main class, so lambdas, synthetic
- * methods and files added later are covered. The detector is tested against fixtures below, so a
- * green run cannot mean "the scan never looked".
+ * refused, because its element type cannot be proven integral from the bytecode. The detectors are
+ * tested against fixtures, so a green run cannot mean "the scan never looked".
  */
 @Tag("unit")
 class FloatReductionOrderStructureTest {
@@ -76,30 +93,55 @@ class FloatReductionOrderStructureTest {
           VECTOR_PACKAGE + "ShortVector",
           VECTOR_PACKAGE + "ByteVector");
 
+  private static final String DEFAULT_KERNELS = internalName(PanamaVectorUtilSupport.class);
+
   @Test
-  void noMainClassReducesAFloatingPointVectorWithReduceLanes() throws Exception {
-    Path classesRoot = mainClassesRoot();
+  void noMainClassButTheDefaultKernelsContainsAFloatReduceLanes() throws Exception {
     List<String> violations = new ArrayList<>();
     TreeMap<String, Integer> exactPerClass = new TreeMap<>();
-    try (Stream<Path> files = Files.walk(classesRoot)) {
-      for (Path file : files.filter(path -> path.toString().endsWith(".class")).toList()) {
-        ClassModel model = ClassFile.of().parse(Files.readAllBytes(file));
-        Scan scan = scan(model);
+    int defaultKernelFloatSites = 0;
+    for (ClassModel model : mainClasses()) {
+      Scan scan = scan(model);
+      if (model.thisClass().asInternalName().equals(DEFAULT_KERNELS)) {
+        defaultKernelFloatSites = scan.violations().size();
+      } else {
         violations.addAll(scan.violations());
-        if (scan.exact() > 0) exactPerClass.put(model.thisClass().asInternalName(), scan.exact());
       }
+      if (scan.exact() > 0) exactPerClass.put(model.thisClass().asInternalName(), scan.exact());
     }
-
-    // Observability: the scan must reach the integer reductions it exempts, or it read nothing.
-    assertThat(exactPerClass)
-        .as("integer reduceLanes call sites found under %s", classesRoot)
-        .containsKey("com/integrallis/vectors/core/PanamaVectorUtilSupport");
+    // Observability: the scan must reach both the exempt integer sums and the default kernels.
+    assertThat(exactPerClass).containsKey(DEFAULT_KERNELS);
+    assertThat(defaultKernelFloatSites)
+        .as("the default kernels keep main's unordered float reductions")
+        .isPositive();
     assertThat(violations)
         .as(
-            "float reduceLanes leaves the addition order to the JIT tier; use reduceAdd (#237)."
-                + " Integer reductions found (exempt, exact in any order): %s",
+            "float reduceLanes outside the default kernels; integer sums found (exempt): %s",
             exactPerClass)
         .isEmpty();
+  }
+
+  @Test
+  void noPublicMethodOfTheDeterministicProviderReachesAFloatReduceLanes() throws Exception {
+    Map<String, ClassModel> byName = new HashMap<>();
+    for (ClassModel model : mainClasses()) byName.put(model.thisClass().asInternalName(), model);
+    List<ClassModel> hierarchy =
+        List.of(
+            byName.get(internalName(DeterministicPanamaVectorUtilSupport.class)),
+            byName.get(DEFAULT_KERNELS),
+            byName.get(internalName(VectorUtilSupport.class)));
+    Reachability result = reachability(hierarchy);
+    assertThat(result.entryPoints())
+        .as("public score methods followed")
+        .contains("cosine(Ljava/lang/foreign/MemorySegment;Ljava/lang/foreign/MemorySegment;I)F")
+        .hasSizeGreaterThan(90);
+    assertThat(result.violations())
+        .as("deterministic provider paths reaching a float reduceLanes (override the entry point)")
+        .isEmpty();
+
+    // The same walk over the default kernels alone must find the paths the override closes.
+    Reachability defaults = reachability(hierarchy.subList(1, 3));
+    assertThat(defaults.violations()).isNotEmpty();
   }
 
   @Test
@@ -127,7 +169,25 @@ class FloatReductionOrderStructureTest {
     assertThat(scan.exact()).isEqualTo(3);
   }
 
+  @Test
+  void reachabilityFollowsInheritedMethodsHelpersAndLambdas() {
+    List<ClassModel> hierarchy =
+        List.of(parse(OverridingFixture.class), parse(DefaultKernelsFixture.class));
+    Reachability result = reachability(hierarchy);
+    // score() is overridden, so only the inherited inherited() and lambda() paths remain.
+    assertThat(result.violations())
+        .hasSize(2)
+        .anySatisfy(path -> assertThat(path).startsWith("inherited()F").contains("helper"))
+        .anySatisfy(path -> assertThat(path).startsWith("lambda()F").contains("lambda$"));
+  }
+
+  // --- detectors ---
+
   private record Scan(List<String> violations, int exact) {}
+
+  private static boolean isReduction(String owner, String name) {
+    return owner.startsWith(VECTOR_PACKAGE) && name.startsWith("reduceLanes");
+  }
 
   static Scan scan(ClassModel model) {
     String owner = model.thisClass().asInternalName().replace('/', '.');
@@ -139,10 +199,7 @@ class FloatReductionOrderStructureTest {
       for (var element : code) {
         if (!(element instanceof InvokeInstruction invoke)) continue;
         String target = invoke.owner().asInternalName();
-        if (!target.startsWith(VECTOR_PACKAGE)
-            || !invoke.name().stringValue().startsWith("reduceLanes")) {
-          continue;
-        }
+        if (!isReduction(target, invoke.name().stringValue())) continue;
         if (EXACT_OWNERS.contains(target)) {
           exact++;
         } else {
@@ -167,9 +224,7 @@ class FloatReductionOrderStructureTest {
     for (PoolEntry entry : model.constantPool()) {
       if (!(entry instanceof MemberRefEntry member)) continue;
       String target = member.owner().asInternalName();
-      if (!target.startsWith(VECTOR_PACKAGE)
-          || !member.name().stringValue().startsWith("reduceLanes")
-          || EXACT_OWNERS.contains(target)) {
+      if (!isReduction(target, member.name().stringValue()) || EXACT_OWNERS.contains(target)) {
         continue;
       }
       String call =
@@ -181,18 +236,143 @@ class FloatReductionOrderStructureTest {
     return new Scan(violations, exact);
   }
 
-  private static Path mainClassesRoot() throws URISyntaxException {
-    Path location =
+  private record Reachability(Set<String> entryPoints, List<String> violations) {}
+
+  /**
+   * Walks every public instance method of {@code hierarchy.get(0)} (most-derived first), resolving
+   * virtual and interface calls on the hierarchy as dispatch on an instance of that class would,
+   * and reports each entry point with a path to a float {@code reduceLanes}.
+   */
+  static Reachability reachability(List<ClassModel> hierarchy) {
+    Map<String, Map<String, MethodModel>> declared = new LinkedHashMap<>();
+    for (ClassModel model : hierarchy) {
+      Map<String, MethodModel> methods = new HashMap<>();
+      for (MethodModel method : model.methods()) methods.put(signature(method), method);
+      declared.put(model.thisClass().asInternalName(), methods);
+    }
+    Set<String> entryPoints = new TreeSet<>();
+    for (Map<String, MethodModel> methods : declared.values()) {
+      for (MethodModel method : methods.values()) {
+        Set<AccessFlag> flags = method.flags().flags();
+        if (flags.contains(AccessFlag.PUBLIC) && !flags.contains(AccessFlag.STATIC)) {
+          entryPoints.add(signature(method));
+        }
+      }
+    }
+    List<String> violations = new ArrayList<>();
+    for (String entry : entryPoints) {
+      String path = pathToReduction(declared, dispatch(declared, entry));
+      if (path != null) violations.add(entry + " -> " + path);
+    }
+    return new Reachability(entryPoints, violations);
+  }
+
+  private static String signature(MethodModel method) {
+    return method.methodName().stringValue() + method.methodType().stringValue();
+  }
+
+  /** Most-derived declaration with a body, as {@code owner#signature}, or null. */
+  private static String dispatch(Map<String, Map<String, MethodModel>> declared, String signature) {
+    for (var entry : declared.entrySet()) {
+      MethodModel method = entry.getValue().get(signature);
+      if (method != null && method.code().isPresent()) return entry.getKey() + "#" + signature;
+    }
+    return null;
+  }
+
+  private static String exact(
+      Map<String, Map<String, MethodModel>> declared, String owner, String signature) {
+    Map<String, MethodModel> methods = declared.get(owner);
+    if (methods == null || !methods.containsKey(signature)) return null;
+    return methods.get(signature).code().isPresent() ? owner + "#" + signature : null;
+  }
+
+  /** Breadth-first search from {@code start}; returns the call path to a float sum, or null. */
+  private static String pathToReduction(
+      Map<String, Map<String, MethodModel>> declared, String start) {
+    if (start == null) return null;
+    Map<String, String> parent = new HashMap<>();
+    Set<String> seen = new HashSet<>();
+    ArrayDeque<String> queue = new ArrayDeque<>();
+    queue.add(start);
+    seen.add(start);
+    while (!queue.isEmpty()) {
+      String current = queue.poll();
+      int hash = current.indexOf('#');
+      MethodModel method =
+          declared.get(current.substring(0, hash)).get(current.substring(hash + 1));
+      for (var element : method.code().orElseThrow()) {
+        List<String> targets = new ArrayList<>();
+        if (element instanceof InvokeInstruction invoke) {
+          String owner = invoke.owner().asInternalName();
+          String name = invoke.name().stringValue();
+          if (isReduction(owner, name) && !EXACT_OWNERS.contains(owner)) {
+            return describe(parent, current) + " -> " + owner + "." + name;
+          }
+          String signature = name + invoke.type().stringValue();
+          if (declared.containsKey(owner)) {
+            Opcode op = invoke.opcode();
+            targets.add(
+                op == Opcode.INVOKEVIRTUAL || op == Opcode.INVOKEINTERFACE
+                    ? dispatch(declared, signature)
+                    : exact(declared, owner, signature));
+          }
+        } else if (element instanceof InvokeDynamicInstruction indy) {
+          for (var argument : indy.invokedynamic().bootstrap().arguments()) {
+            if (argument instanceof MethodHandleEntry handle) {
+              MemberRefEntry member = handle.reference();
+              String owner = member.owner().asInternalName();
+              if (isReduction(owner, member.name().stringValue())
+                  && !EXACT_OWNERS.contains(owner)) {
+                return describe(parent, current) + " -> handle " + owner;
+              }
+              targets.add(
+                  exact(
+                      declared, owner, member.name().stringValue() + member.type().stringValue()));
+            }
+          }
+        }
+        for (String target : targets) {
+          if (target != null && seen.add(target)) {
+            parent.put(target, current);
+            queue.add(target);
+          }
+        }
+      }
+    }
+    return null;
+  }
+
+  private static String describe(Map<String, String> parent, String node) {
+    List<String> path = new ArrayList<>();
+    for (String at = node; at != null; at = parent.get(at)) path.add(0, at);
+    return String.join(" -> ", path);
+  }
+
+  // --- class access ---
+
+  private static String internalName(Class<?> type) {
+    return type.getName().replace('.', '/');
+  }
+
+  private static List<ClassModel> mainClasses() throws IOException, URISyntaxException {
+    Path root =
         Path.of(
             PanamaVectorUtilSupport.class
                 .getProtectionDomain()
                 .getCodeSource()
                 .getLocation()
                 .toURI());
-    assertThat(Files.isDirectory(location))
-        .as("vectors-core main classes must be a directory on the test classpath: %s", location)
+    assertThat(Files.isDirectory(root))
+        .as("vectors-core main classes must be a directory on the test classpath: %s", root)
         .isTrue();
-    return location;
+    List<ClassModel> models = new ArrayList<>();
+    try (Stream<Path> files = Files.walk(root)) {
+      for (Path file : files.filter(path -> path.toString().endsWith(".class")).toList()) {
+        models.add(ClassFile.of().parse(Files.readAllBytes(file)));
+      }
+    }
+    return models;
   }
 
   private static ClassModel parse(Class<?> type) {
@@ -204,6 +384,8 @@ class FloatReductionOrderStructureTest {
       throw new UncheckedIOException(exception);
     }
   }
+
+  // --- fixtures ---
 
   static final class FloatReductionFixture {
     private FloatReductionFixture() {}
@@ -233,6 +415,36 @@ class FloatReductionOrderStructureTest {
 
     static float fixedOrder(FloatVector vector) {
       return (vector.lane(0) + vector.lane(1)) + (vector.lane(2) + vector.lane(3));
+    }
+  }
+
+  /** Stands in for the default kernels: three unordered paths. */
+  static class DefaultKernelsFixture {
+    static FloatVector vector = FloatVector.zero(FloatVector.SPECIES_128);
+
+    public float score() {
+      return vector.reduceLanes(VectorOperators.ADD);
+    }
+
+    public float inherited() {
+      return helper();
+    }
+
+    private float helper() {
+      return vector.reduceLanes(VectorOperators.ADD);
+    }
+
+    public float lambda() {
+      java.util.function.Supplier<Float> sum = () -> vector.reduceLanes(VectorOperators.ADD);
+      return sum.get();
+    }
+  }
+
+  /** Stands in for the deterministic provider: it closes score() only. */
+  static final class OverridingFixture extends DefaultKernelsFixture {
+    @Override
+    public float score() {
+      return vector.lane(0) + vector.lane(1);
     }
   }
 }

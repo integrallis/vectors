@@ -43,7 +43,7 @@ import jdk.incubator.vector.VectorSpecies;
  *   <li>Byte operations use widening conversions (B2S, S2I) and fixed-width tiers to avoid overflow
  * </ul>
  */
-final class PanamaVectorUtilSupport implements VectorUtilSupport {
+class PanamaVectorUtilSupport implements VectorUtilSupport {
 
   private static final int Q4_SHORT_PAIRWISE_MIN_BLOCKS = 32;
   private static final ThreadLocal<float[]> Q8_FLOAT_LANE_SCRATCH =
@@ -840,7 +840,7 @@ final class PanamaVectorUtilSupport implements VectorUtilSupport {
 
     FloatVector res1 = acc1.add(acc2);
     FloatVector res2 = acc3.add(acc4);
-    return reduceAdd(res1.add(res2));
+    return res1.add(res2).reduceLanes(VectorOperators.ADD);
   }
 
   // --- Float cosine similarity: 4x unrolled, 3 FMAs per iteration ---
@@ -859,7 +859,11 @@ final class PanamaVectorUtilSupport implements VectorUtilSupport {
     } else if (a.length >= FLOAT_SPECIES.length()) {
       // Short vectors: single-accumulator vector body (no unroll), avoids unroll-prologue cost.
       int limit = FLOAT_SPECIES.loopBound(a.length);
-      return cosineBody1x(a, b, limit);
+      float[] result = cosineBody1x(a, b, limit);
+      sum = result[0];
+      norm1 = result[1];
+      norm2 = result[2];
+      i = limit;
     }
 
     // Scalar tail
@@ -884,7 +888,7 @@ final class PanamaVectorUtilSupport implements VectorUtilSupport {
           FloatVector va = FloatVector.fromArray(FLOAT_SPECIES, a, i);
           acc = fma(va, va, acc);
         }
-        norm = reduceAdd(acc);
+        norm = acc.reduceLanes(VectorOperators.ADD);
       }
       for (; i < a.length; i++) norm = MathUtil.fma(a[i], a[i], norm);
       return norm;
@@ -964,7 +968,7 @@ final class PanamaVectorUtilSupport implements VectorUtilSupport {
       s0 = fma(va, vb, s0);
     }
 
-    float sum = reduceAdd(s0.add(s1).add(s2.add(s3)));
+    float sum = s0.add(s1).add(s2.add(s3)).reduceLanes(VectorOperators.ADD);
     for (; i < a.length; i++) {
       sum = MathUtil.fma(a[i], b[i], sum);
     }
@@ -1015,8 +1019,8 @@ final class PanamaVectorUtilSupport implements VectorUtilSupport {
       n2_0 = fma(vb, vb, n2_0);
     }
 
-    float sum = reduceAdd(s0.add(s1).add(s2.add(s3)));
-    float norm2 = reduceAdd(n2_0.add(n2_1).add(n2_2.add(n2_3)));
+    float sum = s0.add(s1).add(s2.add(s3)).reduceLanes(VectorOperators.ADD);
+    float norm2 = n2_0.add(n2_1).add(n2_2.add(n2_3)).reduceLanes(VectorOperators.ADD);
     for (; i < a.length; i++) {
       sum = MathUtil.fma(a[i], b[i], sum);
       norm2 = MathUtil.fma(b[i], b[i], norm2);
@@ -1078,17 +1082,12 @@ final class PanamaVectorUtilSupport implements VectorUtilSupport {
         a,
         b,
         limit,
-        reduceAdd(s0.add(s1).add(s2.add(s3))),
-        reduceAdd(n1_0.add(n1_1).add(n1_2.add(n1_3))),
-        reduceAdd(n2_0.add(n2_1).add(n2_2.add(n2_3))));
+        s0.add(s1).add(s2.add(s3)).reduceLanes(VectorOperators.ADD),
+        n1_0.add(n1_1).add(n1_2.add(n1_3)).reduceLanes(VectorOperators.ADD),
+        n2_0.add(n2_1).add(n2_2.add(n2_3)).reduceLanes(VectorOperators.ADD));
   }
 
-  /**
-   * Single-accumulator body for short vectors, finished here rather than returned as an array: with
-   * the fixed-order reductions inlined, a returned {@code float[3]} was no longer scalar-replaced
-   * and {@code CosineAllocationTest} measured 32 bytes per call.
-   */
-  private float cosineBody1x(float[] a, float[] b, int limit) {
+  private float[] cosineBody1x(float[] a, float[] b, int limit) {
     FloatVector s = FloatVector.zero(FLOAT_SPECIES);
     FloatVector n1 = FloatVector.zero(FLOAT_SPECIES);
     FloatVector n2 = FloatVector.zero(FLOAT_SPECIES);
@@ -1100,7 +1099,11 @@ final class PanamaVectorUtilSupport implements VectorUtilSupport {
       n1 = fma(va, va, n1);
       n2 = fma(vb, vb, n2);
     }
-    return finishCosine(a, b, limit, reduceAdd(s), reduceAdd(n1), reduceAdd(n2));
+    return new float[] {
+      s.reduceLanes(VectorOperators.ADD),
+      n1.reduceLanes(VectorOperators.ADD),
+      n2.reduceLanes(VectorOperators.ADD)
+    };
   }
 
   private static float finishCosine(
@@ -2139,85 +2142,32 @@ final class PanamaVectorUtilSupport implements VectorUtilSupport {
         accumulator);
   }
 
-  /**
-   * Fixed split-half horizontal sum, used by the dot, cosine, squared-L2 and sum kernels.
-   *
-   * <p>{@code reduceLanes(ADD)} leaves the addition order to the compiler. The interpreter and C1
-   * sum lanes sequentially and C2 does not, so the same unchanged vector pair scored one ULP apart
-   * on its first and later calls (#237). This tree is written in the source: whole-vector
-   * rotate-and-add steps (constant shuffles) halve the vector down to four lanes, then constant
-   * lane reads finish it. That is the shape of C2's own unordered x86 lowering ({@code
-   * unorderedReduce8F}: extract high half, add, then two in-register shuffles); writing one extract
-   * per lane instead measured up to 1.6x slower in the fused GEMV on a ccx33 (#272).
-   *
-   * <p>The split-half order (lane {@code i} with lane {@code i + length/2}, recursively) is the
-   * order C2 already used on the hosts this repository tests, which {@code PreparedCosineTest}
-   * pins: warmed {@code cosine} must equal {@code cosineWithNorms} fed by this helper's {@code
-   * cosineQueryNorm}. Reusing it keeps the compiled scores and makes the cold ones agree.
-   *
-   * <p>The batch squared-L2 kernels (#261) and the F32 inference reductions use {@link
-   * #reduceFloatLanes}, an adjacent-pair tree that is equally fixed; their bits are pinned by their
-   * own qualification records and are not changed here.
-   *
-   * <p>Integer, short and long {@code reduceLanes(ADD)} calls are deliberately left alone: integer
-   * addition is associative (modulo 2^n), so every order gives identical bits. {@code
-   * FloatReductionOrderStructureTest} refuses any float {@code reduceLanes} in this module.
-   */
+  /** Fixed split-half hsum tree; Vector.reduceLanes does not guarantee an evaluation order. */
   private static float reduceAdd(FloatVector vector) {
-    // Each width is its own small method. One 320-byte switch sat at C2's FreqInlineSize, so
-    // under coverage instrumentation it stopped inlining and every caller boxed its accumulator
-    // (ParallelFlatScanTest measured 7.7 MB for a 40,001-row cosine scan). The order is unchanged.
     return switch (vector.length()) {
-      case 8 -> reduceAdd8(vector);
-      case 4 -> reduceAdd4(vector);
-      case 16 -> reduceAdd16(vector);
-      case 2 -> vector.lane(1) + vector.lane(0);
       case 1 -> vector.lane(0);
-      default -> throw unsupportedReduction(vector);
+      case 2 -> vector.lane(1) + vector.lane(0);
+      case 4 -> (vector.lane(2) + vector.lane(0)) + (vector.lane(3) + vector.lane(1));
+      case 8 -> {
+        float even = (vector.lane(4) + vector.lane(0)) + (vector.lane(6) + vector.lane(2));
+        float odd = (vector.lane(5) + vector.lane(1)) + (vector.lane(7) + vector.lane(3));
+        yield even + odd;
+      }
+      case 16 -> {
+        float lane0 = vector.lane(8) + vector.lane(0);
+        float lane1 = vector.lane(9) + vector.lane(1);
+        float lane2 = vector.lane(10) + vector.lane(2);
+        float lane3 = vector.lane(11) + vector.lane(3);
+        float lane4 = vector.lane(12) + vector.lane(4);
+        float lane5 = vector.lane(13) + vector.lane(5);
+        float lane6 = vector.lane(14) + vector.lane(6);
+        float lane7 = vector.lane(15) + vector.lane(7);
+        float even = (lane4 + lane0) + (lane6 + lane2);
+        float odd = (lane5 + lane1) + (lane7 + lane3);
+        yield even + odd;
+      }
+      default -> throw new AssertionError("unsupported float vector length: " + vector.length());
     };
-  }
-
-  private static AssertionError unsupportedReduction(FloatVector vector) {
-    return new AssertionError("unsupported float vector length: " + vector.length());
-  }
-
-  // Rotations for the split-half sum: lane i is paired with lane i + distance, wrapping. One set
-  // per float shape, because reduceAdd is called with 128-, 256- and 512-bit vectors.
-  private static final VectorShuffle<Float> SUM_128_ROTATE_2 =
-      VectorShuffle.iota(FloatVector.SPECIES_128, 2, 1, true);
-  private static final VectorShuffle<Float> SUM_128_ROTATE_1 =
-      VectorShuffle.iota(FloatVector.SPECIES_128, 1, 1, true);
-  private static final VectorShuffle<Float> SUM_256_ROTATE_4 =
-      VectorShuffle.iota(FloatVector.SPECIES_256, 4, 1, true);
-  private static final VectorShuffle<Float> SUM_256_ROTATE_2 =
-      VectorShuffle.iota(FloatVector.SPECIES_256, 2, 1, true);
-  private static final VectorShuffle<Float> SUM_256_ROTATE_1 =
-      VectorShuffle.iota(FloatVector.SPECIES_256, 1, 1, true);
-  private static final VectorShuffle<Float> SUM_512_ROTATE_8 =
-      VectorShuffle.iota(FloatVector.SPECIES_512, 8, 1, true);
-  private static final VectorShuffle<Float> SUM_512_ROTATE_4 =
-      VectorShuffle.iota(FloatVector.SPECIES_512, 4, 1, true);
-  private static final VectorShuffle<Float> SUM_512_ROTATE_2 =
-      VectorShuffle.iota(FloatVector.SPECIES_512, 2, 1, true);
-  private static final VectorShuffle<Float> SUM_512_ROTATE_1 =
-      VectorShuffle.iota(FloatVector.SPECIES_512, 1, 1, true);
-
-  // One whole-vector rotate-and-add per halving down to four lanes, then the last two levels from
-  // lanes 0..3: lane i + 4 meets lane i first, so the order stays split-half.
-  private static float reduceAdd4(FloatVector vector) {
-    vector = vector.add(vector.rearrange(SUM_128_ROTATE_2));
-    return vector.lane(0) + vector.lane(1);
-  }
-
-  private static float reduceAdd8(FloatVector vector) {
-    vector = vector.add(vector.rearrange(SUM_256_ROTATE_4));
-    return (vector.lane(0) + vector.lane(2)) + (vector.lane(1) + vector.lane(3));
-  }
-
-  private static float reduceAdd16(FloatVector vector) {
-    vector = vector.add(vector.rearrange(SUM_512_ROTATE_8));
-    vector = vector.add(vector.rearrange(SUM_512_ROTATE_4));
-    return (vector.lane(0) + vector.lane(2)) + (vector.lane(1) + vector.lane(3));
   }
 
   private static float q4_0Q8_0RowDot(
@@ -6789,7 +6739,7 @@ final class PanamaVectorUtilSupport implements VectorUtilSupport {
             FloatVector.fromMemorySegment(FLOAT_SPECIES, b, off, ByteOrder.LITTLE_ENDIAN);
         acc1 = fma(va, vb, acc1);
       }
-      res = reduceAdd(acc1.add(acc2));
+      res = acc1.add(acc2).reduceLanes(VectorOperators.ADD);
     }
 
     // Scalar tail
@@ -6857,7 +6807,7 @@ final class PanamaVectorUtilSupport implements VectorUtilSupport {
 
       FloatVector r1 = acc1.add(acc2);
       FloatVector r2 = acc3.add(acc4);
-      res = reduceAdd(r1.add(r2));
+      res = r1.add(r2).reduceLanes(VectorOperators.ADD);
     }
 
     // Scalar tail
@@ -6945,9 +6895,9 @@ final class PanamaVectorUtilSupport implements VectorUtilSupport {
         n2_0 = fma(vb, vb, n2_0);
       }
 
-      sum = reduceAdd(s0.add(s1).add(s2.add(s3)));
-      norm1 = reduceAdd(n1_0.add(n1_1).add(n1_2.add(n1_3)));
-      norm2 = reduceAdd(n2_0.add(n2_1).add(n2_2.add(n2_3)));
+      sum = s0.add(s1).add(s2.add(s3)).reduceLanes(VectorOperators.ADD);
+      norm1 = n1_0.add(n1_1).add(n1_2.add(n1_3)).reduceLanes(VectorOperators.ADD);
+      norm2 = n2_0.add(n2_1).add(n2_2.add(n2_3)).reduceLanes(VectorOperators.ADD);
     } else if (dimensions >= lanes) {
       // Short vectors: single-accumulator vector body (no unroll prologue cost).
       int limit = FLOAT_SPECIES.loopBound(dimensions);
@@ -6964,9 +6914,9 @@ final class PanamaVectorUtilSupport implements VectorUtilSupport {
         vn1 = fma(va, va, vn1);
         vn2 = fma(vb, vb, vn2);
       }
-      sum = reduceAdd(vs);
-      norm1 = reduceAdd(vn1);
-      norm2 = reduceAdd(vn2);
+      sum = vs.reduceLanes(VectorOperators.ADD);
+      norm1 = vn1.reduceLanes(VectorOperators.ADD);
+      norm2 = vn2.reduceLanes(VectorOperators.ADD);
     }
 
     // Scalar tail
@@ -7043,8 +6993,8 @@ final class PanamaVectorUtilSupport implements VectorUtilSupport {
         n2_0 = fma(vb, vb, n2_0);
       }
 
-      sum = reduceAdd(s0.add(s1).add(s2.add(s3)));
-      norm2 = reduceAdd(n2_0.add(n2_1).add(n2_2.add(n2_3)));
+      sum = s0.add(s1).add(s2.add(s3)).reduceLanes(VectorOperators.ADD);
+      norm2 = n2_0.add(n2_1).add(n2_2.add(n2_3)).reduceLanes(VectorOperators.ADD);
     }
 
     // Scalar tail
@@ -7262,7 +7212,7 @@ final class PanamaVectorUtilSupport implements VectorUtilSupport {
       for (; i < limit; i += FLOAT_SPECIES.length()) {
         acc = acc.add(FloatVector.fromArray(FLOAT_SPECIES, vector, i));
       }
-      res = reduceAdd(acc);
+      res = acc.reduceLanes(VectorOperators.ADD);
     }
     for (; i < vector.length; i++) {
       res += vector[i];
@@ -7468,10 +7418,10 @@ final class PanamaVectorUtilSupport implements VectorUtilSupport {
         acc3 = fma(qv, FloatVector.fromArray(FLOAT_SPECIES, r3, i), acc3);
       }
 
-      float s0 = reduceAdd(acc0);
-      float s1 = reduceAdd(acc1);
-      float s2 = reduceAdd(acc2);
-      float s3 = reduceAdd(acc3);
+      float s0 = acc0.reduceLanes(VectorOperators.ADD);
+      float s1 = acc1.reduceLanes(VectorOperators.ADD);
+      float s2 = acc2.reduceLanes(VectorOperators.ADD);
+      float s3 = acc3.reduceLanes(VectorOperators.ADD);
 
       // Scalar tail (remaining elements after SIMD loop bound)
       for (int i = limit; i < dim; i++) {
@@ -7522,10 +7472,10 @@ final class PanamaVectorUtilSupport implements VectorUtilSupport {
         acc3 = fma(qv, FloatVector.fromArray(FLOAT_SPECIES, rowMajorMatrix, base3 + i), acc3);
       }
 
-      float s0 = reduceAdd(acc0);
-      float s1 = reduceAdd(acc1);
-      float s2 = reduceAdd(acc2);
-      float s3 = reduceAdd(acc3);
+      float s0 = acc0.reduceLanes(VectorOperators.ADD);
+      float s1 = acc1.reduceLanes(VectorOperators.ADD);
+      float s2 = acc2.reduceLanes(VectorOperators.ADD);
+      float s3 = acc3.reduceLanes(VectorOperators.ADD);
 
       for (int i = limit; i < cols; i++) {
         float q = query[i];
@@ -7792,10 +7742,10 @@ final class PanamaVectorUtilSupport implements VectorUtilSupport {
                 acc3);
       }
 
-      float s0 = reduceAdd(acc0);
-      float s1 = reduceAdd(acc1);
-      float s2 = reduceAdd(acc2);
-      float s3 = reduceAdd(acc3);
+      float s0 = acc0.reduceLanes(VectorOperators.ADD);
+      float s1 = acc1.reduceLanes(VectorOperators.ADD);
+      float s2 = acc2.reduceLanes(VectorOperators.ADD);
+      float s3 = acc3.reduceLanes(VectorOperators.ADD);
 
       // Scalar tail (remaining elements after SIMD loop bound)
       for (int i = limit; i < dim; i++) {
@@ -7895,7 +7845,7 @@ final class PanamaVectorUtilSupport implements VectorUtilSupport {
                   FLOAT_SPECIES, row, (long) i * Float.BYTES, ByteOrder.LITTLE_ENDIAN),
               acc);
     }
-    float s = reduceAdd(acc);
+    float s = acc.reduceLanes(VectorOperators.ADD);
     for (int i = limit; i < dim; i++) {
       s = MathUtil.fma(query[i], row.getAtIndex(ValueLayout.JAVA_FLOAT, i), s);
     }
@@ -7979,14 +7929,14 @@ final class PanamaVectorUtilSupport implements VectorUtilSupport {
         n3 = fma(v3, v3, n3);
       }
 
-      float dot0 = reduceAdd(d0);
-      float dot1 = reduceAdd(d1);
-      float dot2 = reduceAdd(d2);
-      float dot3 = reduceAdd(d3);
-      float rn0 = reduceAdd(n0);
-      float rn1 = reduceAdd(n1);
-      float rn2 = reduceAdd(n2);
-      float rn3 = reduceAdd(n3);
+      float dot0 = d0.reduceLanes(VectorOperators.ADD);
+      float dot1 = d1.reduceLanes(VectorOperators.ADD);
+      float dot2 = d2.reduceLanes(VectorOperators.ADD);
+      float dot3 = d3.reduceLanes(VectorOperators.ADD);
+      float rn0 = n0.reduceLanes(VectorOperators.ADD);
+      float rn1 = n1.reduceLanes(VectorOperators.ADD);
+      float rn2 = n2.reduceLanes(VectorOperators.ADD);
+      float rn3 = n3.reduceLanes(VectorOperators.ADD);
 
       // Scalar tail (remaining elements after SIMD loop bound)
       for (int i = limit; i < dim; i++) {
@@ -8027,8 +7977,8 @@ final class PanamaVectorUtilSupport implements VectorUtilSupport {
       dot = fma(qv, rv, dot);
       rn = fma(rv, rv, rn);
     }
-    float d = reduceAdd(dot);
-    float n = reduceAdd(rn);
+    float d = dot.reduceLanes(VectorOperators.ADD);
+    float n = rn.reduceLanes(VectorOperators.ADD);
     for (int i = limit; i < dim; i++) {
       float rv = row[i];
       d = MathUtil.fma(query[i], rv, d);
@@ -8082,14 +8032,14 @@ final class PanamaVectorUtilSupport implements VectorUtilSupport {
         n3 = fma(v3, v3, n3);
       }
 
-      float dot0 = reduceAdd(d0);
-      float dot1 = reduceAdd(d1);
-      float dot2 = reduceAdd(d2);
-      float dot3 = reduceAdd(d3);
-      float rn0 = reduceAdd(n0);
-      float rn1 = reduceAdd(n1);
-      float rn2 = reduceAdd(n2);
-      float rn3 = reduceAdd(n3);
+      float dot0 = d0.reduceLanes(VectorOperators.ADD);
+      float dot1 = d1.reduceLanes(VectorOperators.ADD);
+      float dot2 = d2.reduceLanes(VectorOperators.ADD);
+      float dot3 = d3.reduceLanes(VectorOperators.ADD);
+      float rn0 = n0.reduceLanes(VectorOperators.ADD);
+      float rn1 = n1.reduceLanes(VectorOperators.ADD);
+      float rn2 = n2.reduceLanes(VectorOperators.ADD);
+      float rn3 = n3.reduceLanes(VectorOperators.ADD);
 
       for (int i = limit; i < dim; i++) {
         float q = query[i];
@@ -8131,8 +8081,8 @@ final class PanamaVectorUtilSupport implements VectorUtilSupport {
       dot = fma(qv, rv, dot);
       rn = fma(rv, rv, rn);
     }
-    float d = reduceAdd(dot);
-    float n = reduceAdd(rn);
+    float d = dot.reduceLanes(VectorOperators.ADD);
+    float n = rn.reduceLanes(VectorOperators.ADD);
     for (int i = limit; i < dim; i++) {
       float rv = row.getAtIndex(ValueLayout.JAVA_FLOAT, i);
       d = MathUtil.fma(query[i], rv, d);
@@ -8190,14 +8140,14 @@ final class PanamaVectorUtilSupport implements VectorUtilSupport {
         n3 = fma(v3, v3, n3);
       }
 
-      float dot0 = reduceAdd(d0);
-      float dot1 = reduceAdd(d1);
-      float dot2 = reduceAdd(d2);
-      float dot3 = reduceAdd(d3);
-      float rn0 = reduceAdd(n0);
-      float rn1 = reduceAdd(n1);
-      float rn2 = reduceAdd(n2);
-      float rn3 = reduceAdd(n3);
+      float dot0 = d0.reduceLanes(VectorOperators.ADD);
+      float dot1 = d1.reduceLanes(VectorOperators.ADD);
+      float dot2 = d2.reduceLanes(VectorOperators.ADD);
+      float dot3 = d3.reduceLanes(VectorOperators.ADD);
+      float rn0 = n0.reduceLanes(VectorOperators.ADD);
+      float rn1 = n1.reduceLanes(VectorOperators.ADD);
+      float rn2 = n2.reduceLanes(VectorOperators.ADD);
+      float rn3 = n3.reduceLanes(VectorOperators.ADD);
 
       for (int i = limit; i < dim; i++) {
         float q = query[i];
@@ -8239,8 +8189,8 @@ final class PanamaVectorUtilSupport implements VectorUtilSupport {
       dot = fma(qv, rv, dot);
       rn = fma(rv, rv, rn);
     }
-    float d = reduceAdd(dot);
-    float n = reduceAdd(rn);
+    float d = dot.reduceLanes(VectorOperators.ADD);
+    float n = rn.reduceLanes(VectorOperators.ADD);
     for (int i = limit; i < dim; i++) {
       float rv = row.get(ValueLayout.JAVA_FLOAT, offset + (long) i * Float.BYTES);
       d = MathUtil.fma(query[i], rv, d);
