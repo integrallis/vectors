@@ -66,3 +66,8 @@ Box:                        one ccx33, fsn1, ubuntu-24.04, EUR 0.2612/h, expecte
 Identity guard:             delete only the ids recorded below.
 Local evidence destination: vps-ccx33-round2/.
 ```
+- 2026-12-31T08:37:49Z inventory before creation: 0 servers, 0 firewalls, 0 volumes, 0 floating IPs, 0 snapshots. Dedicated slot claimed 08:37Z.
+- 2026-12-31T08:37:59Z server `vectors-237-r2` created: id 183969733, ccx33, fsn1, IPv4 138.199.149.116, firewall `vectors-237-r2-ssh` id 12545137 (TCP/22 from the operator /32), labels purpose=vectors-237-round2-jmh delete-by=2026-12-31-1245Z. Identity guard: delete only 183969733 and 12545137.
+- 2026-12-31T08:41:41Z Ubuntu openjdk-25 25.0.5.1 installed; public clone checked out at 444fd732, all three arm shas present. run-arms.sh running (nohup), 3 rounds x 5 forks, output /root/work/out.
+- 2026-12-31T10:29:14Z artifacts (out/, host/, run.console) copied back to vps-ccx33-round2/; server 183969733 deleted in the same command.
+- 2026-12-31T10:29:18Z firewall 12545137 deleted. Re-audit: neither remains. Slot released.
