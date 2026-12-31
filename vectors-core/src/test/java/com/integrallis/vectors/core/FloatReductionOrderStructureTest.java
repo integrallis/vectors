@@ -24,6 +24,8 @@ import java.lang.classfile.ClassFile;
 import java.lang.classfile.ClassModel;
 import java.lang.classfile.CodeModel;
 import java.lang.classfile.MethodModel;
+import java.lang.classfile.constantpool.MemberRefEntry;
+import java.lang.classfile.constantpool.PoolEntry;
 import java.lang.classfile.instruction.InvokeInstruction;
 import java.net.URISyntaxException;
 import java.nio.file.Files;
@@ -32,6 +34,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.TreeSet;
+import java.util.function.BiFunction;
 import java.util.stream.Stream;
 import jdk.incubator.vector.FloatVector;
 import jdk.incubator.vector.IntVector;
@@ -108,6 +112,15 @@ class FloatReductionOrderStructureTest {
   }
 
   @Test
+  void detectorFlagsAFloatReductionMethodReference() {
+    assertThat(scan(parse(FloatReductionReferenceFixture.class)).violations())
+        .singleElement()
+        .asString()
+        .contains("FloatReductionReferenceFixture references (method reference or handle)")
+        .contains("FloatVector.reduceLanes");
+  }
+
+  @Test
   void detectorExemptsIntegerReductionsAndAcceptsFixedOrderLaneReads() {
     Scan scan = scan(parse(ExactReductionFixture.class));
     assertThat(scan.violations()).isEmpty();
@@ -145,6 +158,26 @@ class FloatReductionOrderStructureTest {
         }
       }
     }
+    // Method references and method handles (FloatVector::reduceLanes) reach the target through an
+    // invokedynamic bootstrap argument, not an invoke instruction. Every such use still needs a
+    // member reference in the constant pool, so the pool is checked as well.
+    Set<String> invoked = new TreeSet<>();
+    for (String violation : violations)
+      invoked.add(violation.substring(violation.indexOf(" calls ")));
+    for (PoolEntry entry : model.constantPool()) {
+      if (!(entry instanceof MemberRefEntry member)) continue;
+      String target = member.owner().asInternalName();
+      if (!target.startsWith(VECTOR_PACKAGE)
+          || !member.name().stringValue().startsWith("reduceLanes")
+          || EXACT_OWNERS.contains(target)) {
+        continue;
+      }
+      String call =
+          " calls " + target.substring(VECTOR_PACKAGE.length()) + "." + member.name().stringValue();
+      if (invoked.add(call)) {
+        violations.add(owner + " references (method reference or handle)" + call);
+      }
+    }
     return new Scan(violations, exact);
   }
 
@@ -177,6 +210,15 @@ class FloatReductionOrderStructureTest {
 
     static float sum(FloatVector vector) {
       return vector.reduceLanes(VectorOperators.ADD);
+    }
+  }
+
+  static final class FloatReductionReferenceFixture {
+    private FloatReductionReferenceFixture() {}
+
+    static float sum(FloatVector vector) {
+      BiFunction<FloatVector, VectorOperators.Associative, Float> reduce = FloatVector::reduceLanes;
+      return reduce.apply(vector, VectorOperators.ADD);
     }
   }
 
