@@ -2238,24 +2238,37 @@ final class PanamaVectorUtilSupport implements VectorUtilSupport {
    */
   private static FloatVector reduceAdd4Rows(
       FloatVector a0, FloatVector a1, FloatVector a2, FloatVector a3) {
-    if (FLOAT_LANES == 16) {
-      a0 = a0.add(a0.rearrange(ROWS_XOR_8));
-      a1 = a1.add(a1.rearrange(ROWS_XOR_8));
-      a2 = a2.add(a2.rearrange(ROWS_XOR_8));
-      a3 = a3.add(a3.rearrange(ROWS_XOR_8));
-    }
-    if (FLOAT_LANES >= 8) {
-      FloatVector t01 =
-          a0.blend(a1.rearrange(ROWS_XOR_4), ROWS_MASK_4)
-              .add(a0.rearrange(ROWS_XOR_4).blend(a1, ROWS_MASK_4));
-      FloatVector t23 =
-          a2.blend(a3.rearrange(ROWS_XOR_4), ROWS_MASK_4)
-              .add(a2.rearrange(ROWS_XOR_4).blend(a3, ROWS_MASK_4));
-      FloatVector u =
-          t01.blend(t23.rearrange(ROWS_XOR_2), ROWS_MASK_2)
-              .add(t01.rearrange(ROWS_XOR_2).blend(t23, ROWS_MASK_2));
-      return u.add(u.rearrange(ROWS_XOR_1));
-    }
+    // Per-width bodies keep each method small enough to inline under coverage instrumentation.
+    if (FLOAT_LANES == 4) return reduceAdd4Rows4(a0, a1, a2, a3);
+    if (FLOAT_LANES == 8) return reduceAdd4Rows8(a0, a1, a2, a3);
+    return reduceAdd4Rows16(a0, a1, a2, a3);
+  }
+
+  private static FloatVector reduceAdd4Rows16(
+      FloatVector a0, FloatVector a1, FloatVector a2, FloatVector a3) {
+    return reduceAdd4Rows8(
+        a0.add(a0.rearrange(ROWS_XOR_8)),
+        a1.add(a1.rearrange(ROWS_XOR_8)),
+        a2.add(a2.rearrange(ROWS_XOR_8)),
+        a3.add(a3.rearrange(ROWS_XOR_8)));
+  }
+
+  private static FloatVector reduceAdd4Rows8(
+      FloatVector a0, FloatVector a1, FloatVector a2, FloatVector a3) {
+    FloatVector t01 =
+        a0.blend(a1.rearrange(ROWS_XOR_4), ROWS_MASK_4)
+            .add(a0.rearrange(ROWS_XOR_4).blend(a1, ROWS_MASK_4));
+    FloatVector t23 =
+        a2.blend(a3.rearrange(ROWS_XOR_4), ROWS_MASK_4)
+            .add(a2.rearrange(ROWS_XOR_4).blend(a3, ROWS_MASK_4));
+    FloatVector u =
+        t01.blend(t23.rearrange(ROWS_XOR_2), ROWS_MASK_2)
+            .add(t01.rearrange(ROWS_XOR_2).blend(t23, ROWS_MASK_2));
+    return u.add(u.rearrange(ROWS_XOR_1));
+  }
+
+  private static FloatVector reduceAdd4Rows4(
+      FloatVector a0, FloatVector a1, FloatVector a2, FloatVector a3) {
     FloatVector t01 =
         a0.blend(a1.rearrange(ROWS_XOR_2), ROWS_MASK_2)
             .add(a0.rearrange(ROWS_XOR_2).blend(a1, ROWS_MASK_2));
