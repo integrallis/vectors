@@ -73,3 +73,24 @@ Local evidence destination: vps-ccx33-round2/.
 - 2026-12-31T10:29:18Z firewall 12545137 deleted. Re-audit: neither remains. Slot released.
 - 2026-12-31T15:58:12Z artifacts copied back to vps-cpx62-dev/; server 184029827 deleted in the same command.
 - 2026-12-31T15:58:14Z firewall 12548623 deleted. Re-audit: neither remains. Shared slot released.
+
+## Round 3b: second dev screening on the shared slot (not a qualifying run)
+
+```
+Round 3a direction (3 forks, shared vCPU): E and F beat the PR on most cells. F brought matVecDot dim=128
+to 1.06x main. Cosine dim=100/384 and L2 dim=100 were still behind main for every candidate.
+Candidates:  G 4f85661c: F's four-row sum in every four-row matVecDot and batch cosine kernel.
+             H 5a0e122e: G plus three-way cosine sums, with per-width four-row helpers. The single
+             441-byte helper failed to inline under JaCoCo (10.2 MB flat scan), so it was split.
+             G and H are bit-equal to the PR (78/78), pass cold/hot and the JaCoCo flat-scan check.
+             T 0ebda44b, DEV ONLY: H plus scalar tails summed independently of the vector body in
+             squareDistance(float[]) and cosine(float[]). This changes the bits of dims with a tail and
+             is not consistent with the prepared-cosine contract. It only tests whether the dim=100 gap
+             is the reduction-to-tail dependency.
+Arms:        main 99ea9718, G, H, T. run-arms.sh with ROUNDS=1 FORKS=3, on one cpx62, EUR 0.2452/h.
+```
+- 2026-12-31T16:05:30Z inventory: 1 server (184029141 memory-842-beam, another session's), its firewall; nothing of ours. Shared slot claimed.
+- 2026-12-31T16:05:48Z server vectors-237-dev2 created: id 184035551, cpx62, IPv4 2.31.245.151, firewall 12548920, delete-by=2026-12-31-2100Z. Identity guard: delete only 184035551 and 12548920.
+- 2026-12-31T16:06:53Z run-arms.sh started (main/G/H/T, ROUNDS=1 FORKS=3).
+- 2026-12-31T16:43:18Z artifacts copied back to vps-cpx62-dev2/; server 184035551 deleted in the same command.
+- 2026-12-31T16:43:21Z firewall 12548920 deleted. Re-audit: neither remains. Shared slot released.
