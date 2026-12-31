@@ -19,6 +19,7 @@ import com.integrallis.vectors.db.storage.Checksums;
 import com.integrallis.vectors.db.storage.FileFormat;
 import com.integrallis.vectors.db.storage.GenerationDirectory;
 import com.integrallis.vectors.db.storage.Manifest;
+import com.integrallis.vectors.db.storage.ManifestMigration;
 import com.integrallis.vectors.db.storage.SegmentedPayload;
 import com.integrallis.vectors.storage.backend.StorageBackend;
 import java.io.IOException;
@@ -185,6 +186,9 @@ public final class GenerationSync {
       }
       source.verifyExisting(localGenDir);
       if (localCurrent != generationNumber) {
+        // Publishing CURRENT over older retained manifests needs the same upgrade a new
+        // generation gets, or an older build walks CURRENT back (#231).
+        ManifestMigration.upgradeRetainedGenerations(localRoot);
         GenerationDirectory.writeCurrentAtomic(localRoot, generationNumber);
       }
       return generationNumber;

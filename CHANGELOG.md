@@ -21,8 +21,9 @@ All notable changes to java-vectors are documented here.
   cannot read a version 7 CURRENT; it used to walk back to the newest version 6 generation, serve
   it without error and lose every commit since (reproduced: 100 of 880 documents), then fail its
   own next commit with "generation directory already exists". This release therefore rewrites every
-  retained older manifest of a collection to version 7 (keeping `manifest.bin.v<n>.bak`) just before
-  its first version 7 commit. 0.1.52 then refuses to open the collection ("written with manifest
+  retained older manifest of a collection to version 7 (keeping `manifest.bin.v<n>.bak`) before it
+  publishes any version 7 generation: a commit, a generation a follower pulls with
+  `GenerationSync.pull`, or a pull that only moves CURRENT to a generation already on disk. 0.1.52 then refuses to open the collection ("written with manifest
   format version 7"), and nothing is lost; tested against the released 0.1.52 jars. Opening without
   committing rewrites nothing, so 0.1.52 can still open such a collection. To go back after a
   commit, restore from backup; the `.bak` headers describe only the generations that existed at the

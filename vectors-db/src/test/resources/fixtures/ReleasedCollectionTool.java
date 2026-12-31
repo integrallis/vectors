@@ -28,7 +28,7 @@ import java.util.Random;
  * Drives a RELEASED vectors build (0.1.52) in a forked JVM for {@code
  * ReleasedVersionCompatibilityTest}. Prints {@code size=N} on success, or {@code ERROR} followed
  * by the exception chain. Modes: {@code write ROOT}, {@code open ROOT}, {@code shipChunked REMOTE
- * LEADER}, {@code follow REMOTE ROOT}. The data is {@link #rows()} in both JVMs.
+ * LEADER}, {@code shipLegacy REMOTE LEADER}, {@code follow REMOTE ROOT}. The data is {@link #rows()} in both JVMs.
  */
 public final class ReleasedCollectionTool {
   public static void main(String[] a) {
@@ -89,6 +89,23 @@ public final class ReleasedCollectionTool {
           for (int i = 0; i < 300; i++) c.add(Document.of("v" + i, rows[i], "t" + i));
           c.commit();
           for (int i = 300; i < 500; i++) c.add(Document.of("v" + i, rows[i], "t" + i));
+          c.commit();
+          System.out.println("size=" + c.size());
+        } finally {
+          shipper.close();
+        }
+      }
+      case "shipLegacy" -> {
+        var shipper =
+            new GenerationShippingSubscriber(
+                new LocalFileStorageBackend(Path.of(a[1]).toAbsolutePath()), "");
+        try (VectorCollection c = builder(Path.of(a[2])).replicateTo(shipper).build()) {
+          for (int i = 0; i < 300; i++) c.add(Document.of("v" + i, rows[i], "t" + i));
+          c.commit();
+          for (int i = 300; i < 600; i++) c.add(Document.of("v" + i, rows[i], "t" + i));
+          c.commit();
+          for (int i = 0; i < 20; i++) c.delete("v" + (i * 7));
+          for (int i = 600; i < 800; i++) c.add(Document.of("v" + i, rows[i], "t" + i));
           c.commit();
           System.out.println("size=" + c.size());
         } finally {
