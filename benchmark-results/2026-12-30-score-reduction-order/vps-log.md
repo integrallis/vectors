@@ -143,3 +143,16 @@ Box:         one ccx33, fsn1, EUR 0.2612/h, expected ~1h45m, delete-by +4 h. Del
 - 2026-12-31T22:26:22Z OpenJDK 25 installed, public clone at 1ff25aa9, run-arms.sh started (main/default/det, ROUNDS=3 FORKS=5).
 - 2027-01-01T00:20:47Z artifacts copied back to vps-ccx33-round5/; server 184088596 deleted in the same command.
 - 2027-01-01T00:21:44Z firewall 12551638 deleted. Re-audit: neither remains. Dedicated slot released.
+
+## Round 6: final table for both paths, composition design (written before creation)
+
+```
+Change since round 5: the opt-in provider wraps the default kernels (57c0ce7e). PanamaVectorUtilSupport.class
+             is byte-identical to main's compiled class.
+Arms:        main=99ea9718; default=<head>; det=<head>@-Dvectors.deterministicScores=true.
+             run-arms.sh, ROUNDS=3, FORKS=5 (15 forks per arm).
+Pass rule:   Same per-cell rule. Default vs main must be null in every cell. Any non-null cell is reported
+             as host or harness noise (the class files are identical), and I would then rerun the
+             A/A cell question rather than claim it. Det vs main is the documented cost of the opt-in.
+Box:         one ccx33, fsn1, EUR 0.2612/h, ~1h45m, delete-by +4 h.
+```
