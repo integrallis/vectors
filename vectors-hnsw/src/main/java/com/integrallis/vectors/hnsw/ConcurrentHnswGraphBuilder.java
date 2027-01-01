@@ -187,12 +187,14 @@ public final class ConcurrentHnswGraphBuilder {
     if (deterministic) {
       // Batches grow from node 0, the entry until a taller node is inserted.
       graph.setEntryNode(0, levels[0]);
+      HnswReachabilityTree.rootedAt(graph, 0);
       if (n > 1) {
         insertBatched(graph, 1, n, parallelism, null);
       }
       return graph;
     }
     graph.setEntryNode(entryNode, maxLevel);
+    var tree = HnswReachabilityTree.rootedAt(graph, entryNode);
 
     if (n == 1) return graph;
 
@@ -229,7 +231,14 @@ public final class ConcurrentHnswGraphBuilder {
             exec.submit(
                 () ->
                     insertConcurrent(
-                        nodeId, level, finalEntry, finalMaxLevel, graph, locks, threadCtx.get())));
+                        nodeId,
+                        level,
+                        finalEntry,
+                        finalMaxLevel,
+                        graph,
+                        locks,
+                        threadCtx.get(),
+                        tree)));
       }
       awaitAll(futures);
     } finally {
@@ -238,6 +247,8 @@ public final class ConcurrentHnswGraphBuilder {
         prefetcher = null;
       }
     }
+    tree.repair(graph, vectors, similarityFunction);
+    tree.attachRemaining(graph, 0, n, vectors, similarityFunction);
     return graph;
   }
 
@@ -369,6 +380,12 @@ public final class ConcurrentHnswGraphBuilder {
         }
       }
     }
+    // The carried edges are unchanged, so the old graph's reachability tree still holds for them;
+    // copying it avoids re-deriving it by traversal.
+    HnswReachabilityTree carriedTree = old.reachability();
+    if (carriedTree != null && carriedTree.root() == entryNode) {
+      carriedTree.copyFor(graph, firstNewOrdinal);
+    }
 
     return insertAppended(graph, firstNewOrdinal, n, entryNode, maxLevel, parallelism, null, null);
   }
@@ -456,6 +473,17 @@ public final class ConcurrentHnswGraphBuilder {
       ReentrantLock[] providedLocks,
       ExecutorService providedExecutor) {
 
+    // Searches performed *during* insertion must descend from a node that already has edges, so the
+    // carried-over entry stays in place for the whole insertion pass. A taller appended node is
+    // promoted afterwards. Skipping the insertion of a node because it is the entry — which is what
+    // build() does, safely, on an empty graph — would leave the entry point with no edges at all
+    // and strand every search that starts there.
+    graph.setEntryNode(entryNode, maxLevel);
+    // Derived by one traversal only if this graph has no tree yet (read from storage, or built
+    // before #224), and before the appended nodes exist, so it covers exactly the carried ones. A
+    // graph this builder extended before keeps its tree and pays nothing here.
+    HnswReachabilityTree tree = HnswReachabilityTree.of(graph, vectors, similarityFunction);
+
     int appended = n - firstNewOrdinal;
     int[] levels = new int[appended];
     int tallestNew = -1;
@@ -468,13 +496,6 @@ public final class ConcurrentHnswGraphBuilder {
       }
       graph.initNode(firstNewOrdinal + i, levels[i]);
     }
-    // Searches performed *during* insertion must descend from a node that already has edges, so the
-    // carried-over entry stays in place for the whole insertion pass. A taller appended node is
-    // promoted afterwards. Skipping the insertion of a node because it is the entry — which is what
-    // build() does, safely, on an empty graph — would leave the entry point with no edges at all
-    // and
-    // strand every search that starts there.
-    graph.setEntryNode(entryNode, maxLevel);
 
     if (deterministic) {
       insertBatched(graph, firstNewOrdinal, n, parallelism, providedExecutor);
@@ -517,7 +538,8 @@ public final class ConcurrentHnswGraphBuilder {
                         finalMaxLevel,
                         graph,
                         lockTable,
-                        threadCtx.get())));
+                        threadCtx.get(),
+                        tree)));
       }
       awaitAll(futures);
     } finally {
@@ -525,9 +547,12 @@ public final class ConcurrentHnswGraphBuilder {
         exec.close();
       }
     }
+    tree.repair(graph, vectors, similarityFunction);
+    tree.attachRemaining(graph, firstNewOrdinal, n, vectors, similarityFunction);
 
     // Promote a taller appended node to entry now that it is connected.
     if (tallestNewLevel > maxLevel) {
+      tree.reroot(graph, tallestNew, vectors, similarityFunction);
       graph.setEntryNode(tallestNew, tallestNewLevel);
     }
 
@@ -538,6 +563,10 @@ public final class ConcurrentHnswGraphBuilder {
   /**
    * Reclaims the temporary overflow slot on every layer-0 array before the graph is serialised or
    * searched, so the M contract holds for carried-over nodes that gained backlinks.
+   *
+   * <p>With the reachability tree (#224) this removes nothing at layer 0: derivation trims any
+   * over-full carried list before it traverses, and every insert beyond 2M entries is followed by a
+   * prune. It stays as a guard of the M contract, not as a place where edges are chosen.
    */
   private static void trimLayerZero(HnswGraph graph, int n) {
     int maxConn0 = graph.maxConnections0();
@@ -571,23 +600,29 @@ public final class ConcurrentHnswGraphBuilder {
             : providedExecutor != null ? providedExecutor : Executors.newFixedThreadPool(threads);
     try {
       int begin = from;
+      HnswReachabilityTree tree;
       if (begin == 0) {
         // Nothing to extend (an in-place append onto an empty graph): node 0 seeds the graph
         // exactly as in a full build, or the batch schedule below would never advance.
         graph.setEntryNode(0, graph.nodeLevel(0));
+        tree = HnswReachabilityTree.rootedAt(graph, 0);
         begin = 1;
+      } else {
+        // Installed by the caller before the nodes [from, n) were initialised.
+        tree = graph.reachability();
       }
       int entry = graph.entryNode();
       int entryLevel = graph.maxLevel();
       while (begin < n) {
         int end = (int) Math.min(n, (long) begin + Math.min(begin, theta));
-        insertBatch(graph, begin, end, entry, entryLevel, exec, threads, threadCtx);
+        insertBatch(graph, begin, end, entry, entryLevel, exec, threads, threadCtx, tree);
         for (int u = begin; u < end; u++) {
           if (graph.nodeLevel(u) > entryLevel) {
             entry = u;
             entryLevel = graph.nodeLevel(u);
           }
         }
+        tree.reroot(graph, entry, vectors, similarityFunction);
         graph.setEntryNode(entry, entryLevel);
         begin = end;
       }
@@ -607,7 +642,8 @@ public final class ConcurrentHnswGraphBuilder {
       int entryLevel,
       ExecutorService exec,
       int threads,
-      ThreadLocal<WorkContext> threadCtx) {
+      ThreadLocal<WorkContext> threadCtx,
+      HnswReachabilityTree tree) {
     int count = end - begin;
     NeighborArray[][] selected = new NeighborArray[count][];
 
@@ -639,8 +675,20 @@ public final class ConcurrentHnswGraphBuilder {
     // Phase B2: reverse edges, layer by layer, grouped by target in source-ordinal order.
     int topLayer = Math.min(entryLevel, maxLevelOf(graph, begin, end));
     for (int layer = topLayer; layer >= 0; layer--) {
-      applyReverseEdges(graph, begin, selected, layer, exec, threads, threadCtx);
+      applyReverseEdges(graph, begin, selected, layer, exec, threads, threadCtx, tree);
     }
+
+    // Adopt in ordinal order, so the tree (and the graph) stay independent of the thread count:
+    // each node's parent is its best forward neighbour that kept the backlink.
+    for (int i = 0; i < count; i++) {
+      NeighborArray forward = selected[i][0];
+      for (int k = 0; forward != null && k < forward.size(); k++) {
+        int target = forward.node(k);
+        if (tree.tryAdopt(target, graph.getNeighbors(target, 0), begin + i)) break;
+      }
+    }
+    tree.repair(graph, vectors, similarityFunction);
+    tree.attachRemaining(graph, begin, end, vectors, similarityFunction);
   }
 
   private static int maxLevelOf(HnswGraph graph, int begin, int end) {
@@ -691,7 +739,8 @@ public final class ConcurrentHnswGraphBuilder {
       int layer,
       ExecutorService exec,
       int threads,
-      ThreadLocal<WorkContext> threadCtx) {
+      ThreadLocal<WorkContext> threadCtx,
+      HnswReachabilityTree tree) {
     int total = 0;
     for (NeighborArray[] perLayer : selected) {
       if (layer < perLayer.length && perLayer[layer] != null) {
@@ -743,17 +792,7 @@ public final class ConcurrentHnswGraphBuilder {
             int edge = (int) keys[j];
             list.insert(sources[edge], scores[edge]);
             if (list.size() > maxConn) {
-              NeighborArray pruned =
-                  NeighborSelector.selectDiverseWithScratch(
-                      list,
-                      maxConn,
-                      vectors,
-                      similarityFunction,
-                      null,
-                      ctx.pruneResult,
-                      null,
-                      null);
-              list.copyFrom(pruned);
+              prune(target, list, layer, maxConn, ctx, tree);
             }
           }
         });
@@ -869,7 +908,8 @@ public final class ConcurrentHnswGraphBuilder {
       int epLevel,
       HnswGraph graph,
       ReentrantLock[] locks,
-      WorkContext ctx) {
+      WorkContext ctx,
+      HnswReachabilityTree tree) {
 
     float[] query = insertionQuery(nodeId, ctx);
     if (useSegments) {
@@ -901,6 +941,9 @@ public final class ConcurrentHnswGraphBuilder {
       // Forward edges: nodeId → selected neighbors.
       // Use insert() (not copyFrom) so any backlinks already added by concurrent threads are
       // preserved. Prune after inserting all forward neighbors to maintain the maxConn invariant.
+      // A full list's insert() may evict its worst entry; at layer 0 that is never a parent edge
+      // (#224), because nodeId has no children yet: it is adopted only in the backlink loop below,
+      // and only an adopted node can adopt.
       locks[nodeId].lock();
       try {
         NeighborArray nodeList = graph.getNeighbors(nodeId, layer);
@@ -908,17 +951,7 @@ public final class ConcurrentHnswGraphBuilder {
           nodeList.insert(neighbors.node(i), neighbors.score(i));
         }
         if (nodeList.size() > maxConn) {
-          NeighborArray pruned =
-              NeighborSelector.selectDiverseWithScratch(
-                  nodeList,
-                  maxConn,
-                  vectors,
-                  similarityFunction,
-                  null,
-                  ctx.pruneResult,
-                  null,
-                  null);
-          nodeList.copyFrom(pruned);
+          prune(nodeId, nodeList, layer, maxConn, ctx, tree);
         }
       } finally {
         locks[nodeId].unlock();
@@ -936,17 +969,10 @@ public final class ConcurrentHnswGraphBuilder {
           if (nList != null) {
             nList.insert(nodeId, score);
             if (nList.size() > maxConn) {
-              NeighborArray pruned =
-                  NeighborSelector.selectDiverseWithScratch(
-                      nList,
-                      maxConn,
-                      vectors,
-                      similarityFunction,
-                      null,
-                      ctx.pruneResult,
-                      null,
-                      null);
-              nList.copyFrom(pruned);
+              prune(nbr, nList, layer, maxConn, ctx, tree);
+            }
+            if (layer == 0) {
+              tree.tryAdopt(nbr, nList, nodeId);
             }
           }
         } finally {
@@ -956,6 +982,28 @@ public final class ConcurrentHnswGraphBuilder {
 
       entryPoints = topNodes(searchResults, Math.min(efConstruction, searchResults.size()));
     }
+  }
+
+  /**
+   * Diversity-prunes {@code owner}'s list on {@code layer}. At layer 0 a dropped parent edge is
+   * recorded for the repair after the pass (#224); upper layers need no such bookkeeping, because
+   * search reaches every node at layer 0.
+   */
+  private void prune(
+      int owner,
+      NeighborArray list,
+      int layer,
+      int maxConn,
+      WorkContext ctx,
+      HnswReachabilityTree tree) {
+    if (layer == 0) {
+      tree.prune(owner, list, maxConn, vectors, similarityFunction, null, ctx.pruneResult);
+      return;
+    }
+    NeighborArray pruned =
+        NeighborSelector.selectDiverseWithScratch(
+            list, maxConn, vectors, similarityFunction, null, ctx.pruneResult, null, null);
+    list.copyFrom(pruned);
   }
 
   // ---------------------------------------------------------------------------

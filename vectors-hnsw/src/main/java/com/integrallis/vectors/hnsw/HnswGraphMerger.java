@@ -120,7 +120,8 @@ public final class HnswGraphMerger {
     }
 
     // Repair under-connected nodes via beam search on the merged graph.
-    HnswSearcher searcher = new HnswSearcher(merged, new InMemoryVectors(newVectors), sim);
+    var vectors = new InMemoryVectors(newVectors);
+    HnswSearcher searcher = new HnswSearcher(merged, vectors, sim);
     int searchK = maxConnections * 2 + 1;
     int searchEf = Math.max(efConstruction, searchK);
 
@@ -158,6 +159,10 @@ public final class HnswGraphMerger {
       }
     }
 
+    // Removing deleted nodes, the repair inserts above (which evict a full list's worst entry) and
+    // the trim can each cut the last path to a record (#224). One traversal from the entry finds
+    // every such record and reconnects it, and it leaves a tree that a later append reuses.
+    HnswReachabilityTree.of(merged, vectors, sim);
     return merged;
   }
 }

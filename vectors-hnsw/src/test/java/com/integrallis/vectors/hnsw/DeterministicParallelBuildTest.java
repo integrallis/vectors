@@ -224,9 +224,13 @@ class DeterministicParallelBuildTest {
     assertThat(digest).isEqualTo(GOLDEN_DIGEST);
   }
 
-  /** SHA-256 of {@link #dump} for {@link #goldenGraphPinsTheReverseEdgeOrder}, scalar provider. */
+  /**
+   * SHA-256 of {@link #dump} for {@link #goldenGraphPinsTheReverseEdgeOrder}, scalar provider.
+   * Re-derived for #224: after each batch, a record whose last path from the entry was pruned gets
+   * an edge back, and a promoted entry gains an edge to the previous one when it lacks one.
+   */
   private static final String GOLDEN_DIGEST =
-      "51f9d9db16e49b4234c6a5d90ddd322d533c3f4b1ff7478b85680150cf172e2f";
+      "6cd4b31f0c654ec5c408bc4027b22f50a1d069e877ef68e42f865e4dad5d6883";
 
   @Test
   void entryPointIsTheFirstNodeOfTheGreatestLevel() {

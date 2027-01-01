@@ -1,0 +1,54 @@
+// Usage (from the repository root):
+//   ./gradlew -I benchmark-results/2026-12-31-hnsw-local-reachability/harness.init.gradle \
+//     :vectors-bench:qualify224Local -PqualData=<ann-benchmarks dir> -PqualOutput=<fresh dir>
+//   ./gradlew -I ... :vectors-bench:probe224Local -PprobeInput=<glove hdf5> -PprobeOutput=<fresh dir>
+// The baseline builder is main's ConcurrentHnswGraphBuilder at 3dd5b659, renamed and nothing else.
+allprojects {
+    afterEvaluate { project ->
+        if (project.path == ':vectors-bench') {
+            def baselineSha = '3dd5b659fb205c4eaec88f4b4d72aa873b90c768'
+            def experiment = rootProject.file('benchmark-results/2026-12-31-hnsw-local-reachability')
+            def generated = layout.buildDirectory.dir('reachability-224-local/baseline')
+            def baseline = tasks.register('generate224LocalBaseline') {
+                outputs.dir(generated)
+                inputs.property('baseline', baselineSha)
+                doLast {
+                    def source = providers.exec {
+                        workingDir rootProject.projectDir
+                        commandLine 'git', 'show', baselineSha + ':vectors-hnsw/src/main/java/com/integrallis/vectors/hnsw/ConcurrentHnswGraphBuilder.java'
+                    }.standardOutput.asText.get()
+                    def directory = generated.get().asFile
+                    directory.mkdirs()
+                    new File(directory, 'BaselineConcurrentHnswGraphBuilder.java').text =
+                        source.replace('ConcurrentHnswGraphBuilder', 'BaselineConcurrentHnswGraphBuilder')
+                    def merger = providers.exec {
+                        workingDir rootProject.projectDir
+                        commandLine 'git', 'show', baselineSha + ':vectors-hnsw/src/main/java/com/integrallis/vectors/hnsw/HnswGraphMerger.java'
+                    }.standardOutput.asText.get()
+                    new File(directory, 'BaselineHnswGraphMerger.java').text =
+                        merger.replace('HnswGraphMerger', 'BaselineHnswGraphMerger')
+                }
+            }
+            def compile = tasks.register('compile224Local', JavaCompile) {
+                dependsOn tasks.named('classes'), baseline
+                source = files(new File(experiment, 'Qualification.java'),
+                    new File(experiment, 'AppendProbe.java'), new File(experiment, 'MergeProbe.java'),
+                    generated)
+                classpath = sourceSets.main.runtimeClasspath
+                destinationDirectory = layout.buildDirectory.dir('reachability-224-local/classes')
+                options.compilerArgs.addAll(['--add-modules', 'jdk.incubator.vector'])
+            }
+            ['qualify224Local': ['com.integrallis.vectors.hnsw.Qualification', 'qualData', 'qualOutput'],
+             'probe224Local': ['com.integrallis.vectors.hnsw.AppendProbe', 'probeInput', 'probeOutput'],
+             'merge224Local': ['com.integrallis.vectors.hnsw.MergeProbe', 'mergeInput', 'mergeOutput']].each { name, spec ->
+                tasks.register(name, JavaExec) {
+                    dependsOn compile
+                    classpath = files(compile.flatMap { it.destinationDirectory }) + sourceSets.main.runtimeClasspath
+                    mainClass = spec[0]
+                    jvmArgs '--add-modules', 'jdk.incubator.vector', '-Xmx2g'
+                    args project.findProperty(spec[1]) ?: '', project.findProperty(spec[2]) ?: ''
+                }
+            }
+        }
+    }
+}

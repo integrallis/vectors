@@ -335,7 +335,9 @@ public final class VectorCollectionBuilder {
    * of the same vectors in the same order, with the same seed, {@code M}, {@code efConstruction}
    * and metric, produce the same graph: the same adjacency on every layer and the same entry point,
    * and therefore the same search answers. A parallel build keeps the levels and entry point but
-   * not the edges, which depend on thread scheduling.
+   * not the edges, which depend on thread scheduling. The guarantee holds within one library
+   * version: a release that changes construction builds a different graph from the same seed, as
+   * the release after 0.1.52 does (#224).
    *
    * <p>On a persistent collection the seed in use is recorded in every generation's manifest,
    * inside its self-CRC, from the bootstrap manifest onward. A reopened collection that does not
@@ -352,8 +354,9 @@ public final class VectorCollectionBuilder {
    * Selects batch-synchronous HNSW construction (#274) for full builds and appends. Its graph
    * depends on the seed, the vectors in ordinal order, {@code M}, {@code efConstruction} and the
    * metric, but not on {@link #hnswBuildThreads(int)}: the same seed gives the same graph at any
-   * thread count, including one. It is a different graph from the default construction's. Ignored
-   * unless {@link #indexType(IndexType)} is {@link IndexType#HNSW}. Default: {@code false}.
+   * thread count, including one, within one library version. It is a different graph from the
+   * default construction's. Ignored unless {@link #indexType(IndexType)} is {@link IndexType#HNSW}.
+   * Default: {@code false}.
    *
    * <p>Bit identity also needs the similarity kernel to return the same bits for the same pair;
    * under the default SIMD provider a score can differ by one ULP within a JVM (#237), on EUCLIDEAN

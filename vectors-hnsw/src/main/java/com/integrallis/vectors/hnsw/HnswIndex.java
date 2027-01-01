@@ -405,9 +405,10 @@ public final class HnswIndex {
 
     /**
      * Selects batch-synchronous construction (#274), whose graph depends on the seed and the data
-     * but not on the thread count: the same seed gives the same graph at any {@link #parallelism}.
-     * The graph differs from the one {@code parallelism(1)} builds without this option, because
-     * nodes in one batch do not see each other. Default: {@code false}.
+     * but not on the thread count: the same seed gives the same graph at any {@link #parallelism}
+     * within one library version. The graph differs from the one {@code parallelism(1)} builds
+     * without this option, because nodes in one batch do not see each other. Default: {@code
+     * false}.
      */
     public Builder deterministicParallel(boolean enabled) {
       this.deterministicParallel = enabled;

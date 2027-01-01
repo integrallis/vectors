@@ -225,6 +225,16 @@ public final class NeighborArray {
     return false;
   }
 
+  /** Removes the entry at {@code index}, keeping the remaining entries in order. */
+  void removeAt(int index) {
+    if (index < 0 || index >= size) {
+      throw new IndexOutOfBoundsException("index " + index + " of size " + size);
+    }
+    System.arraycopy(nodes, index + 1, nodes, index, size - index - 1);
+    System.arraycopy(scores, index + 1, scores, index, size - index - 1);
+    size--;
+  }
+
   /** Clears all entries (logical clear; does not zero arrays). */
   public void clear() {
     size = 0;

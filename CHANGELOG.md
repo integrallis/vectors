@@ -4,6 +4,29 @@ All notable changes to java-vectors are documented here.
 
 ## [Unreleased]
 
+### Fixed
+
+- **HNSW builds and appends no longer leave records unreachable (#224).** Diversity pruning could
+  remove a record's last incoming layer-0 path. On 128 identical vectors, only 10–13 of 128 records
+  were reachable from the entry, at one worker as well as four. The lock-based and deterministic
+  parallel builders, copying and in-place appends, and the sequential builder now keep every
+  record reachable. This includes records carried over from a graph read back from storage, and
+  graphs whose entry point moves. Pruning itself is unchanged. A record whose last path was pruned
+  is re-parented through an existing edge after each insertion pass, and an edge is added only
+  when none exists. On the first 4,096 rows of GloVe-100 and Fashion-MNIST, recall@10 was identical
+  to the previous builder in all 30 paired comparisons. `HnswGraphMerger.merge`, which compaction
+  uses, now also reconnects survivors that deletions cut off.
+
+  Graphs are no longer identical to 0.1.52's for the same seed, data, `M`, `efConstruction` and
+  metric, wherever a record would have been stranded or an entry point moved. Seeded builds remain
+  reproducible within this release. A graph without this bookkeeping, one read from storage or
+  built by an earlier release, gets one traversal of the whole graph on its first append in a
+  process. That traversal visits every record's layer-0 list once, and later appends to the same
+  in-memory graph do not repeat it. On a shared laptop, a one-row in-place append to a 65,536-record
+  graph took 10–11x the baseline when it included the traversal, and 1.02–1.04x without it. That is
+  a diagnostic, not a qualified figure. Append-cost qualification on a dedicated host is still
+  open.
+
 ### Changed (on-disk format)
 
 - **`VERSION_MANIFEST` 6 → 7.** Version 7 adds an 8-byte HNSW build seed at offset 196, flagged by
@@ -60,7 +83,9 @@ All notable changes to java-vectors are documented here.
   the next commit. A
   single-threaded build (`hnswBuildThreads(1)`, or the auto default below 10,000 vectors) with the
   same seed, data order, `M`, `efConstruction` and metric produces the same graph and the same
-  answers; a parallel build keeps levels and the entry point but not edges.
+  answers on the same release; a parallel build keeps levels and the entry point but not edges. A
+  release that changes construction builds a different graph from the same seed; this one does
+  (#224, under Fixed).
 
 ### Changed
 

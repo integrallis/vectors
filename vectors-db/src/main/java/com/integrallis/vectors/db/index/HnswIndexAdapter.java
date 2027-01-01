@@ -115,8 +115,8 @@ public final class HnswIndexAdapter implements IndexSpi {
    * Creates a new adapter with an explicit seed for node levels.
    *
    * <p>With {@code buildThreads == 1} (or auto below 10,000 vectors) two builds of the same vectors
-   * with the same seed produce the same graph. A parallel build shares their levels and entry point
-   * but not their edges.
+   * with the same seed produce the same graph on the same library version. A parallel build shares
+   * their levels and entry point but not their edges.
    *
    * @param maxConnections HNSW {@code M} (must be positive)
    * @param efConstruction beam width during construction (must be {@code >= maxConnections})
