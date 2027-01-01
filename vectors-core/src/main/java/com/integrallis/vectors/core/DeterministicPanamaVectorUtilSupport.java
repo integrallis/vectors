@@ -37,11 +37,24 @@ import jdk.incubator.vector.VectorShuffle;
  * lane reads. Everything else, including the integer, packed int4, binary and GGUF kernels, is
  * delegated to the default provider unchanged.
  *
- * <p>It costs speed. Measured on a dedicated Hetzner ccx33 (AMD EPYC-Milan) with 15 JMH forks per
- * arm, the fused {@code batchDotProduct} at dim=128 took 1.24x main's time and short-row cosine and
- * L2 lost 4-10%; see {@code benchmark-results/2026-12-30-score-reduction-order/}. Use it where cold
- * and warm calls must return the same bits, such as score-parity qualification and reproducible
- * ranking tests.
+ * <p>The bits are stable across JIT tiers. They still depend on the vector width ({@code
+ * -Dvectors.maxBits}) and the CPU, as the default's do.
+ *
+ * <p>It costs speed. On a dedicated Hetzner ccx33 (AMD EPYC-Milan), against two builds of main with
+ * 15 JMH forks per arm:
+ *
+ * <ul>
+ *   <li>the fused {@code batchDotProduct} took 1.24x main's time at dim=128 and 1.04x at dim=768;
+ *   <li>cosine was slower only at dims 384 and 768, by up to 6.8%;
+ *   <li>dot was 3.5-6.6% slower at dims 100-768;
+ *   <li>L2 was slower only at dim=100.
+ * </ul>
+ *
+ * <p>The extra {@code -D} option on the opt-in forks was not equalized. It is the same
+ * command-line-length confound the benchmark otherwise removes, so part of the smaller figures may
+ * be that bias. See {@code benchmark-results/2026-12-30-score-reduction-order/}. Use this provider
+ * where cold and warm calls must return the same bits, such as score-parity qualification and
+ * reproducible ranking tests.
  *
  * <p>{@code FloatReductionOrderStructureTest} refuses any path from this class's public surface to
  * a float {@code reduceLanes}, and {@code ScoreTierStabilityTest} checks the cold and hot bits.

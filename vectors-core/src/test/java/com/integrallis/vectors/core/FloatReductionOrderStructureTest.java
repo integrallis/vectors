@@ -66,11 +66,14 @@ import org.junit.jupiter.api.Test;
  *   <li>No main class other than {@code PanamaVectorUtilSupport} (the default fast path, pinned to
  *       main's code by {@code DefaultScoreKernelsMatchMainTest}) may contain a float {@code
  *       reduceLanes} at all, as a call, a method reference or a method handle.
- *   <li>No public method of the deterministic provider may reach one. Calls are followed through
- *       the deterministic class, the default class it extends, the interface's default methods,
- *       {@code super} calls, private helpers and lambdas, with virtual calls resolved the way the
- *       JVM dispatches them for a deterministic instance. A score method that is added to the
- *       default provider later without a deterministic override fails here.
+ *   <li>No public method of the deterministic provider may reach one. Calls are followed into every
+ *       vectors-core main class: static and special calls exactly, a virtual call to the selected
+ *       method or any override, an interface call to <em>every</em> implementation (the receiver's
+ *       class is not in the bytecode, so an interface-typed delegate counts as possibly the default
+ *       kernels), and lambdas through their method handles. A score method added to the default
+ *       provider later and merely delegated fails here, and so does a detour through a third class.
+ *   <li>The deterministic provider declares every interface method the default kernels implement,
+ *       so none silently falls back to an interface default body.
  * </ol>
  *
  * <p>Integer reductions are exempt by type, not by a list of call sites: {@code IntVector}, {@code
@@ -122,9 +125,9 @@ class FloatReductionOrderStructureTest {
 
   @Test
   void noPublicMethodOfTheDeterministicProviderReachesAFloatReduceLanes() throws Exception {
-    Map<String, List<ClassModel>> chains = providerChains();
+    Universe universe = new Universe(mainClasses());
     String deterministic = internalName(DeterministicPanamaVectorUtilSupport.class);
-    Reachability result = reachability(deterministic, chains);
+    Reachability result = reachability(universe, deterministic);
     assertThat(result.entryPoints())
         .as("public score methods followed")
         .contains("cosine(Ljava/lang/foreign/MemorySegment;Ljava/lang/foreign/MemorySegment;I)F")
@@ -133,23 +136,23 @@ class FloatReductionOrderStructureTest {
         .as("deterministic provider paths reaching a float reduceLanes (replace the entry point)")
         .isEmpty();
     // The same walk from the default kernels must find the paths the replacements close.
-    assertThat(reachability(DEFAULT_KERNELS, chains).violations()).isNotEmpty();
+    assertThat(reachability(universe, DEFAULT_KERNELS).violations()).isNotEmpty();
   }
 
   @Test
   void theDeterministicProviderDeclaresEveryMethodTheDefaultKernelsImplement() throws Exception {
-    Map<String, ClassModel> byName = byName();
+    Universe universe = new Universe(mainClasses());
     Set<String> api = new TreeSet<>();
-    for (MethodModel method : byName.get(internalName(VectorUtilSupport.class)).methods()) {
+    for (MethodModel method : universe.model(internalName(VectorUtilSupport.class)).methods()) {
       if (!method.flags().has(AccessFlag.STATIC)) api.add(signature(method));
     }
     Set<String> declared = new HashSet<>();
     for (MethodModel method :
-        byName.get(internalName(DeterministicPanamaVectorUtilSupport.class)).methods()) {
+        universe.model(internalName(DeterministicPanamaVectorUtilSupport.class)).methods()) {
       declared.add(signature(method));
     }
     Set<String> missing = new TreeSet<>();
-    for (MethodModel method : byName.get(DEFAULT_KERNELS).methods()) {
+    for (MethodModel method : universe.model(DEFAULT_KERNELS).methods()) {
       String signature = signature(method);
       if (api.contains(signature) && !declared.contains(signature)) missing.add(signature);
     }
@@ -157,21 +160,6 @@ class FloatReductionOrderStructureTest {
     assertThat(missing)
         .as("default-kernel methods the deterministic provider neither replaces nor delegates")
         .isEmpty();
-  }
-
-  private static Map<String, ClassModel> byName() throws Exception {
-    Map<String, ClassModel> byName = new HashMap<>();
-    for (ClassModel model : mainClasses()) byName.put(model.thisClass().asInternalName(), model);
-    return byName;
-  }
-
-  private static Map<String, List<ClassModel>> providerChains() throws Exception {
-    Map<String, ClassModel> byName = byName();
-    String deterministic = internalName(DeterministicPanamaVectorUtilSupport.class);
-    ClassModel api = byName.get(internalName(VectorUtilSupport.class));
-    return Map.of(
-        deterministic, List.of(byName.get(deterministic), api),
-        DEFAULT_KERNELS, List.of(byName.get(DEFAULT_KERNELS), api));
   }
 
   @Test
@@ -201,19 +189,45 @@ class FloatReductionOrderStructureTest {
 
   @Test
   void reachabilityFollowsDelegatesHelpersAndLambdas() {
-    String wrapper = internalName(DelegatingFixture.class);
-    Map<String, List<ClassModel>> chains =
-        Map.of(
-            wrapper,
-            List.of(parse(DelegatingFixture.class)),
-            internalName(DefaultKernelsFixture.class),
-            List.of(parse(DefaultKernelsFixture.class)));
-    Reachability result = reachability(wrapper, chains);
+    Universe universe =
+        new Universe(List.of(parse(DelegatingFixture.class), parse(DefaultKernelsFixture.class)));
+    Reachability result = reachability(universe, internalName(DelegatingFixture.class));
     // score() is replaced, so only the delegated inherited() and lambda() paths remain.
     assertThat(result.violations())
         .hasSize(2)
         .anySatisfy(path -> assertThat(path).startsWith("inherited()F").contains("helper"))
         .anySatisfy(path -> assertThat(path).startsWith("lambda()F").contains("lambda$"));
+  }
+
+  @Test
+  void reachabilityFollowsAThirdClassThatConstructsTheDefaultKernels() {
+    Universe universe =
+        new Universe(
+            List.of(
+                parse(ThirdClassFixture.class),
+                parse(ThirdClassHelper.class),
+                parse(DefaultKernelsFixture.class)));
+    assertThat(reachability(universe, internalName(ThirdClassFixture.class)).violations())
+        .singleElement()
+        .asString()
+        .startsWith("score()F")
+        .contains("ThirdClassHelper")
+        .contains("DefaultKernelsFixture#score");
+  }
+
+  @Test
+  void reachabilityResolvesAnInterfaceTypedDelegateToEveryImplementation() {
+    Universe universe =
+        new Universe(
+            List.of(
+                parse(InterfaceDelegateFixture.class),
+                parse(ScoreApi.class),
+                parse(ScoreApiKernels.class)));
+    assertThat(reachability(universe, internalName(InterfaceDelegateFixture.class)).violations())
+        .singleElement()
+        .asString()
+        .startsWith("score()F")
+        .contains("ScoreApiKernels#score");
   }
 
   // --- detectors ---
@@ -273,37 +287,142 @@ class FloatReductionOrderStructureTest {
 
   private record Reachability(Set<String> entryPoints, List<String> violations) {}
 
-  /**
-   * Walks every public instance method an instance of {@code receiver} exposes, and reports each
-   * entry point with a path to a float {@code reduceLanes}. {@code chains} gives, per receiver
-   * class, its dispatch order (the class, then the interfaces whose default bodies it inherits). A
-   * virtual or interface call whose method reference names a class with its own chain (the
-   * default-kernels delegate) dispatches on that chain; any other is a call on {@code this} and
-   * dispatches on the caller's chain. Static and special calls resolve exactly.
-   */
-  static Reachability reachability(String receiver, Map<String, List<ClassModel>> chains) {
-    Map<String, Map<String, MethodModel>> declared = new HashMap<>();
-    for (List<ClassModel> chain : chains.values()) {
-      for (ClassModel model : chain) {
-        Map<String, MethodModel> methods = new HashMap<>();
-        for (MethodModel method : model.methods()) methods.put(signature(method), method);
-        declared.put(model.thisClass().asInternalName(), methods);
+  /** Every class the walk may enter, with its superclass, interfaces and implementors. */
+  static final class Universe {
+    private final Map<String, ClassModel> models = new HashMap<>();
+    private final Map<String, Map<String, MethodModel>> methods = new HashMap<>();
+
+    Universe(List<ClassModel> classes) {
+      for (ClassModel model : classes) {
+        String name = model.thisClass().asInternalName();
+        models.put(name, model);
+        Map<String, MethodModel> byName = new HashMap<>();
+        for (MethodModel method : model.methods()) byName.put(signature(method), method);
+        methods.put(name, byName);
       }
     }
-    Set<String> entryPoints = new TreeSet<>();
-    for (ClassModel model : chains.get(receiver)) {
-      for (MethodModel method : model.methods()) {
-        Set<AccessFlag> flags = method.flags().flags();
-        if (flags.contains(AccessFlag.PUBLIC) && !flags.contains(AccessFlag.STATIC)) {
-          entryPoints.add(signature(method));
+
+    ClassModel model(String name) {
+      return models.get(name);
+    }
+
+    boolean contains(String name) {
+      return models.containsKey(name);
+    }
+
+    MethodModel method(String node) {
+      int hash = node.indexOf('#');
+      return methods.get(node.substring(0, hash)).get(node.substring(hash + 1));
+    }
+
+    private String superclass(String name) {
+      return models.get(name).superclass().map(entry -> entry.asInternalName()).orElse(null);
+    }
+
+    private List<String> interfaces(String name) {
+      return models.get(name).interfaces().stream().map(entry -> entry.asInternalName()).toList();
+    }
+
+    private boolean isInterface(String name) {
+      return models.get(name).flags().has(AccessFlag.INTERFACE);
+    }
+
+    private boolean isAbstract(String name) {
+      return models.get(name).flags().has(AccessFlag.ABSTRACT);
+    }
+
+    /** Declared body for {@code signature} exactly on {@code owner}, or null. */
+    String exact(String owner, String signature) {
+      Map<String, MethodModel> declared = methods.get(owner);
+      if (declared == null) return null;
+      MethodModel method = declared.get(signature);
+      return method != null && method.code().isPresent() ? owner + "#" + signature : null;
+    }
+
+    /** JVM selection for a receiver of exact class {@code type}: class chain, then defaults. */
+    String resolve(String type, String signature) {
+      for (String at = type; at != null && contains(at); at = superclass(at)) {
+        String found = exact(at, signature);
+        if (found != null) return found;
+      }
+      ArrayDeque<String> pending = new ArrayDeque<>();
+      for (String at = type; at != null && contains(at); at = superclass(at)) {
+        pending.addAll(interfaces(at));
+      }
+      Set<String> seen = new HashSet<>();
+      while (!pending.isEmpty()) {
+        String next = pending.poll();
+        if (!contains(next) || !seen.add(next)) continue;
+        String found = exact(next, signature);
+        if (found != null) return found;
+        pending.addAll(interfaces(next));
+      }
+      return null;
+    }
+
+    /** Concrete classes in the universe that are {@code type} or extend or implement it. */
+    List<String> concreteSubtypes(String type) {
+      List<String> result = new ArrayList<>();
+      for (String candidate : models.keySet()) {
+        if (!isInterface(candidate) && !isAbstract(candidate) && isSubtype(candidate, type)) {
+          result.add(candidate);
         }
       }
+      return result;
     }
+
+    private boolean isSubtype(String candidate, String type) {
+      ArrayDeque<String> pending = new ArrayDeque<>(List.of(candidate));
+      Set<String> seen = new HashSet<>();
+      while (!pending.isEmpty()) {
+        String at = pending.poll();
+        if (at.equals(type)) return true;
+        if (!contains(at) || !seen.add(at)) continue;
+        String parent = superclass(at);
+        if (parent != null) pending.add(parent);
+        pending.addAll(interfaces(at));
+      }
+      return false;
+    }
+
+    /** Public instance signatures an instance of {@code type} answers. */
+    Set<String> publicSignatures(String type) {
+      Set<String> result = new TreeSet<>();
+      ArrayDeque<String> pending = new ArrayDeque<>(List.of(type));
+      Set<String> seen = new HashSet<>();
+      while (!pending.isEmpty()) {
+        String at = pending.poll();
+        if (!contains(at) || !seen.add(at)) continue;
+        for (MethodModel method : models.get(at).methods()) {
+          Set<AccessFlag> flags = method.flags().flags();
+          if (flags.contains(AccessFlag.PUBLIC) && !flags.contains(AccessFlag.STATIC)) {
+            result.add(signature(method));
+          }
+        }
+        String parent = superclass(at);
+        if (parent != null) pending.add(parent);
+        pending.addAll(interfaces(at));
+      }
+      result.removeIf(signature -> signature.startsWith("<"));
+      return result;
+    }
+  }
+
+  /**
+   * Walks every public instance method an instance of {@code receiver} answers and reports each one
+   * with a path to a float {@code reduceLanes}. Calls are followed into every class of the universe
+   * (all vectors-core main classes in the real check). Static and special calls resolve exactly. A
+   * virtual call on class {@code C} may reach {@code C}'s selected method or any override in a
+   * subclass. An interface call may reach <em>every</em> concrete implementation in the universe:
+   * the receiver's class is not visible in the bytecode, so a delegate held in an interface-typed
+   * field is treated as possibly the default kernels.
+   */
+  static Reachability reachability(Universe universe, String receiver) {
+    Set<String> entryPoints = universe.publicSignatures(receiver);
     List<String> violations = new ArrayList<>();
     for (String entry : entryPoints) {
-      String start = dispatch(declared, chains.get(receiver), entry);
-      String path =
-          start == null ? null : pathToReduction(declared, chains, receiver + "|" + start);
+      String start = universe.resolve(receiver, entry);
+      String path = start == null ? null : pathToReduction(universe, start);
       if (path != null) violations.add(entry + " -> " + path);
     }
     return new Reachability(entryPoints, violations);
@@ -313,33 +432,8 @@ class FloatReductionOrderStructureTest {
     return method.methodName().stringValue() + method.methodType().stringValue();
   }
 
-  /** First declaration with a body along {@code chain}, as {@code owner#signature}, or null. */
-  private static String dispatch(
-      Map<String, Map<String, MethodModel>> declared, List<ClassModel> chain, String signature) {
-    for (ClassModel model : chain) {
-      String owner = model.thisClass().asInternalName();
-      MethodModel method = declared.get(owner).get(signature);
-      if (method != null && method.code().isPresent()) return owner + "#" + signature;
-    }
-    return null;
-  }
-
-  private static String exact(
-      Map<String, Map<String, MethodModel>> declared, String owner, String signature) {
-    Map<String, MethodModel> methods = declared.get(owner);
-    if (methods == null || !methods.containsKey(signature)) return null;
-    return methods.get(signature).code().isPresent() ? owner + "#" + signature : null;
-  }
-
-  /**
-   * Breadth-first search from {@code start}, a node {@code receiver|owner#signature} (the method
-   * run with an instance of {@code receiver} as {@code this}); returns the path to a float sum, or
-   * null.
-   */
-  private static String pathToReduction(
-      Map<String, Map<String, MethodModel>> declared,
-      Map<String, List<ClassModel>> chains,
-      String start) {
+  /** Breadth-first search from {@code start}; returns the call path to a float sum, or null. */
+  private static String pathToReduction(Universe universe, String start) {
     Map<String, String> parent = new HashMap<>();
     Set<String> seen = new HashSet<>();
     ArrayDeque<String> queue = new ArrayDeque<>();
@@ -347,12 +441,7 @@ class FloatReductionOrderStructureTest {
     seen.add(start);
     while (!queue.isEmpty()) {
       String node = queue.poll();
-      String self = node.substring(0, node.indexOf('|'));
-      String current = node.substring(node.indexOf('|') + 1);
-      int hash = current.indexOf('#');
-      MethodModel method =
-          declared.get(current.substring(0, hash)).get(current.substring(hash + 1));
-      for (var element : method.code().orElseThrow()) {
+      for (var element : universe.method(node).code().orElseThrow()) {
         List<String> targets = new ArrayList<>();
         if (element instanceof InvokeInstruction invoke) {
           String owner = invoke.owner().asInternalName();
@@ -360,17 +449,16 @@ class FloatReductionOrderStructureTest {
           if (isReduction(owner, name) && !EXACT_OWNERS.contains(owner)) {
             return describe(parent, node) + " -> " + owner + "." + name;
           }
+          if (!universe.contains(owner)) continue;
           String signature = name + invoke.type().stringValue();
-          if (declared.containsKey(owner)) {
-            Opcode op = invoke.opcode();
-            if (op == Opcode.INVOKEVIRTUAL || op == Opcode.INVOKEINTERFACE) {
-              String next = chains.containsKey(owner) ? owner : self;
-              String target = dispatch(declared, chains.get(next), signature);
-              if (target != null) targets.add(next + "|" + target);
-            } else {
-              String target = exact(declared, owner, signature);
-              if (target != null) targets.add(self + "|" + target);
+          Opcode op = invoke.opcode();
+          if (op == Opcode.INVOKEVIRTUAL || op == Opcode.INVOKEINTERFACE) {
+            for (String type : universe.concreteSubtypes(owner)) {
+              targets.add(universe.resolve(type, signature));
             }
+          } else {
+            String found = universe.exact(owner, signature);
+            targets.add(found != null ? found : universe.resolve(owner, signature));
           }
         } else if (element instanceof InvokeDynamicInstruction indy) {
           for (var argument : indy.invokedynamic().bootstrap().arguments()) {
@@ -381,14 +469,13 @@ class FloatReductionOrderStructureTest {
                   && !EXACT_OWNERS.contains(owner)) {
                 return describe(parent, node) + " -> handle " + owner;
               }
-              String target =
-                  exact(declared, owner, member.name().stringValue() + member.type().stringValue());
-              if (target != null) targets.add(self + "|" + target);
+              targets.add(
+                  universe.exact(owner, member.name().stringValue() + member.type().stringValue()));
             }
           }
         }
         for (String target : targets) {
-          if (seen.add(target)) {
+          if (target != null && seen.add(target)) {
             parent.put(target, node);
             queue.add(target);
           }
@@ -400,9 +487,7 @@ class FloatReductionOrderStructureTest {
 
   private static String describe(Map<String, String> parent, String node) {
     List<String> path = new ArrayList<>();
-    for (String at = node; at != null; at = parent.get(at)) {
-      path.add(0, at.substring(at.indexOf('|') + 1));
-    }
+    for (String at = node; at != null; at = parent.get(at)) path.add(0, at);
     return String.join(" -> ", path);
   }
 
@@ -511,6 +596,42 @@ class FloatReductionOrderStructureTest {
 
     public float lambda() {
       return defaults.lambda();
+    }
+  }
+
+  /** Mutant (a): a third class constructs the default kernels. */
+  static final class ThirdClassFixture {
+    public float score() {
+      return ThirdClassHelper.score();
+    }
+  }
+
+  static final class ThirdClassHelper {
+    private ThirdClassHelper() {}
+
+    static float score() {
+      return new DefaultKernelsFixture().score();
+    }
+  }
+
+  /** Mutant (b): the delegate is held in an interface-typed field. */
+  interface ScoreApi {
+    float score();
+  }
+
+  static final class ScoreApiKernels implements ScoreApi {
+    @Override
+    public float score() {
+      return DefaultKernelsFixture.vector.reduceLanes(VectorOperators.ADD);
+    }
+  }
+
+  static final class InterfaceDelegateFixture implements ScoreApi {
+    private final ScoreApi defaults = new ScoreApiKernels();
+
+    @Override
+    public float score() {
+      return defaults.score();
     }
   }
 }
