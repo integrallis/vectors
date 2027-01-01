@@ -29,9 +29,10 @@ All notable changes to java-vectors are documented here.
   built by an earlier release, gets one traversal of the whole graph on its first append in a
   process. That traversal visits every record's layer-0 list once, and later appends to the same
   in-memory graph do not repeat it. On a shared laptop, a one-row in-place append to a 65,536-record
-  graph took 10–11x the baseline when it included the traversal, and 1.02–1.04x without it. That is
-  a diagnostic, not a qualified figure. Append-cost qualification on a dedicated host is still
-  open.
+  graph took 10–11x the baseline when it included the traversal, and 1.02–1.04x without it.
+  Measured on a dedicated 8-vCPU host in three JVMs, append cost without the traversal was
+  1.00–1.05x the baseline for 1, 32 and 1,024 rows appended to 65,536 records. It was no higher on
+  8,192 records. With the traversal, a 1-row append to 65,536 records took 10–12x.
 
 ### Changed (on-disk format)
 

@@ -1224,6 +1224,421 @@
   },
   "retrieval_decision": "pass",
   "append_probe": {
+    "append-host": {
+      "classification": "dedicated host",
+      "rejection_rule": "reject if warm B median >= 2x A median in the same cell in both forks",
+      "decision": "qualifies",
+      "cells": [
+        {
+          "size": 8192,
+          "append": 1,
+          "forks": [
+            {
+              "fork": "append-fork1",
+              "A_ms": 1.1307375,
+              "B_ms": 0.749827,
+              "C_ms": 1.937604,
+              "B_over_A": 0.6631309211908157,
+              "C_over_A": 1.713575431963652,
+              "A_range_ms": [
+                1.017782,
+                1.380484
+              ],
+              "B_range_ms": [
+                0.577331,
+                1.104422
+              ],
+              "C_range_ms": [
+                1.793924,
+                2.340116
+              ]
+            },
+            {
+              "fork": "append-fork2",
+              "A_ms": 1.129857,
+              "B_ms": 0.7867405,
+              "C_ms": 1.9185075,
+              "B_over_A": 0.6963186491741875,
+              "C_over_A": 1.698009128588839,
+              "A_range_ms": [
+                0.999842,
+                1.390012
+              ],
+              "B_range_ms": [
+                0.623522,
+                1.264871
+              ],
+              "C_range_ms": [
+                1.604582,
+                2.619413
+              ]
+            },
+            {
+              "fork": "append-fork3",
+              "A_ms": 1.2832255,
+              "B_ms": 0.9719705,
+              "C_ms": 2.201501,
+              "B_over_A": 0.7574432552969061,
+              "C_over_A": 1.715599479592636,
+              "A_range_ms": [
+                1.25823,
+                1.545591
+              ],
+              "B_range_ms": [
+                0.681931,
+                1.39815
+              ],
+              "C_range_ms": [
+                1.539141,
+                3.115743
+              ]
+            }
+          ],
+          "reject": false,
+          "qualifies": true
+        },
+        {
+          "size": 8192,
+          "append": 32,
+          "forks": [
+            {
+              "fork": "append-fork1",
+              "A_ms": 5.720708,
+              "B_ms": 4.929736,
+              "C_ms": 6.503689,
+              "B_over_A": 0.8617352957011615,
+              "C_over_A": 1.1368678492242568,
+              "A_range_ms": [
+                4.47006,
+                7.322306
+              ],
+              "B_range_ms": [
+                3.793609,
+                5.866283
+              ],
+              "C_range_ms": [
+                4.69435,
+                6.978115
+              ]
+            },
+            {
+              "fork": "append-fork2",
+              "A_ms": 6.803155,
+              "B_ms": 4.849442,
+              "C_ms": 5.952634,
+              "B_over_A": 0.7128225066164154,
+              "C_over_A": 0.8749813873122103,
+              "A_range_ms": [
+                5.638829,
+                8.184532
+              ],
+              "B_range_ms": [
+                4.176087,
+                5.813898
+              ],
+              "C_range_ms": [
+                4.926397,
+                7.29904
+              ]
+            },
+            {
+              "fork": "append-fork3",
+              "A_ms": 6.4648855,
+              "B_ms": 4.6392185,
+              "C_ms": 5.7557145,
+              "B_over_A": 0.7176025778028087,
+              "C_over_A": 0.8903041670266241,
+              "A_range_ms": [
+                5.473954,
+                7.434857
+              ],
+              "B_range_ms": [
+                3.746583,
+                5.665835
+              ],
+              "C_range_ms": [
+                4.304183,
+                6.587855
+              ]
+            }
+          ],
+          "reject": false,
+          "qualifies": true
+        },
+        {
+          "size": 8192,
+          "append": 1024,
+          "forks": [
+            {
+              "fork": "append-fork1",
+              "A_ms": 92.473342,
+              "B_ms": 92.698675,
+              "C_ms": 93.266094,
+              "B_over_A": 1.0024367346861975,
+              "C_over_A": 1.0085727625157097,
+              "A_range_ms": [
+                91.244999,
+                120.431623
+              ],
+              "B_range_ms": [
+                91.686636,
+                94.306916
+              ],
+              "C_range_ms": [
+                92.683438,
+                94.312395
+              ]
+            },
+            {
+              "fork": "append-fork2",
+              "A_ms": 92.467814,
+              "B_ms": 92.6411665,
+              "C_ms": 93.361604,
+              "B_over_A": 1.0018747334072373,
+              "C_over_A": 1.009665957929967,
+              "A_range_ms": [
+                91.52362,
+                98.07646
+              ],
+              "B_range_ms": [
+                92.096489,
+                95.790616
+              ],
+              "C_range_ms": [
+                92.825822,
+                93.912163
+              ]
+            },
+            {
+              "fork": "append-fork3",
+              "A_ms": 91.9092615,
+              "B_ms": 92.038867,
+              "C_ms": 93.1311675,
+              "B_over_A": 1.0014101462451637,
+              "C_over_A": 1.0132946993595418,
+              "A_range_ms": [
+                90.893701,
+                92.856502
+              ],
+              "B_range_ms": [
+                91.1796,
+                93.573173
+              ],
+              "C_range_ms": [
+                92.661151,
+                94.172583
+              ]
+            }
+          ],
+          "reject": false,
+          "qualifies": true
+        },
+        {
+          "size": 65536,
+          "append": 1,
+          "forks": [
+            {
+              "fork": "append-fork1",
+              "A_ms": 0.8455915,
+              "B_ms": 0.878531,
+              "C_ms": 9.0917515,
+              "B_over_A": 1.038954388732621,
+              "C_over_A": 10.751942870759699,
+              "A_range_ms": [
+                0.825502,
+                0.937852
+              ],
+              "B_range_ms": [
+                0.825532,
+                0.898551
+              ],
+              "C_range_ms": [
+                8.895936,
+                9.416727
+              ]
+            },
+            {
+              "fork": "append-fork2",
+              "A_ms": 0.900731,
+              "B_ms": 0.944926,
+              "C_ms": 10.637378,
+              "B_over_A": 1.0490657033009856,
+              "C_over_A": 11.8097167744865,
+              "A_range_ms": [
+                0.850092,
+                1.022252
+              ],
+              "B_range_ms": [
+                0.904771,
+                1.187401
+              ],
+              "C_range_ms": [
+                9.973362,
+                12.746826
+              ]
+            },
+            {
+              "fork": "append-fork3",
+              "A_ms": 0.8570505,
+              "B_ms": 0.8873305,
+              "C_ms": 8.8110115,
+              "B_over_A": 1.035330473525189,
+              "C_over_A": 10.280621153595966,
+              "A_range_ms": [
+                0.79399,
+                0.90147
+              ],
+              "B_range_ms": [
+                0.80437,
+                0.9286
+              ],
+              "C_range_ms": [
+                8.417957,
+                10.115586
+              ]
+            }
+          ],
+          "reject": false,
+          "qualifies": true
+        },
+        {
+          "size": 65536,
+          "append": 32,
+          "forks": [
+            {
+              "fork": "append-fork1",
+              "A_ms": 4.6317035,
+              "B_ms": 4.644584,
+              "C_ms": 12.791208,
+              "B_over_A": 1.002780942260229,
+              "C_over_A": 2.7616638241200024,
+              "A_range_ms": [
+                4.542149,
+                4.690008
+              ],
+              "B_range_ms": [
+                4.599068,
+                4.712558
+              ],
+              "C_range_ms": [
+                12.493173,
+                14.074486
+              ]
+            },
+            {
+              "fork": "append-fork2",
+              "A_ms": 4.6417555,
+              "B_ms": 4.706181,
+              "C_ms": 14.028397,
+              "B_over_A": 1.013879554836527,
+              "C_over_A": 3.0222179948943886,
+              "A_range_ms": [
+                4.570676,
+                4.692446
+              ],
+              "B_range_ms": [
+                4.578276,
+                4.833875
+              ],
+              "C_range_ms": [
+                13.295756,
+                14.944509
+              ]
+            },
+            {
+              "fork": "append-fork3",
+              "A_ms": 4.578839,
+              "B_ms": 4.6712535,
+              "C_ms": 13.07548,
+              "B_over_A": 1.020182954674755,
+              "C_over_A": 2.8556321809961,
+              "A_range_ms": [
+                4.561714,
+                4.633203
+              ],
+              "B_range_ms": [
+                4.619643,
+                4.728945
+              ],
+              "C_range_ms": [
+                12.560189,
+                13.67771
+              ]
+            }
+          ],
+          "reject": false,
+          "qualifies": true
+        },
+        {
+          "size": 65536,
+          "append": 1024,
+          "forks": [
+            {
+              "fork": "append-fork1",
+              "A_ms": 114.655561,
+              "B_ms": 115.8397315,
+              "C_ms": 124.3366395,
+              "B_over_A": 1.010328068605412,
+              "C_over_A": 1.0844361879664957,
+              "A_range_ms": [
+                113.118846,
+                116.571417
+              ],
+              "B_range_ms": [
+                114.963307,
+                117.388708
+              ],
+              "C_range_ms": [
+                121.486267,
+                130.023101
+              ]
+            },
+            {
+              "fork": "append-fork2",
+              "A_ms": 120.7581555,
+              "B_ms": 121.345991,
+              "C_ms": 131.8240385,
+              "B_over_A": 1.0048678741205186,
+              "C_over_A": 1.0916367342162658,
+              "A_range_ms": [
+                118.578453,
+                121.318293
+              ],
+              "B_range_ms": [
+                120.360382,
+                121.890036
+              ],
+              "C_range_ms": [
+                131.252616,
+                134.21584
+              ]
+            },
+            {
+              "fork": "append-fork3",
+              "A_ms": 115.156966,
+              "B_ms": 117.9515585,
+              "C_ms": 127.2231405,
+              "B_over_A": 1.0242676808626583,
+              "C_over_A": 1.1047802396947484,
+              "A_range_ms": [
+                114.231846,
+                120.4218
+              ],
+              "B_range_ms": [
+                117.165049,
+                119.015519
+              ],
+              "C_range_ms": [
+                125.660854,
+                132.103849
+              ]
+            }
+          ],
+          "reject": false,
+          "qualifies": true
+        }
+      ]
+    },
     "append-laptop": {
       "classification": "shared-workstation diagnostic; can reject, cannot qualify",
       "rejection_rule": "reject if warm B median >= 2x A median in the same cell in both forks",
@@ -1598,6 +2013,23 @@
     ]
   },
   "sha256": {
+    "raw/v2/append-host/append-fork1/COMPLETE": "199637cb7d50771924e8c19a565c66d2405549df43aaaf2b22b84ac9fb966936",
+    "raw/v2/append-host/append-fork1/observations.tsv": "c8bd52fb15685509b7a939111dfb239cd3d6e0d9ea1d89db6912d6f5d6875209",
+    "raw/v2/append-host/append-fork1/runtime.txt": "4cc6c9069a33ed67947cdfb246a038256394776b389c3f069180d931879cd167",
+    "raw/v2/append-host/append-fork1/setup-65536.txt": "13065209965c93fc4e54433f0e9dfea4cb3c4f958f0fb69a622abf05e58d0146",
+    "raw/v2/append-host/append-fork1/setup-8192.txt": "1370f5a53253556513fb1daef98c262ca9723794d78ddfb0805776f479ca5e9c",
+    "raw/v2/append-host/append-fork2/COMPLETE": "1a63794fa6b490a05934f3769af47d4167b0d032c1ee4d720d90a776efb27144",
+    "raw/v2/append-host/append-fork2/observations.tsv": "5b5644bc2eba9f0aeab9a77ed8d34f31d3117799aba3dbabd2a66abd7fc8757e",
+    "raw/v2/append-host/append-fork2/runtime.txt": "831ac47fecc2ea6f7111858e31c78ae8bb61249a6d0dedd52ea3bb0f7de010cd",
+    "raw/v2/append-host/append-fork2/setup-65536.txt": "aa745579e02721279b8379ccbe87aa5bf17c02a73d883f9d45c34751da6a5d16",
+    "raw/v2/append-host/append-fork2/setup-8192.txt": "c96623fa4e7936d97925c8ab0bbcb1ba55c6da12d2af7cda599a527a597a456f",
+    "raw/v2/append-host/append-fork3/COMPLETE": "2da39f107bbee3d1d37d08cce5c94550be524f484660cc3f07610303fad60955",
+    "raw/v2/append-host/append-fork3/observations.tsv": "3c48182a7fd4a53a4580daf924b17c3ef94ae6e1f1e22390c21f59a9a3491bf3",
+    "raw/v2/append-host/append-fork3/runtime.txt": "a82ada3b68e77814bd51d0504f4196cb73a27ab449bfbe405c9f4805fbbea655",
+    "raw/v2/append-host/append-fork3/setup-65536.txt": "dcf24041a81dcf5b36ea67a60d4e1319dc9a149b00e7d880a266a51812ad9191",
+    "raw/v2/append-host/append-fork3/setup-8192.txt": "6c2ff5fb11de77435da23898b6809196a25dffc68c7f8b8255e3c204f9de96a1",
+    "raw/v2/append-host/gradle-output.log": "fe50cb8c70232fa7bc0091761a80e67fdd58a4417fdcfdcb21d43d4331dc3725",
+    "raw/v2/append-host/host.txt": "c776b1ec47f252a9cd3649a8ab36c0bbc959231a3107e6a73f51f2b944f8ff71",
     "raw/v2/append-laptop/append-fork1/COMPLETE": "00856fc06ab2eb51a98fabd68616b32a6d78cab1b09abff4c2d0bdf388315996",
     "raw/v2/append-laptop/append-fork1/observations.tsv": "b1d18915c646d3fe0be82f87444519bbf755688669bcdc84ca6ce371eea08c5c",
     "raw/v2/append-laptop/append-fork1/runtime.txt": "e4f7c627f996e64796cf6b1042d9256b5e7fae40f63c086a2c3d7ac279223909",

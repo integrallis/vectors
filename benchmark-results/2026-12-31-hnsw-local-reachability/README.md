@@ -5,9 +5,9 @@ registered at 186cd099, after v1 was rejected and before any v2 data. The baseli
 (origin/main). Every table below is printed by `python3 summarize.py v1|v2` from `raw/`, which also
 writes `summary-v1.json` / `summary-v2.json` with the SHA-256 of every raw file.
 
-Recall and structure are machine-independent. Append timings come from a shared laptop (i7-9750H,
-macOS, Temurin 25.0.3), so they are a rejection diagnostic only. **Append cost is not qualified:
-that needs the dedicated-host run below.**
+Recall and structure are machine-independent. **Append cost qualified on the dedicated host**
+(2027-01-01, see "v2: append cost, dedicated host" below). The laptop timings remain a rejection
+diagnostic only.
 
 ## v1: rejected
 
@@ -46,6 +46,43 @@ when no such edge exists (see `HnswReachabilityTree`).
   full-dataset recall.
 
 Per-cell rows: `python3 summarize.py v2`. Rankings: `raw/v2/qualification/rankings.tsv.gz`.
+
+## v2: append cost, dedicated host: qualifies
+
+Hetzner ccx33 (8 dedicated vCPU, AMD EPYC-Milan, 32 GB), Ubuntu 24.04, kernel 6.8.0-163, Temurin
+25.0.3. Measured at 375e4357 (the merge of #279), clean, 2027-01-01 15:08–15:11Z, with nothing else
+running on the box. Host identity: `raw/v2/append-host/host.txt`. Box record: [vps-log.md](vps-log.md).
+
+Three fresh JVMs: two from `run-probe.sh`, plus the third fork the protocol requires where ranges
+overlap and medians differ by more than 5%. Warm B/A medians:
+
+| base size | append | fork 1 | fork 2 | fork 3 | A and B ranges overlap |
+|---|---|---|---|---|---|
+| 8,192 | 1 | 0.66 | 0.70 | 0.76 | yes |
+| 8,192 | 32 | 0.86 | 0.71 | 0.72 | yes |
+| 8,192 | 1,024 | 1.00 | 1.00 | 1.00 | yes |
+| 65,536 | 1 | 1.04 | 1.05 | 1.04 | yes |
+| 65,536 | 32 | 1.00 | 1.01 | 1.02 | yes |
+| 65,536 | 1,024 | 1.01 | 1.00 | 1.02 | yes |
+
+**Under the frozen rule (median B/A ≤ 1.10 per cell, or overlapping ranges), every cell
+qualifies.**
+
+- **Cold first append (C/A, one traversal per graph object, not gated):** 10.3–11.8 at
+  65,536 × 1, 2.8–3.0 at 65,536 × 32, and 1.08–1.10 at 65,536 × 1,024.
+- **8,192 × 1 and × 32 below 1.0:** the quiet host reproduces the laptop's effect (0.66–0.86). B
+  does strictly more work than A on an identical graph, so this is not a speed-up. It remains
+  unexplained: an ordering or JIT effect of ABCCBA is possible, but it was not tested.
+- **Regenerate:** every figure comes from `python3 summarize.py v2` (`append_probe.append-host`
+  in `summary-v2.json`).
+- **Boot state:** `host.txt` shows 0 minutes of uptime when the run started (load average 0.18),
+  so boot-time jobs (for example cloud-init or unattended upgrades) may still have been running
+  during fork 1. Forks 2 and 3 agree with fork 1 in every cell.
+- **Active provider:** the only record of the active vector provider is
+  `raw/v2/append-host/gradle-output.log` (`PanamaVectorUtilSupport`, maxBits=256).
+- **Deletion:** the claim that the box was deleted in the same call as the artifact pull rests on
+  [vps-log.md](vps-log.md) and the clean re-audit written there. No provider audit log is
+  committed.
 
 ## v2: append cost, laptop diagnostic (cannot qualify)
 
@@ -103,14 +140,15 @@ orphans. This record has no measurement of its own.
 
 ## What this does not test
 
-- Isolated-host append or build timing: see the host protocol below.
+- Isolated-host timing of full builds and of merges (only appends were qualified).
 - Full-dataset recall, other M or efConstruction values, or other datasets.
 - Deterministic builds across JVMs (#231) and SIMD rounding (#237).
 
-## Host protocol: dedicated-host append qualification (not yet run)
+## Host protocol: dedicated-host append qualification (run 2027-01-01; result above)
 
-The laptop probe (`raw/v2/append-laptop/`) can only reject. Shipping the repair as the default
-append path needs this run. It has not been done; no box was created for this record.
+The laptop probe (`raw/v2/append-laptop/`) can only reject; shipping needed this run. As run, the
+box cloned the public repository (which has history), so it generated the baseline itself with
+`git show 3dd5b659` rather than receiving a shipped file.
 
 ### Host and controls
 
