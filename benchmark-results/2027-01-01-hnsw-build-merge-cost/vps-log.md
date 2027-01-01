@@ -14,3 +14,8 @@
   call, followed by a re-audit.
 
 ## Log
+- 2027-01-01T20:26:00Z inventory: 0 servers, 0 firewalls, 0 volumes, 0 floating IPs, 0 snapshots. Dedicated slot claimed.
+- 2027-01-01T20:26:13Z server vectors-282 created: id 184266887, ccx33, fsn1, IPv4 138.199.149.116, firewall 12560045 (TCP/22 from the operator /32), delete-by=2027-01-02-0226Z. Identity guard: delete only 184266887 and 12560045.
+- 2027-01-01T20:27:06Z OpenJDK 25 installed, public clone at 28f4d8f9 (runner), both datasets downloaded and SHA-256-verified on the box; run-arms.sh started: A=3dd5b659, B=0baad974, 5 forks per arm.
+- 2027-01-01T21:19:49Z artifacts (out/, run.console) pulled with tar into raw/host/; server 184266887 deleted in the same command.
+- 2027-01-01T21:19:53Z firewall 12560045 deleted. Re-audit: neither remains. Dedicated slot released.
