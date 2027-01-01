@@ -28,6 +28,7 @@ import java.lang.classfile.Opcode;
 import java.lang.classfile.constantpool.MemberRefEntry;
 import java.lang.classfile.constantpool.MethodHandleEntry;
 import java.lang.classfile.constantpool.PoolEntry;
+import java.lang.classfile.instruction.ConstantInstruction;
 import java.lang.classfile.instruction.InvokeDynamicInstruction;
 import java.lang.classfile.instruction.InvokeInstruction;
 import java.lang.reflect.AccessFlag;
@@ -213,6 +214,30 @@ class FloatReductionOrderStructureTest {
         .startsWith("score()F")
         .contains("ThirdClassHelper")
         .contains("DefaultKernelsFixture#score");
+  }
+
+  @Test
+  void reachabilityFollowsAMethodReferenceCapturedAtConstructionAndCalledLater() {
+    // #283: the handle is captured in the constructor and invoked through a JDK interface.
+    Universe universe =
+        new Universe(
+            List.of(parse(FunctionFieldFixture.class), parse(DefaultKernelsFixture.class)));
+    assertThat(reachability(universe, internalName(FunctionFieldFixture.class)).violations())
+        .singleElement()
+        .asString()
+        .contains("DefaultKernelsFixture#score");
+  }
+
+  @Test
+  void reachabilityFollowsAMethodReferenceCapturedInAStaticInitializer() {
+    Universe universe =
+        new Universe(
+            List.of(parse(StaticFunctionFieldFixture.class), parse(DefaultKernelsFixture.class)));
+    // Every entry point enters the class, so each one reaches the handle its <clinit> captures.
+    assertThat(reachability(universe, internalName(StaticFunctionFieldFixture.class)).violations())
+        .isNotEmpty()
+        .allSatisfy(
+            path -> assertThat(path).contains("<clinit>").contains("DefaultKernelsFixture#score"));
   }
 
   @Test
@@ -406,6 +431,17 @@ class FloatReductionOrderStructureTest {
       result.removeIf(signature -> signature.startsWith("<"));
       return result;
     }
+
+    /** Constructors and the static initializer declared by {@code type}: they always run. */
+    Set<String> constructionSignatures(String type) {
+      Set<String> result = new TreeSet<>();
+      for (MethodModel method : models.get(type).methods()) {
+        String signature = signature(method);
+        if (signature.startsWith("<init>") || signature.startsWith("<clinit>"))
+          result.add(signature);
+      }
+      return result;
+    }
   }
 
   /**
@@ -416,12 +452,23 @@ class FloatReductionOrderStructureTest {
    * subclass. An interface call may reach <em>every</em> concrete implementation in the universe:
    * the receiver's class is not visible in the bytecode, so a delegate held in an interface-typed
    * field is treated as possibly the default kernels.
+   *
+   * <p>A method handle (an {@code invokedynamic} bootstrap argument or an {@code ldc} constant) is
+   * followed as a call from the method that creates it, wherever the resulting object is stored and
+   * however it is invoked later (#283): a method reference captured into a JDK {@code Supplier}
+   * field is reached through the code that captured it. So the receiver's constructors and static
+   * initializer are entry points too, and entering any class also enters its static initializer.
    */
   static Reachability reachability(Universe universe, String receiver) {
-    Set<String> entryPoints = universe.publicSignatures(receiver);
+    Set<String> entryPoints = new TreeSet<>(universe.publicSignatures(receiver));
+    Set<String> construction = universe.constructionSignatures(receiver);
+    entryPoints.addAll(construction);
     List<String> violations = new ArrayList<>();
     for (String entry : entryPoints) {
-      String start = universe.resolve(receiver, entry);
+      String start =
+          construction.contains(entry)
+              ? universe.exact(receiver, entry)
+              : universe.resolve(receiver, entry);
       String path = start == null ? null : pathToReduction(universe, start);
       if (path != null) violations.add(entry + " -> " + path);
     }
@@ -439,10 +486,30 @@ class FloatReductionOrderStructureTest {
     ArrayDeque<String> queue = new ArrayDeque<>();
     queue.add(start);
     seen.add(start);
+    Set<String> entered = new HashSet<>();
     while (!queue.isEmpty()) {
       String node = queue.poll();
+      String owningClass = node.substring(0, node.indexOf('#'));
+      if (entered.add(owningClass)) {
+        // Using a class runs its static initializer, which may capture handles into static fields.
+        String init = universe.exact(owningClass, "<clinit>()V");
+        if (init != null && seen.add(init)) {
+          parent.put(init, node);
+          queue.add(init);
+        }
+      }
       for (var element : universe.method(node).code().orElseThrow()) {
         List<String> targets = new ArrayList<>();
+        if (element instanceof ConstantInstruction constant
+            && constant.constantValue()
+                instanceof java.lang.constant.DirectMethodHandleDesc handle) {
+          String owner = handle.owner().descriptorString();
+          owner = owner.substring(1, owner.length() - 1);
+          if (isReduction(owner, handle.methodName()) && !EXACT_OWNERS.contains(owner)) {
+            return describe(parent, node) + " -> handle " + owner;
+          }
+          targets.add(universe.exact(owner, handle.methodName() + handle.lookupDescriptor()));
+        }
         if (element instanceof InvokeInstruction invoke) {
           String owner = invoke.owner().asInternalName();
           String name = invoke.name().stringValue();
@@ -623,6 +690,25 @@ class FloatReductionOrderStructureTest {
     @Override
     public float score() {
       return DefaultKernelsFixture.vector.reduceLanes(VectorOperators.ADD);
+    }
+  }
+
+  /** Mutant #283: a bound method reference stored in a JDK functional-interface field. */
+  static final class FunctionFieldFixture {
+    private final java.util.function.Supplier<Float> defaults = new DefaultKernelsFixture()::score;
+
+    public float score() {
+      return defaults.get();
+    }
+  }
+
+  /** The same, held in a static field initialized by {@code <clinit>}. */
+  static final class StaticFunctionFieldFixture {
+    private static final java.util.function.Supplier<Float> DEFAULTS =
+        new DefaultKernelsFixture()::score;
+
+    public float score() {
+      return DEFAULTS.get();
     }
   }
 

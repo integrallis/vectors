@@ -6,6 +6,11 @@ All notable changes to java-vectors are documented here.
 
 ### Fixed
 
+- The float-reduction guard for `-Dvectors.deterministicScores=true`
+  (`FloatReductionOrderStructureTest`) now also follows method references and lambdas captured in a
+  constructor or static initializer and invoked later through a JDK functional interface. Before,
+  a provider holding `defaults::sum` in a `Function` field passed the guard while calling the
+  unordered default kernel. Test-only; no runtime change (#283).
 - **HNSW builds and appends no longer leave records unreachable (#224).** Diversity pruning could
   remove a record's last incoming layer-0 path. On 128 identical vectors, only 10–13 of 128 records
   were reachable from the entry, at one worker as well as four. The lock-based and deterministic
