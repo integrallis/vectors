@@ -111,6 +111,9 @@ public final class CollectionsRoutes implements HttpService {
                 if (storageRoot == null) {
                   return body.toCollection(null);
                 }
+                // Under the registry's per-name lock: generations already on disk belong to a
+                // collection this server did not open, and a create must not take them over.
+                refuseExistingGenerations(name, storageRoot);
                 // Recorded before the first generation exists, so a restarted server always finds
                 // the request a collection was created with (#292).
                 writeCreateRequest(storageRoot, body);
@@ -131,6 +134,13 @@ public final class CollectionsRoutes implements HttpService {
               .createdAt(body.name())
               .orElseThrow(() -> new IllegalStateException("missing createdAt"));
       RouteSupport.sendJson(res, Status.CREATED_201, CollectionInfo.of(body.name(), created, ts));
+    } catch (ClosedOnDisk closed) {
+      RouteSupport.sendProblem(
+          res,
+          Status.CONFLICT_409,
+          "collection exists on disk but is closed",
+          closed.getMessage(),
+          req);
     } catch (IllegalStateException dup) {
       RouteSupport.sendProblem(
           res, Status.CONFLICT_409, "collection already exists", body.name(), req);
@@ -196,6 +206,31 @@ public final class CollectionsRoutes implements HttpService {
     res.status(Status.NO_CONTENT_204).send();
   }
 
+  /** A create refused because the name's directory already holds a collection that is not open. */
+  private static final class ClosedOnDisk extends RuntimeException {
+    private static final long serialVersionUID = 1L;
+
+    ClosedOnDisk(String message) {
+      super(message);
+    }
+  }
+
+  private void refuseExistingGenerations(String name, Path storageRoot) {
+    boolean occupied;
+    try {
+      occupied = CreateRequestFile.holdsGenerations(storageRoot);
+    } catch (IOException e) {
+      throw new UncheckedIOException("failed to inspect the storage dir for " + name, e);
+    }
+    if (occupied) {
+      throw new ClosedOnDisk(
+          "collection '"
+              + name
+              + "' already has generations on disk and was not opened: "
+              + registry.closedReason(name).orElse("this server did not find them at startup"));
+    }
+  }
+
   private static void writeCreateRequest(Path storageRoot, CreateCollectionRequest body) {
     try {
       CreateRequestFile.write(storageRoot, body);
@@ -218,11 +253,25 @@ public final class CollectionsRoutes implements HttpService {
     }
     Path root = config.dataDir().resolve(name).toAbsolutePath();
     try {
-      Files.createDirectories(root);
+      if (!Files.isDirectory(root)) {
+        Files.createDirectories(root);
+        // Make the new directory entry durable, so a collection's directory cannot vanish in a
+        // crash after its first generation was written into it.
+        fsyncDirectory(config.dataDir());
+      }
     } catch (IOException e) {
       throw new IllegalStateException("failed to create storage dir for '" + name + "'", e);
     }
     return root;
+  }
+
+  private static void fsyncDirectory(Path dir) throws IOException {
+    try (java.nio.channels.FileChannel ch =
+        java.nio.channels.FileChannel.open(dir, java.nio.file.StandardOpenOption.READ)) {
+      ch.force(true);
+    } catch (java.nio.file.AccessDeniedException windows) {
+      // NTFS does not open directories as files; it journals the new entry itself.
+    }
   }
 
   private static void deleteRecursively(Path dir) throws IOException {

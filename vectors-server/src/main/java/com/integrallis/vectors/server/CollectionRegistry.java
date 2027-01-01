@@ -56,6 +56,10 @@ public final class CollectionRegistry implements AutoCloseable {
   private final ConcurrentHashMap<String, Instant> createdAt = new ConcurrentHashMap<>();
   private final ConcurrentHashMap<String, AtomicLong> epochs = new ConcurrentHashMap<>();
   private final ConcurrentHashMap<String, ReentrantLock> nameLocks = new ConcurrentHashMap<>();
+
+  /** Why discovery kept a persisted collection closed, by name. */
+  private final ConcurrentHashMap<String, String> closedReasons = new ConcurrentHashMap<>();
+
   private final java.util.concurrent.CopyOnWriteArrayList<Consumer<EpochChange>> listeners =
       new java.util.concurrent.CopyOnWriteArrayList<>();
   private final TextIndexSpiFactory textIndexFactory;
@@ -159,6 +163,25 @@ public final class CollectionRegistry implements AutoCloseable {
     } finally {
       lock.unlock();
     }
+  }
+
+  /**
+   * Records that discovery found a persisted collection under {@code name} and kept it closed.
+   *
+   * @param name collection name
+   * @param reason why it was not opened
+   */
+  public void recordClosed(String name, String reason) {
+    closedReasons.put(
+        Objects.requireNonNull(name, "name"), Objects.requireNonNull(reason, "reason"));
+  }
+
+  /**
+   * @param name collection name
+   * @return why discovery kept the persisted collection {@code name} closed, if it did
+   */
+  public Optional<String> closedReason(String name) {
+    return Optional.ofNullable(closedReasons.get(Objects.requireNonNull(name, "name")));
   }
 
   /**

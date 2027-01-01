@@ -104,13 +104,19 @@ public final class CollectionDiscovery {
     try {
       long gen = GenerationDirectory.readCurrent(storageRoot);
       if (gen < 0) {
-        LOG.debug("skipping {}: no CURRENT pointer", storageRoot);
+        if (CreateRequestFile.holdsGenerations(storageRoot)) {
+          LOG.warn("skipping {}: generation directories but no CURRENT pointer", name);
+          registry.recordClosed(name, "it has generation directories but no CURRENT pointer");
+        } else {
+          LOG.debug("skipping {}: no CURRENT pointer", storageRoot);
+        }
         return false;
       }
       Path genDir = storageRoot.resolve(FileFormat.generationDirName(gen));
       Path manifestFile = genDir.resolve(FileFormat.MANIFEST_FILE);
       if (!Files.exists(manifestFile)) {
         LOG.warn("skipping {}: manifest missing at {}", name, manifestFile);
+        registry.recordClosed(name, "the current generation has no manifest");
         return false;
       }
       Manifest manifest = Manifest.readFrom(manifestFile);
@@ -145,6 +151,7 @@ public final class CollectionDiscovery {
       return true;
     } catch (IOException | RuntimeException e) {
       LOG.warn("failed to reopen {}: {}", name, e.getMessage());
+      registry.recordClosed(name, String.valueOf(e.getMessage()));
       return false;
     }
   }

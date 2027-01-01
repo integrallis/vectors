@@ -23,6 +23,8 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.integrallis.vectors.core.SimilarityFunction;
 import com.integrallis.vectors.db.IndexType;
 import com.integrallis.vectors.db.QuantizerKind;
+import com.integrallis.vectors.db.storage.FileFormat;
+import com.integrallis.vectors.db.storage.GenerationDirectory;
 import com.integrallis.vectors.db.storage.Manifest;
 import com.integrallis.vectors.server.dto.CreateCollectionRequest;
 import java.io.IOException;
@@ -84,6 +86,12 @@ public final class CreateRequestFile {
   public static void write(Path storageRoot, CreateCollectionRequest request) throws IOException {
     Objects.requireNonNull(storageRoot, "storageRoot");
     Objects.requireNonNull(request, "request");
+    if (holdsGenerations(storageRoot)) {
+      // The file describes those generations; replacing it would reopen them under another
+      // request and destroy the record of the one they were built with.
+      throw new IOException(
+          "refusing to replace " + FILE_NAME + " beside existing generations in " + storageRoot);
+    }
     Path target = storageRoot.resolve(FILE_NAME);
     Path tmp = storageRoot.resolve(FILE_NAME + ".tmp");
     byte[] json = MAPPER.writeValueAsBytes(new Envelope(FORMAT_VERSION, request));
@@ -98,6 +106,20 @@ public final class CreateRequestFile {
     }
     Files.move(tmp, target, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
     fsyncDirectory(storageRoot);
+  }
+
+  /**
+   * Whether {@code storageRoot} already holds a collection: a {@code CURRENT} pointer (or its
+   * temporary) or any generation directory. A directory holding only this file, left by a crash
+   * before the first generation, holds none.
+   */
+  public static boolean holdsGenerations(Path storageRoot) throws IOException {
+    if (!Files.isDirectory(storageRoot)) {
+      return false;
+    }
+    return Files.exists(storageRoot.resolve(FileFormat.CURRENT_FILE))
+        || Files.exists(storageRoot.resolve(FileFormat.CURRENT_TMP_FILE))
+        || !GenerationDirectory.listGenerationDirectories(storageRoot).isEmpty();
   }
 
   /** Removes the file if present, for a create that failed after writing it. */
@@ -121,11 +143,11 @@ public final class CreateRequestFile {
     try {
       envelope = MAPPER.readValue(file.toFile(), Envelope.class);
     } catch (IOException e) {
-      throw new IOException(file + " is unreadable: " + e.getMessage(), e);
+      throw new IOException(FILE_NAME + " is unreadable: " + e.getMessage(), e);
     }
     if (envelope.formatVersion() != FORMAT_VERSION) {
       throw new IOException(
-          file
+          FILE_NAME
               + " has formatVersion "
               + envelope.formatVersion()
               + "; this build reads "
@@ -133,7 +155,7 @@ public final class CreateRequestFile {
     }
     String invalid = envelope.request().validate();
     if (invalid != null) {
-      throw new IOException(file + " holds an invalid create request: " + invalid);
+      throw new IOException(FILE_NAME + " holds an invalid create request: " + invalid);
     }
     return Optional.of(envelope.request());
   }
