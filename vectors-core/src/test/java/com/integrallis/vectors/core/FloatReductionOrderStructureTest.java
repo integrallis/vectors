@@ -82,6 +82,11 @@ import org.junit.jupiter.api.Test;
  * every order returns identical bits. A call through the untyped {@code Vector} interface is
  * refused, because its element type cannot be proven integral from the bytecode. The detectors are
  * tested against fixtures, so a green run cannot mean "the scan never looked".
+ *
+ * <p>Limits: this is bytecode analysis. A target reached through reflection ({@code Method.invoke})
+ * or a {@code MethodHandles.Lookup} given its name as a string does not appear in the bytecode as a
+ * call or a method-handle constant, so no rule here can prove its absence. The deterministic
+ * provider must not use either; a green run does not show that it does not.
  */
 @Tag("unit")
 class FloatReductionOrderStructureTest {

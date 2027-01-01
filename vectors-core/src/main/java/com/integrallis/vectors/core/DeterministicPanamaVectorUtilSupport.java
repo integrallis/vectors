@@ -62,8 +62,11 @@ import jdk.incubator.vector.VectorShuffle;
  * where cold and warm calls must return the same bits, such as score-parity qualification and
  * reproducible ranking tests.
  *
- * <p>{@code FloatReductionOrderStructureTest} refuses any path from this class's public surface to
- * a float {@code reduceLanes}, and {@code ScoreTierStabilityTest} checks the cold and hot bits.
+ * <p>{@code FloatReductionOrderStructureTest} refuses every path its bytecode analysis can see from
+ * this class's public surface, constructors and static initializer to a float {@code reduceLanes}:
+ * calls, method references and lambdas. Reflection and {@code MethodHandles} lookups by string name
+ * are outside what bytecode analysis can prove, so the guard does not cover them, and this class
+ * must not use them. {@code ScoreTierStabilityTest} checks the cold and hot bits.
  */
 final class DeterministicPanamaVectorUtilSupport implements VectorUtilSupport {
 

@@ -102,10 +102,12 @@ All notable changes to java-vectors are documented here.
 - Under `-Dvectors.deterministicScores=true` a pair now scores the same bits through a batch kernel
   as through its single-pair kernel. This covers `batchDotProduct` (arrays, row-major, segments),
   `batchSquaredL2`, `batchCosine`, and `batchCosineWithQueryNorm` with `batchCosineQueryNorm`, so a
-  flat scan and a rescore of the same candidate agree. Each batch row is computed by the
-  single-pair kernel, which gives up the batch kernels' shared query loads; the speed cost is not
-  yet measured. The opt-in provider's batch bits change accordingly. The default kernels are
-  unchanged: their batch and single-pair bits still differ (#275).
+  flat scan and a rescore of the same candidate agree when both use the same array or segment
+  form. The array and segment single-pair forms of one pair can still differ from each other.
+  Each batch row is computed by the single-pair kernel, which gives up the batch kernels' shared
+  query loads; the speed cost is not yet measured. The opt-in provider's batch bits change
+  accordingly. The default kernels are unchanged: their batch and single-pair bits still differ
+  (#275).
 - Deterministic parallel HNSW construction (#274): `HnswIndex.Builder.deterministicParallel(boolean)`,
   `ConcurrentHnswGraphBuilder.deterministic(boolean)` and
   `VectorCollectionBuilder.hnswDeterministicParallelBuild(boolean)` (`HnswParams.deterministicParallel`),
