@@ -21,7 +21,13 @@ VectorCollection collection = VectorCollection.builder()
 ----
 
 `dimension` and `metric` are required. `indexType` defaults to `IndexType.FLAT` and `storagePath` defaults to `null` (in-memory); a non-null `storagePath` must be absolute.
-Index-specific tuning is set through builder methods grouped by family: `hnswM` / `hnswEfConstruction` / `hnswBuildThreads`, the `vamana*` methods, and the `ivf*` methods.
+Index-specific tuning is set through builder methods grouped by family: `hnswM` / `hnswEfConstruction` / `hnswBuildThreads` / `hnswSeed` / `hnswDeterministicParallelBuild`, the `vamana*` methods, and the `ivf*` methods.
+
+HNSW reproducibility:
+
+* `hnswSeed(long)` fixes the level draws. With single-threaded construction, the same vectors in the same order with the same seed, `M`, `efConstruction` and metric give the same graph within one library version. A persistent collection records its seed in every generation's manifest, and a reopened collection that does not call `hnswSeed` keeps that recorded seed. Default: the recorded seed, else `VectorCollectionBuilder.DEFAULT_HNSW_SEED`.
+* `hnswDeterministicParallelBuild(true)` selects a batch-synchronous parallel construction whose graph does not depend on `hnswBuildThreads`: the same seed gives the same graph at any thread count, for builds and appends. It is a different graph from the default construction's, and it is off by default.
+* Bit-identical graphs also need the similarity kernel to return the same bits for the same pair. Under the default SIMD provider a score can differ by one ULP within a JVM (#237), so bit identity is guaranteed only under the scalar provider (`-Dvectors.forceScalar=true`).
 
 `VectorCollection` extends `AutoCloseable`, so use it in a try-with-resources block or call `close()` when done.
 

@@ -44,6 +44,8 @@ import java.util.regex.Pattern;
  *   "hnswM":                16,
  *   "hnswEfConstruction":   100,
  *   "hnswBuildThreads":     8,
+ *   "hnswSeed":             42,
+ *   "hnswDeterministicParallelBuild": false,
  *   "vamanaMaxDegree":      64,
  *   "vamanaSearchListSize": 128,
  *   "vamanaAlpha":          1.2,
@@ -72,6 +74,8 @@ public record CreateCollectionRequest(
     Integer hnswM,
     Integer hnswEfConstruction,
     Integer hnswBuildThreads,
+    Long hnswSeed,
+    Boolean hnswDeterministicParallelBuild,
     Integer vamanaMaxDegree,
     Integer vamanaSearchListSize,
     Double vamanaAlpha,
@@ -97,6 +101,8 @@ public record CreateCollectionRequest(
       @JsonProperty("hnswM") Integer hnswM,
       @JsonProperty("hnswEfConstruction") Integer hnswEfConstruction,
       @JsonProperty("hnswBuildThreads") Integer hnswBuildThreads,
+      @JsonProperty("hnswSeed") Long hnswSeed,
+      @JsonProperty("hnswDeterministicParallelBuild") Boolean hnswDeterministicParallelBuild,
       @JsonProperty("vamanaMaxDegree") Integer vamanaMaxDegree,
       @JsonProperty("vamanaSearchListSize") Integer vamanaSearchListSize,
       @JsonProperty("vamanaAlpha") Double vamanaAlpha,
@@ -116,6 +122,8 @@ public record CreateCollectionRequest(
     this.hnswM = hnswM;
     this.hnswEfConstruction = hnswEfConstruction;
     this.hnswBuildThreads = hnswBuildThreads;
+    this.hnswSeed = hnswSeed;
+    this.hnswDeterministicParallelBuild = hnswDeterministicParallelBuild;
     this.vamanaMaxDegree = vamanaMaxDegree;
     this.vamanaSearchListSize = vamanaSearchListSize;
     this.vamanaAlpha = vamanaAlpha;
@@ -221,6 +229,12 @@ public record CreateCollectionRequest(
     }
     if (hnswBuildThreads != null) {
       builder.hnswBuildThreads(hnswBuildThreads);
+    }
+    if (hnswSeed != null) {
+      builder.hnswSeed(hnswSeed);
+    }
+    if (hnswDeterministicParallelBuild != null) {
+      builder.hnswDeterministicParallelBuild(hnswDeterministicParallelBuild);
     }
     // Vamana knobs (search-time L is supplied per query via efSearch).
     if (vamanaMaxDegree != null) {

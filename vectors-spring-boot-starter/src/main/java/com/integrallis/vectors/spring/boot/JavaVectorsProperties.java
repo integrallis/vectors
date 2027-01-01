@@ -38,6 +38,8 @@ import org.springframework.boot.context.properties.NestedConfigurationProperty;
  *   hnsw:
  *     m: 16
  *     ef-construction: 200
+ *     seed: 42                              # optional; default: the recorded seed
+ *     deterministic-parallel-build: false   # optional; default: false
  * }</pre>
  */
 @ConfigurationProperties(prefix = "java-vectors")
@@ -175,6 +177,46 @@ public class JavaVectorsProperties {
      * VectorCollectionBuilder#DEFAULT_HNSW_EF_CONSTRUCTION}.
      */
     private int efConstruction = VectorCollectionBuilder.DEFAULT_HNSW_EF_CONSTRUCTION;
+
+    /**
+     * Graph seed (see {@code VectorCollectionBuilder.hnswSeed}). Unset: the seed recorded in the
+     * collection's newest generation, else {@value VectorCollectionBuilder#DEFAULT_HNSW_SEED}.
+     */
+    private Long seed;
+
+    /**
+     * Batch-synchronous construction whose graph does not depend on the thread count (see {@code
+     * VectorCollectionBuilder.hnswDeterministicParallelBuild}). Default: {@code false}.
+     */
+    private boolean deterministicParallelBuild;
+
+    /** Returns the configured HNSW graph seed, or {@code null} when unset. */
+    public Long getSeed() {
+      return seed;
+    }
+
+    /**
+     * Sets the HNSW graph seed.
+     *
+     * @param seed graph seed, or {@code null} for the recorded or default seed
+     */
+    public void setSeed(Long seed) {
+      this.seed = seed;
+    }
+
+    /** Returns whether the deterministic parallel HNSW build is selected. */
+    public boolean isDeterministicParallelBuild() {
+      return deterministicParallelBuild;
+    }
+
+    /**
+     * Selects the deterministic parallel HNSW build.
+     *
+     * @param deterministicParallelBuild {@code true} for the thread-count-independent build
+     */
+    public void setDeterministicParallelBuild(boolean deterministicParallelBuild) {
+      this.deterministicParallelBuild = deterministicParallelBuild;
+    }
 
     /** Returns the maximum number of connections per HNSW node. */
     public int getM() {
