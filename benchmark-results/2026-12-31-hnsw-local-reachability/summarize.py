@@ -150,6 +150,35 @@ for probe_dir in sorted(p for p in raw.glob('append-*') if p.is_dir()):
     lines.append(f'{probe_dir.name} decision: {decision}.')
     lines.append('')
 
+# --- Merge cost (diagnostic) -------------------------------------------------------------------
+merge_dir = raw / 'merge-laptop'
+if merge_dir.is_dir():
+    forks = sorted(p for p in merge_dir.glob('merge-fork*') if p.is_dir())
+    assert len(forks) == 2, 'expected two merge forks'
+    lines.append('merge-laptop (diagnostic only):')
+    lines.append('')
+    lines.append('| deleted | fork | A median ms | B median ms | B/A | A unreachable | B unreachable |')
+    lines.append('|---|---|---|---|---|---|---|')
+    merge = []
+    for fork in forks:
+        assert (fork / 'COMPLETE').is_file(), f'{fork} incomplete'
+        obs = list(csv.DictReader((fork / 'observations.tsv').open(), delimiter='\t'))
+        assert len(obs) == 3 * 4 * 4, len(obs)
+        for pct in (10, 30, 50):
+            m = [o for o in obs if int(o['deletedPercent']) == pct and o['phase'] == 'measurement']
+            a = [int(o['nanos']) for o in m if o['arm'] == 'A']
+            b = [int(o['nanos']) for o in m if o['arm'] == 'B']
+            ua = sorted({int(o['unreachable']) for o in obs if int(o['deletedPercent']) == pct and o['arm'] == 'A'})
+            ub = sorted({int(o['unreachable']) for o in obs if int(o['deletedPercent']) == pct and o['arm'] == 'B'})
+            assert len(a) == len(b) == 6 and ub == [0], (pct, ub)
+            ma, mb = statistics.median(a), statistics.median(b)
+            merge.append({'deleted_percent': pct, 'fork': fork.name, 'A_ms': ma / 1e6, 'B_ms': mb / 1e6,
+                          'B_over_A': mb / ma, 'A_unreachable': ua, 'B_unreachable': ub})
+            lines.append(f"| {pct}% | {fork.name} | {ma/1e6:.1f} | {mb/1e6:.1f} | {mb/ma:.3f} | "
+                         f"{' '.join(map(str, ua))} | {' '.join(map(str, ub))} |")
+    report['merge_probe'] = {'classification': 'shared-workstation diagnostic; no rule', 'cells': merge}
+    lines.append('')
+
 report['sha256'] = {str(p.relative_to(root)): hashlib.sha256(p.read_bytes()).hexdigest()
                     for p in sorted(raw.rglob('*')) if p.is_file()}
 (root / f'summary-{version}.json').write_text(json.dumps(report, indent=2) + '\n')

@@ -64,18 +64,39 @@ Medians of 6 timed `appendInPlace` calls per arm, in each of two fresh JVMs:
 
 - **Rejection rule:** the predeclared rule (B at least 2× A in both forks) did not trigger. For
   comparison, the rejected full-traversal candidate measured 8.73× and 8.10× at 65,536 × 1.
-- **B below 1.0 at 8,192:** that is laptop noise or an ordering effect, not a speed-up claim.
+- **B below 1.0 at 8,192 (0.58–0.63 for 1 and 32 rows):** unexplained. B does strictly more work
+  than A on the same graph, so this is not a speed-up. The cause (ordering, JIT, or laptop load)
+  was not investigated.
 - **C at 65,536 × 1 (10–11×):** the one-time derivation traversal of a tree-less graph. Production
   reads a graph back through the copying `append`, which already visits every carried node.
 - **Host:** `raw/v2/append-laptop/host.txt` (load average 12.8 at the start).
+
+## v2: merged graphs (added after review of #279)
+
+`HnswGraphMerger.merge` (compaction) now ends with the same one-time derivation. Correctness is
+covered by `HnswReachabilityTest.mergedGraphsStayReachableAfterDeletions`: clustered, tied and
+uniform data at 10–50% deleted, all failing without the repair. Laptop diagnostic
+(`raw/v2/merge-laptop/`) on the first 20,000 Fashion-MNIST rows, 6 timed merges per arm per cell,
+two JVMs, load average 159 at the start:
+
+| deleted | A (3dd5b659) unreachable | v2 unreachable | B/A median, fork 1 | fork 2 |
+|---|---|---|---|---|
+| 10% | 7 / 9 | 0 | 1.124 | 0.915 |
+| 30% | 45 / 45 | 0 | 0.953 | 1.077 |
+| 50% | 113 / 115 | 0 | 0.968 | 1.139 |
+
+The added traversal is within the noise of this loaded host. That is not a qualified cost figure.
+
+## Repair depth (measured by the #279 reviewer, not reproduced here)
+
+`repair` walks each orphan candidate's ancestor chain. The review reported chain depths of 29–285
+on realistic data and about n for an ordered (sorted) insert. So a single repair can cost O(n) in
+the adversarial case, although it touches only orphans. This record has no measurement of its own.
 
 ## What this does not test
 
 - Isolated-host append or build timing: see the host protocol below.
 - Full-dataset recall, other M or efConstruction values, or other datasets.
-- `HnswGraphMerger.merge` output that is searched without a later append. It is not repaired.
-- The depth of the ancestor-chain walk in `repair`. It is bounded by the tree depth, which was
-  not measured.
 - Deterministic builds across JVMs (#231) and SIMD rounding (#237).
 
 ## Host protocol: dedicated-host append qualification (not yet run)
