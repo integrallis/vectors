@@ -11,6 +11,10 @@ All notable changes to java-vectors are documented here.
   constructor or static initializer and invoked later through a JDK functional interface. Before,
   a provider holding `defaults::sum` in a `Function` field passed the guard while calling the
   unordered default kernel. Test-only; no runtime change (#283).
+
+- The CI tracked-output check (`scripts/check_tracked_ignored.py`) now also refuses `.envrc` files
+  and `*.dylib` libraries, and fails when a pull request's base commit is given but missing from the
+  clone, where it used to fall back to checking only the final tree.
 - **HNSW builds and appends no longer leave records unreachable (#224).** Diversity pruning could
   remove a record's last incoming layer-0 path. On 128 identical vectors, only 10–13 of 128 records
   were reachable from the entry, at one worker as well as four. The lock-based and deterministic

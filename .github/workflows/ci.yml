@@ -111,12 +111,8 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: |
           python3 -m unittest discover -s scripts -p 'test_check_tracked_ignored.py'
-          if [ -n "$BASE_SHA" ] && git cat-file -e "$BASE_SHA^{commit}" 2>/dev/null; then
-            python3 scripts/check_tracked_ignored.py --range "$BASE_SHA..HEAD"
-          else
-            echo "no base commit for this event; checking the tree only"
-            python3 scripts/check_tracked_ignored.py
-          fi
+          # A base that is given but missing fails; only an absent base falls back to the tree.
+          python3 scripts/check_tracked_ignored.py --base "$BASE_SHA"
 
       - name: Build + Test
         run: ./gradlew spotlessCheck build -x :docs:build
