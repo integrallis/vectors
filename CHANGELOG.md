@@ -85,6 +85,12 @@ All notable changes to java-vectors are documented here.
 
 ### Added
 
+- `vectors-hnsw`: two package-private tuning knobs for the deterministic parallel build, for the #277
+  qualification: `ConcurrentHnswGraphBuilder.batchCapFraction(double)` (the batch cap θ as a fraction
+  of n, default 0.02) and `intraBatchCandidates(int)` (up to k batch mates that selected one of the
+  same snapshot neighbours join a node's candidates before diversity selection, default 0 = off).
+  The defaults leave the graph unchanged (the golden digest is untouched); both settings are
+  thread-count independent under the scalar provider. Not measured yet, and not public API.
 - Opt-in tier-deterministic float scores: `-Dvectors.deterministicScores=true` selects a Panama
   provider whose dot, squared-L2, cosine, prepared-norm cosine, segment, batch and `sum` kernels
   return the same bits on a method's first, interpreted calls as after JIT compilation. The default
