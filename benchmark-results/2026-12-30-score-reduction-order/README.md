@@ -149,3 +149,33 @@ cause. Under the pre-registered rule they are reported, not claimed as kernel ef
 - faster, by the same build effect as default (det delegates dot): dot dim=384/768/1536, L2
   dim=384/768, cosine dim=768/1536.
 - null: the rest.
+
+## Round 7 protocol: bisect of the default-vs-main shift (written before data)
+
+The owner approved the name `-Dvectors.deterministicScores=true`. #272 does not merge until the
+round-5/6 default-vs-main shift is found and fixed or explained. The default path must cost users
+nothing.
+
+- **Host:** the dedicated ccx33 only (shared cpx62 numbers are not used for the verdict).
+- **Base:** M = origin/main 3dd5b659, which is what #272 is rebased on.
+- **Arms:** all built separately by `run-arms.sh` (one worktree and one jmhJar per arm), interleaved per round in this order:
+  - `mainA` = M
+  - `mainB` = M, built a second time (A/A)
+  - `det` = `bench/237-bisect-det-only` fc1464f2: M plus only the unreferenced
+    `DeterministicPanamaVectorUtilSupport` class
+  - `prov` = `bench/237-bisect-provider` 1c98c8fb: M plus the class and the provider-selection change.
+    This is the PR's full main-code delta, identical to #272's `vectors-core/src/main`.
+  - `tests` = `bench/237-bisect-tests` a4cc79c5: M plus the PR's test-only changes. Tests are not
+    in the jmh jar, so this is a third build of main's jar and a further A/A sample.
+- **Benchmarks, fork count and JVM options:** unchanged. 3 rounds × 5 forks = 15 forks per arm.
+- **Decision rule.** For each cell:
+  - **Noise floor:** the A/A ratio mainB/mainA and its P. If A/A is non-null in a cell, that cell
+    cannot attribute anything, and arm effects there are reported as within the box's build-to-build
+    noise.
+  - **Attribution:** an arm differs from main in a cell only if it differs from **both** mainA and
+    mainB under the usual rule (disjoint fork ranges, or P <= 0.10 / >= 0.90), and by more than the
+    A/A ratio's distance from 1.
+  - The first arm in the chain det → prov that shows the round-6 pattern (cosine dim=100 slower,
+    large-dim dot/L2 faster) names the cause.
+- **After a fix:** rerun `main` vs fixed `default` vs `det` (the opt-in) on the same protocol, with the
+  A/A arm again.
