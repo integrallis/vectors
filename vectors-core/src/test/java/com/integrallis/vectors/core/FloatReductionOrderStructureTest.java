@@ -29,6 +29,7 @@ import java.lang.classfile.constantpool.MemberRefEntry;
 import java.lang.classfile.constantpool.MethodHandleEntry;
 import java.lang.classfile.constantpool.PoolEntry;
 import java.lang.classfile.instruction.ConstantInstruction;
+import java.lang.classfile.instruction.FieldInstruction;
 import java.lang.classfile.instruction.InvokeDynamicInstruction;
 import java.lang.classfile.instruction.InvokeInstruction;
 import java.lang.reflect.AccessFlag;
@@ -91,10 +92,12 @@ import org.junit.jupiter.api.Test;
  * <p>Limits: this is bytecode analysis of vectors-core's own classes. A target reached through
  * reflection ({@code Method.invoke}) or a {@code MethodHandles.Lookup} given its name as a string
  * does not appear in the bytecode as a call or a method-handle constant, so no rule here can prove
- * its absence. JDK code is not analysed: a vectors-core object is assumed to be called back by the
- * JDK only through JDK supertype methods, and only if it is constructed somewhere the walk reaches.
- * Native code is not analysed. The deterministic provider must not use reflection or named lookups;
- * a green run does not show that it does not.
+ * its absence. The same holds for reflective instantiation, such as a class {@code ServiceLoader}
+ * creates from {@code META-INF/services}: its constructor is never a visible call. JDK code is not
+ * analysed: a vectors-core object is assumed to be called back by the JDK only through JDK
+ * supertype methods, and only if it is constructed somewhere the walk reaches. Native code is not
+ * analysed. The deterministic provider must not use reflection or named lookups; a green run does
+ * not show that it does not.
  */
 @Tag("unit")
 class FloatReductionOrderStructureTest {
@@ -296,6 +299,46 @@ class FloatReductionOrderStructureTest {
   }
 
   @Test
+  void reachabilityEntersAClassWhoseStaticFieldIsRead() throws Exception {
+    // #287 review M8: the comparator is built in another class's <clinit>, reached only by
+    // getstatic, and handed to Arrays.sort.
+    Universe universe =
+        new Universe(
+            List.of(
+                parse(StaticHolderFixture.class),
+                parse(ComparatorHolder.class),
+                parse(UnorderedComparator.class),
+                parse(DefaultKernelsFixture.class)));
+    assertThat(reachability(universe, internalName(StaticHolderFixture.class)).violations())
+        .anySatisfy(
+            path ->
+                assertThat(path)
+                    .startsWith("score()F")
+                    .contains("ComparatorHolder#<clinit>")
+                    .contains("UnorderedComparator#compare"));
+  }
+
+  @Test
+  void reachabilityEntersAnEnumWhoseConstantBodyImplementsAJdkInterface() throws Exception {
+    // #287 review M3: an enum constant body implementing Supplier, passed to Stream.generate.
+    Class<?> body = Class.forName(SneakySupplier.class.getName() + "$1");
+    Universe universe =
+        new Universe(
+            List.of(
+                parse(EnumConstantFixture.class),
+                parse(SneakySupplier.class),
+                parse(body),
+                parse(DefaultKernelsFixture.class)));
+    assertThat(reachability(universe, internalName(EnumConstantFixture.class)).violations())
+        .anySatisfy(
+            path ->
+                assertThat(path)
+                    .startsWith("score()F")
+                    .contains("SneakySupplier#<clinit>")
+                    .contains("DefaultKernelsFixture#score"));
+  }
+
+  @Test
   void reachabilityFollowsAMethodReferenceCapturedInAStaticInitializer() {
     Universe universe =
         new Universe(
@@ -407,7 +450,7 @@ class FloatReductionOrderStructureTest {
       return methods.get(node.substring(0, hash)).get(node.substring(hash + 1));
     }
 
-    private String superclass(String name) {
+    String superclass(String name) {
       return models.get(name).superclass().map(entry -> entry.asInternalName()).orElse(null);
     }
 
@@ -629,16 +672,14 @@ class FloatReductionOrderStructureTest {
     while (!queue.isEmpty()) {
       String node = queue.poll();
       String owningClass = node.substring(0, node.indexOf('#'));
-      if (entered.add(owningClass)) {
-        // Using a class runs its static initializer, which may capture handles into static fields.
-        String init = universe.exact(owningClass, "<clinit>()V");
-        if (init != null && seen.add(init)) {
-          parent.put(init, node);
-          queue.add(init);
-        }
-      }
+      enter(universe, owningClass, node, entered, seen, parent, queue);
       for (var element : universe.method(node).code().orElseThrow()) {
         List<String> targets = new ArrayList<>();
+        if (element instanceof FieldInstruction field
+            && (field.opcode() == Opcode.GETSTATIC || field.opcode() == Opcode.PUTSTATIC)) {
+          // A static field access initializes the owner: its <clinit> runs (#287 review, M3/M8).
+          enter(universe, field.owner().asInternalName(), node, entered, seen, parent, queue);
+        }
         if (element instanceof ConstantInstruction constant
             && constant.constantValue()
                 instanceof java.lang.constant.DirectMethodHandleDesc handle) {
@@ -691,6 +732,28 @@ class FloatReductionOrderStructureTest {
       }
     }
     return null;
+  }
+
+  /**
+   * Marks {@code type} initialized from {@code node}: its static initializer and those of its
+   * universe superclasses run, and may build objects the JDK later calls back.
+   */
+  private static void enter(
+      Universe universe,
+      String type,
+      String node,
+      Set<String> entered,
+      Set<String> seen,
+      Map<String, String> parent,
+      ArrayDeque<String> queue) {
+    for (String at = type; at != null && universe.contains(at); at = universe.superclass(at)) {
+      if (!entered.add(at)) return;
+      String init = universe.exact(at, "<clinit>()V");
+      if (init != null && seen.add(init)) {
+        parent.put(init, node);
+        queue.add(init);
+      }
+    }
   }
 
   private static String describe(Map<String, String> parent, String node) {
@@ -905,6 +968,42 @@ class FloatReductionOrderStructureTest {
     public float score() {
       java.util.concurrent.Executors.callable(new UnorderedRunnable());
       return 0f;
+    }
+  }
+
+  /** #287 review M8: a comparator built in another class's static initializer. */
+  static final class UnorderedComparator implements java.util.Comparator<Float> {
+    @Override
+    public int compare(Float a, Float b) {
+      return Float.compare(new DefaultKernelsFixture().score() + a, b);
+    }
+  }
+
+  static final class ComparatorHolder {
+    static final java.util.Comparator<Float> CMP = new UnorderedComparator();
+  }
+
+  static final class StaticHolderFixture {
+    public float score() {
+      Float[] values = {2f, 1f};
+      java.util.Arrays.sort(values, ComparatorHolder.CMP);
+      return values[0];
+    }
+  }
+
+  /** #287 review M3: an enum constant body implementing a JDK interface. */
+  enum SneakySupplier implements java.util.function.Supplier<Float> {
+    A {
+      @Override
+      public Float get() {
+        return new DefaultKernelsFixture().score();
+      }
+    }
+  }
+
+  static final class EnumConstantFixture {
+    public float score() {
+      return java.util.stream.Stream.generate(SneakySupplier.A).findFirst().orElse(0f);
     }
   }
 

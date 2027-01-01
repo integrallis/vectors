@@ -65,9 +65,10 @@ import jdk.incubator.vector.VectorShuffle;
  * <p>{@code FloatReductionOrderStructureTest} refuses every path its bytecode analysis can see from
  * this class's public surface, constructors and static initializer to a float {@code reduceLanes}:
  * calls (including calls through JDK interfaces and superclasses to vectors-core implementations),
- * method references and lambdas. Reflection and {@code MethodHandles} lookups by string name are
- * outside what bytecode analysis can prove, so the guard does not cover them, and this class must
- * not use them. {@code ScoreTierStabilityTest} checks the cold and hot bits.
+ * method references and lambdas. Reflection, reflective instantiation (such as {@code
+ * ServiceLoader}) and {@code MethodHandles} lookups by string name are outside what bytecode
+ * analysis can prove, so the guard does not cover them, and this class must not use them. {@code
+ * ScoreTierStabilityTest} checks the cold and hot bits.
  */
 final class DeterministicPanamaVectorUtilSupport implements VectorUtilSupport {
 
