@@ -71,8 +71,13 @@ import org.junit.jupiter.api.Test;
  *       vectors-core main class: static and special calls exactly, a virtual call to the selected
  *       method or any override, an interface call to <em>every</em> implementation (the receiver's
  *       class is not in the bytecode, so an interface-typed delegate counts as possibly the default
- *       kernels), and lambdas through their method handles. A score method added to the default
- *       provider later and merely delegated fails here, and so does a detour through a third class.
+ *       kernels), and lambdas through their method handles. A virtual or interface call whose owner
+ *       is a JDK type ({@code Function.apply}, {@code Number.floatValue}) resolves to every
+ *       vectors-core class that implements or extends that type. Constructing a vectors-core class
+ *       makes every method it overrides from a JDK supertype reachable, because JDK code may call
+ *       it ({@code Runnable.run} handed to an executor). A score method added to the default
+ *       provider later and merely delegated fails here, and so does a detour through a third class
+ *       or a named JDK-interface implementation.
  *   <li>The deterministic provider declares every interface method the default kernels implement,
  *       so none silently falls back to an interface default body.
  * </ol>
@@ -83,10 +88,13 @@ import org.junit.jupiter.api.Test;
  * refused, because its element type cannot be proven integral from the bytecode. The detectors are
  * tested against fixtures, so a green run cannot mean "the scan never looked".
  *
- * <p>Limits: this is bytecode analysis. A target reached through reflection ({@code Method.invoke})
- * or a {@code MethodHandles.Lookup} given its name as a string does not appear in the bytecode as a
- * call or a method-handle constant, so no rule here can prove its absence. The deterministic
- * provider must not use either; a green run does not show that it does not.
+ * <p>Limits: this is bytecode analysis of vectors-core's own classes. A target reached through
+ * reflection ({@code Method.invoke}) or a {@code MethodHandles.Lookup} given its name as a string
+ * does not appear in the bytecode as a call or a method-handle constant, so no rule here can prove
+ * its absence. JDK code is not analysed: a vectors-core object is assumed to be called back by the
+ * JDK only through JDK supertype methods, and only if it is constructed somewhere the walk reaches.
+ * Native code is not analysed. The deterministic provider must not use reflection or named lookups;
+ * a green run does not show that it does not.
  */
 @Tag("unit")
 class FloatReductionOrderStructureTest {
@@ -231,6 +239,60 @@ class FloatReductionOrderStructureTest {
         .singleElement()
         .asString()
         .contains("DefaultKernelsFixture#score");
+  }
+
+  @Test
+  void reachabilityFollowsANamedJdkInterfaceImplementationHeldInAField() {
+    // #287 review: a named class implements java.util.function.Function; the call site's owner is
+    // the JDK interface, so it must resolve to every vectors-core implementation of it.
+    Universe universe =
+        new Universe(
+            List.of(
+                parse(NamedTaskFieldFixture.class),
+                parse(UnorderedTask.class),
+                parse(DefaultKernelsFixture.class)));
+    assertThat(reachability(universe, internalName(NamedTaskFieldFixture.class)).violations())
+        .anySatisfy(
+            path ->
+                assertThat(path)
+                    .startsWith("score()F")
+                    .contains("UnorderedTask#apply")
+                    .contains("DefaultKernelsFixture#score"));
+  }
+
+  @Test
+  void reachabilityFollowsAnOverrideOfAJdkSuperclassMethod() {
+    Universe universe =
+        new Universe(
+            List.of(
+                parse(JdkSuperclassFixture.class),
+                parse(UnorderedNumber.class),
+                parse(DefaultKernelsFixture.class)));
+    assertThat(reachability(universe, internalName(JdkSuperclassFixture.class)).violations())
+        .anySatisfy(
+            path ->
+                assertThat(path)
+                    .startsWith("score()F")
+                    .contains("UnorderedNumber#floatValue")
+                    .contains("DefaultKernelsFixture#score"));
+  }
+
+  @Test
+  void reachabilityFollowsAnObjectThatEscapesIntoJdkCode() {
+    // The JDK, not vectors-core, calls run(): constructing the Runnable makes run() reachable.
+    Universe universe =
+        new Universe(
+            List.of(
+                parse(EscapingFixture.class),
+                parse(UnorderedRunnable.class),
+                parse(DefaultKernelsFixture.class)));
+    assertThat(reachability(universe, internalName(EscapingFixture.class)).violations())
+        .anySatisfy(
+            path ->
+                assertThat(path)
+                    .startsWith("score()F")
+                    .contains("UnorderedRunnable#run")
+                    .contains("DefaultKernelsFixture#score"));
   }
 
   @Test
@@ -390,8 +452,80 @@ class FloatReductionOrderStructureTest {
       return null;
     }
 
+    private final Map<String, List<String>> subtypes = new HashMap<>();
+    private final Map<String, List<String>> callbacks = new HashMap<>();
+
+    /**
+     * Methods of {@code type} that JDK code may call once an instance escapes to it: every method
+     * that implements or overrides a public or protected instance method of a supertype outside the
+     * universe ({@code Runnable.run}, {@code Comparator.compare}, {@code Object.hashCode}).
+     * Constructing the class makes them reachable, since the call itself happens inside the JDK.
+     */
+    List<String> jdkCallbacks(String type) {
+      return callbacks.computeIfAbsent(type, this::computeJdkCallbacks);
+    }
+
+    private List<String> computeJdkCallbacks(String type) {
+      Set<String> signatures = new TreeSet<>();
+      ArrayDeque<String> pending = new ArrayDeque<>(List.of(type));
+      Set<String> seen = new HashSet<>();
+      while (!pending.isEmpty()) {
+        String at = pending.poll();
+        if (!seen.add(at)) continue;
+        if (!contains(at)) {
+          signatures.addAll(jdkInstanceSignatures(at));
+          continue;
+        }
+        String parent = superclass(at);
+        if (parent != null) pending.add(parent);
+        pending.addAll(interfaces(at));
+      }
+      List<String> result = new ArrayList<>();
+      for (String signature : signatures) {
+        String found = resolve(type, signature);
+        if (found != null) result.add(found);
+      }
+      return result;
+    }
+
+    /** Public and protected instance method signatures of a JDK type, by reflection. */
+    private static Set<String> jdkInstanceSignatures(String internalName) {
+      Set<String> result = new TreeSet<>();
+      Class<?> type;
+      try {
+        type =
+            Class.forName(internalName.replace('/', '.'), false, Universe.class.getClassLoader());
+      } catch (ClassNotFoundException e) {
+        throw new AssertionError("cannot load JDK supertype " + internalName, e);
+      }
+      for (Class<?> at = type; at != null; at = at.getSuperclass()) {
+        for (java.lang.reflect.Method method : at.getDeclaredMethods()) {
+          int modifiers = method.getModifiers();
+          if (java.lang.reflect.Modifier.isStatic(modifiers)
+              || java.lang.reflect.Modifier.isPrivate(modifiers)) {
+            continue;
+          }
+          result.add(
+              method.getName()
+                  + java.lang.invoke.MethodType.methodType(
+                          method.getReturnType(), method.getParameterTypes())
+                      .toMethodDescriptorString());
+        }
+      }
+      for (Class<?> at = type; at != null; at = at.getSuperclass()) {
+        for (Class<?> face : at.getInterfaces()) {
+          result.addAll(jdkInstanceSignatures(face.getName().replace('.', '/')));
+        }
+      }
+      return result;
+    }
+
     /** Concrete classes in the universe that are {@code type} or extend or implement it. */
     List<String> concreteSubtypes(String type) {
+      return subtypes.computeIfAbsent(type, this::computeConcreteSubtypes);
+    }
+
+    private List<String> computeConcreteSubtypes(String type) {
       List<String> result = new ArrayList<>();
       for (String candidate : models.keySet()) {
         if (!isInterface(candidate) && !isAbstract(candidate) && isSubtype(candidate, type)) {
@@ -521,16 +655,18 @@ class FloatReductionOrderStructureTest {
           if (isReduction(owner, name) && !EXACT_OWNERS.contains(owner)) {
             return describe(parent, node) + " -> " + owner + "." + name;
           }
-          if (!universe.contains(owner)) continue;
           String signature = name + invoke.type().stringValue();
           Opcode op = invoke.opcode();
           if (op == Opcode.INVOKEVIRTUAL || op == Opcode.INVOKEINTERFACE) {
+            // The owner may be a JDK type (Function.apply, Number.floatValue): the receiver can
+            // still be a vectors-core class that implements or extends it, so resolve to every one.
             for (String type : universe.concreteSubtypes(owner)) {
               targets.add(universe.resolve(type, signature));
             }
-          } else {
+          } else if (universe.contains(owner)) {
             String found = universe.exact(owner, signature);
             targets.add(found != null ? found : universe.resolve(owner, signature));
+            if (name.equals("<init>")) targets.addAll(universe.jdkCallbacks(owner));
           }
         } else if (element instanceof InvokeDynamicInstruction indy) {
           for (var argument : indy.invokedynamic().bootstrap().arguments()) {
@@ -704,6 +840,71 @@ class FloatReductionOrderStructureTest {
 
     public float score() {
       return defaults.get();
+    }
+  }
+
+  /** #287 review mutant: a named JDK-interface implementation that calls the default kernels. */
+  static final class UnorderedTask implements java.util.function.Function<float[], Float> {
+    @Override
+    public Float apply(float[] ignored) {
+      return new DefaultKernelsFixture().score();
+    }
+  }
+
+  static final class NamedTaskFieldFixture {
+    private final java.util.function.Function<float[], Float> task = new UnorderedTask();
+
+    public float score() {
+      return task.apply(new float[0]);
+    }
+  }
+
+  /** Variant: a vectors-core override of a JDK superclass method, called through the JDK type. */
+  @SuppressWarnings("serial")
+  static final class UnorderedNumber extends Number {
+    @Override
+    public float floatValue() {
+      return new DefaultKernelsFixture().score();
+    }
+
+    @Override
+    public int intValue() {
+      return 0;
+    }
+
+    @Override
+    public long longValue() {
+      return 0;
+    }
+
+    @Override
+    public double doubleValue() {
+      return 0;
+    }
+  }
+
+  static final class JdkSuperclassFixture {
+    private final Number value = new UnorderedNumber();
+
+    public float score() {
+      return value.floatValue();
+    }
+  }
+
+  /** Variant: an instance handed to JDK code, which calls it. */
+  static final class UnorderedRunnable implements Runnable {
+    static float sink;
+
+    @Override
+    public void run() {
+      sink = new DefaultKernelsFixture().score();
+    }
+  }
+
+  static final class EscapingFixture {
+    public float score() {
+      java.util.concurrent.Executors.callable(new UnorderedRunnable());
+      return 0f;
     }
   }
 
