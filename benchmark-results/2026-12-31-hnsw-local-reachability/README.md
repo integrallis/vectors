@@ -75,6 +75,14 @@ qualifies.**
   unexplained: an ordering or JIT effect of ABCCBA is possible, but it was not tested.
 - **Regenerate:** every figure comes from `python3 summarize.py v2` (`append_probe.append-host`
   in `summary-v2.json`).
+- **Boot state:** `host.txt` shows 0 minutes of uptime when the run started (load average 0.18),
+  so boot-time jobs (for example cloud-init or unattended upgrades) may still have been running
+  during fork 1. Forks 2 and 3 agree with fork 1 in every cell.
+- **Active provider:** the only record of the active vector provider is
+  `raw/v2/append-host/gradle-output.log` (`PanamaVectorUtilSupport`, maxBits=256).
+- **Deletion:** the claim that the box was deleted in the same call as the artifact pull rests on
+  [vps-log.md](vps-log.md) and the clean re-audit written there. No provider audit log is
+  committed.
 
 ## v2: append cost, laptop diagnostic (cannot qualify)
 
