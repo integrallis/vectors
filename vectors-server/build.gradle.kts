@@ -40,4 +40,20 @@ application {
 
 tasks.named<Test>("test") {
     maxParallelForks = 1
+    useJUnitPlatform { excludeTags("scalar-determinism") }
 }
+
+// Restart-versus-never-restarted graph parity needs score bits that do not depend on the JIT tier,
+// which only the scalar provider guarantees (#237).
+val scalarDeterminismTest by tasks.registering(Test::class) {
+    description = "Restart append parity under the forced scalar provider"
+    group = "verification"
+    testClassesDirs = sourceSets["test"].output.classesDirs
+    classpath = sourceSets["test"].runtimeClasspath
+    useJUnitPlatform { includeTags("scalar-determinism") }
+    systemProperty("vectors.forceScalar", "true")
+    maxParallelForks = 1
+    shouldRunAfter(tasks.test)
+}
+
+tasks.named("check") { dependsOn(scalarDeterminismTest) }
