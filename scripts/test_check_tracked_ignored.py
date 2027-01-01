@@ -31,6 +31,12 @@ class RefusedTest(unittest.TestCase):
         self.assertAllowed(".env.example")
         self.assertAllowed("demos/rag-multimodal/.env.example")
 
+    def test_direnv_files_and_native_libraries_are_refused(self):
+        self.assertRefused(".envrc")
+        self.assertRefused("benchmark-results/foo/.envrc", ignored=True)
+        self.assertRefused("native/libvectors.dylib")
+        self.assertRefused("benchmark-results/foo/libx.dylib", ignored=True)
+
     def test_artifacts_are_refused_whether_or_not_gitignore_covers_them(self):
         for path in ["lib/tool.jar", "heap/java_pid1.hprof", "rec.jfr", "native/libx.so",
                      "module/target/classes/A.class", "benchmark-results/foo/agent.jar"]:
@@ -43,6 +49,16 @@ class RefusedTest(unittest.TestCase):
         self.assertRefused("vectors-core/notes.log", ignored=True)
         self.assertAllowed(next(iter(check.LEGACY)), ignored=True)
         self.assertAllowed("README.md", ignored=False)
+
+    def test_a_base_that_is_given_must_exist(self):
+        exists = {"abc123"}.__contains__
+        self.assertEqual("abc123..HEAD", check.commit_range("abc123", exists))
+        # No base for the event (manual run, new branch push): tree-only, said explicitly.
+        self.assertIsNone(check.commit_range("", exists))
+        self.assertIsNone(check.commit_range("0" * 40, exists))
+        # A base that was given but is missing (shallow clone, rewritten history) must not pass.
+        with self.assertRaises(check.MissingBase):
+            check.commit_range("deadbeef", exists)
 
     def test_legacy_can_only_shrink(self):
         self.assertLessEqual(check.LEGACY, PINNED_LEGACY, "LEGACY gained an entry; it may only shrink")
