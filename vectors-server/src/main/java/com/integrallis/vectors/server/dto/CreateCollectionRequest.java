@@ -18,6 +18,7 @@ package com.integrallis.vectors.server.dto;
 
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonProperty;
+import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
 import com.integrallis.vectors.core.SimilarityFunction;
 import com.integrallis.vectors.db.IndexType;
 import com.integrallis.vectors.db.QuantizerKind;
@@ -101,8 +102,11 @@ public record CreateCollectionRequest(
       @JsonProperty("hnswM") Integer hnswM,
       @JsonProperty("hnswEfConstruction") Integer hnswEfConstruction,
       @JsonProperty("hnswBuildThreads") Integer hnswBuildThreads,
-      @JsonProperty("hnswSeed") Long hnswSeed,
-      @JsonProperty("hnswDeterministicParallelBuild") Boolean hnswDeterministicParallelBuild,
+      @JsonProperty("hnswSeed") @JsonDeserialize(using = LiteralJson.IntegralLong.class)
+          Long hnswSeed,
+      @JsonProperty("hnswDeterministicParallelBuild")
+          @JsonDeserialize(using = LiteralJson.LiteralBoolean.class)
+          Boolean hnswDeterministicParallelBuild,
       @JsonProperty("vamanaMaxDegree") Integer vamanaMaxDegree,
       @JsonProperty("vamanaSearchListSize") Integer vamanaSearchListSize,
       @JsonProperty("vamanaAlpha") Double vamanaAlpha,
@@ -159,10 +163,21 @@ public record CreateCollectionRequest(
     if (indexType == null) {
       return "indexType is required (FLAT|HNSW|VAMANA|IVF_FLAT|IVF_PQ)";
     }
+    IndexType parsedIndexType;
     try {
-      IndexType.valueOf(indexType.toUpperCase());
+      parsedIndexType = IndexType.valueOf(indexType.toUpperCase());
     } catch (IllegalArgumentException e) {
       return "unknown indexType: " + indexType;
+    }
+    // The builder drops HNSW settings for every other index type; refuse them rather than accept a
+    // setting that does nothing.
+    if (parsedIndexType != IndexType.HNSW) {
+      if (hnswSeed != null) {
+        return "hnswSeed applies only to indexType HNSW";
+      }
+      if (hnswDeterministicParallelBuild != null) {
+        return "hnswDeterministicParallelBuild applies only to indexType HNSW";
+      }
     }
     if (quantizer != null) {
       try {

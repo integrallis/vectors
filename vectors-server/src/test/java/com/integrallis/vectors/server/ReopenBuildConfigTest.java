@@ -55,7 +55,8 @@ class ReopenBuildConfigTest {
     String knobs =
         switch (indexType) {
           case "HNSW" ->
-              "\"quantizer\":\"SQ8\",\"hnswM\":8,\"hnswEfConstruction\":40,\"hnswBuildThreads\":1";
+              "\"quantizer\":\"SQ8\",\"hnswM\":8,\"hnswEfConstruction\":40,\"hnswBuildThreads\":1,"
+                  + "\"hnswSeed\":7,\"hnswDeterministicParallelBuild\":true";
           case "VAMANA" ->
               "\"vamanaMaxDegree\":12,\"vamanaSearchListSize\":24,\"vamanaAlpha\":1.3,"
                   + "\"vamanaBuildThreads\":1";

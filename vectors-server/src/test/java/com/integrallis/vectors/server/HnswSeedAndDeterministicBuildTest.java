@@ -35,6 +35,9 @@ import java.util.List;
 import java.util.Random;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 /**
  * {@code hnswSeed} and {@code hnswDeterministicParallelBuild} reach the collection over HTTP
@@ -73,6 +76,83 @@ class HnswSeedAndDeterministicBuildTest {
       assertThat(hnsw.seedExplicit()).isFalse();
       assertThat(hnsw.seed()).isEqualTo(VectorCollectionBuilder.DEFAULT_HNSW_SEED);
       assertThat(hnsw.deterministicParallel()).isFalse();
+    }
+  }
+
+  /** Only a JSON integer is a seed, and only a JSON boolean is the flag: no coercion. */
+  @ParameterizedTest
+  @ValueSource(
+      strings = {
+        "\"hnswSeed\":1.5",
+        "\"hnswSeed\":1.0",
+        "\"hnswSeed\":1e3",
+        "\"hnswSeed\":\"42\"",
+        "\"hnswSeed\":true",
+        "\"hnswSeed\":9223372036854775808",
+        "\"hnswSeed\":[42]",
+        "\"hnswDeterministicParallelBuild\":1",
+        "\"hnswDeterministicParallelBuild\":0",
+        "\"hnswDeterministicParallelBuild\":\"true\"",
+        "\"hnswDeterministicParallelBuild\":\"yes\"",
+      })
+  void nonLiteralValuesAreRefused(String field) throws Exception {
+    try (VectorsServer.ServerHandle handle = VectorsServer.start(ServerConfig.forTesting())) {
+      var response =
+          post(
+              handle.port(),
+              "{\"name\":\"c\",\"dimension\":8,\"metric\":\"EUCLIDEAN\",\"indexType\":\"HNSW\","
+                  + field
+                  + "}");
+      assertThat(response.statusCode()).as(response.body()).isEqualTo(400);
+      assertThat(handle.registry().get("c")).isEmpty();
+    }
+  }
+
+  /** Extremes and JSON null are accepted; null means the same as leaving the field out. */
+  @ParameterizedTest
+  @ValueSource(
+      strings = {
+        "\"hnswSeed\":-9223372036854775808",
+        "\"hnswSeed\":9223372036854775807",
+        "\"hnswSeed\":-1",
+        "\"hnswSeed\":null",
+        "\"hnswDeterministicParallelBuild\":false",
+        "\"hnswDeterministicParallelBuild\":null",
+      })
+  void literalValuesAreAccepted(String field) throws Exception {
+    try (VectorsServer.ServerHandle handle = VectorsServer.start(ServerConfig.forTesting())) {
+      var response =
+          post(
+              handle.port(),
+              "{\"name\":\"c\",\"dimension\":8,\"metric\":\"EUCLIDEAN\",\"indexType\":\"HNSW\","
+                  + field
+                  + "}");
+      assertThat(response.statusCode()).as(response.body()).isEqualTo(201);
+    }
+  }
+
+  /** The two fields configure an HNSW graph; on any other index type they would do nothing. */
+  @ParameterizedTest
+  @CsvSource({
+    "FLAT, '\"hnswSeed\":42'",
+    "FLAT, '\"hnswDeterministicParallelBuild\":true'",
+    "FLAT, '\"hnswDeterministicParallelBuild\":false'",
+    "VAMANA, '\"hnswSeed\":42'",
+    "IVF_FLAT, '\"hnswDeterministicParallelBuild\":true'",
+    "IVF_PQ, '\"hnswSeed\":42'",
+  })
+  void refusedOnIndexTypesOtherThanHnsw(String indexType, String field) throws Exception {
+    try (VectorsServer.ServerHandle handle = VectorsServer.start(ServerConfig.forTesting())) {
+      var response =
+          post(
+              handle.port(),
+              "{\"name\":\"c\",\"dimension\":8,\"metric\":\"EUCLIDEAN\",\"indexType\":\""
+                  + indexType
+                  + "\","
+                  + field
+                  + "}");
+      assertThat(response.statusCode()).as(response.body()).isEqualTo(400);
+      assertThat(handle.registry().get("c")).isEmpty();
     }
   }
 

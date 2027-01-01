@@ -92,6 +92,8 @@ The server has no HTTP shutdown route. Shutdown is driven by a JVM shutdown hook
 `indexType` is one of `FLAT`, `HNSW`, `VAMANA`, `IVF_FLAT`, `IVF_PQ`.
 The optional `quantizer` and index-specific tuning fields (`hnswM`, `hnswEfConstruction`, `hnswBuildThreads`, `hnswSeed`, `hnswDeterministicParallelBuild`, and the `vamana*` / `ivf*` families) are accepted as needed.
 `hnswSeed` (integer) and `hnswDeterministicParallelBuild` (boolean, default `false`) map to the builder methods of the same names; see the API reference for what each guarantees.
+They apply only to `indexType` `HNSW` and are refused with `400` on any other index type. `hnswSeed` must be a JSON integer and `hnswDeterministicParallelBuild` a JSON `true` or `false`; strings, fractions and numbers for the flag are refused rather than converted. `null` is the same as leaving the field out.
+Both are recorded with the collection's create request, so a restarted server rebuilds with them (see <<Persistence>>).
 
 [source,bash]
 ----

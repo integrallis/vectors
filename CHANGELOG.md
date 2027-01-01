@@ -135,7 +135,11 @@ All notable changes to java-vectors are documented here.
   Spring Boot starter: `CreateCollectionRequest` accepts `hnswSeed` (integer) and
   `hnswDeterministicParallelBuild` (boolean), and the starter reads `java-vectors.hnsw.seed` and
   `java-vectors.hnsw.deterministic-parallel-build`. Both are off (unset, `false`) by default. The
-  API reference, server and Spring AI pages document them and what each guarantees (#278).
+  API reference, server and Spring AI pages document them and what each guarantees (#278). The
+  server refuses both fields on any index type other than `HNSW`, and accepts only a JSON integer
+  seed and a JSON boolean flag: `1.5`, `"42"`, `1` and `"true"` are refused with `400` instead of
+  being converted. Both are recorded with the create request, so a restarted server rebuilds with
+  them (#292).
 - Opt-in tier-deterministic float scores: `-Dvectors.deterministicScores=true` selects a Panama
   provider whose dot, squared-L2, cosine, prepared-norm cosine, segment, batch and `sum` kernels
   return the same bits on a method's first, interpreted calls as after JIT compilation. The default
