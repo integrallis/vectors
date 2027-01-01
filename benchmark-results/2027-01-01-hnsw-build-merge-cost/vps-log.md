@@ -19,3 +19,18 @@
 - 2027-01-01T20:27:06Z OpenJDK 25 installed, public clone at 28f4d8f9 (runner), both datasets downloaded and SHA-256-verified on the box; run-arms.sh started: A=3dd5b659, B=0baad974, 5 forks per arm.
 - 2027-01-01T21:19:49Z artifacts (out/, run.console) pulled with tar into raw/host/; server 184266887 deleted in the same command.
 - 2027-01-01T21:19:53Z firewall 12560045 deleted. Re-audit: neither remains. Dedicated slot released.
+
+## Box 2: attribution fork (dedicated slot), written before creation
+
+- Purpose: the PROTOCOL.md attribution step for the material cells. One fork per arm (A, then B) of the same probe on the same host type, with JFR (`settings=profile`, execution and native samples) over all 16 cells.
+- Type: ccx33, fsn1, ubuntu-24.04, EUR 0.2612/h gross. Expected under 30 min. delete-by is set to creation + 3 h.
+- Firewall: TCP/22 from the operator /32 only.
+- Payload: same as box 1 (public clone at 87529787, datasets downloaded on the box and SHA-256-checked). Only shell commands are sent, and no credentials.
+- Teardown: the command that pulls the JFR files and out/ deletes the server and the firewall in the same call, followed by a re-audit.
+
+## Log (box 2)
+- 2027-01-01T21:21:29Z inventory: 0 servers, 0 firewalls (the listing prints only its header). Dedicated slot claimed.
+- 2027-01-01T21:22:00Z server vectors-282-jfr created: id 184274579, ccx33, fsn1, IPv4 138.199.149.116, firewall 12560521 (TCP/22 from the operator /32), delete-by=2027-01-02-0021Z. Identity guard: delete only 184274579 and 12560521.
+- 2027-01-01T21:23:36Z OpenJDK 25 installed, public clone at 87529787, datasets SHA-256-verified on the box; run-arms.sh started with 1 fork per arm and PROBE_OPTS=-XX:StartFlightRecording=filename=/root/work/jfr/,settings=profile.
+- 2027-01-01T21:34:23Z artifacts (out/, jfr/, run.console) pulled with tar into attribution/raw/; server 184274579 deleted in the same command.
+- 2027-01-01T21:34:27Z firewall 12560521 deleted. Re-audit: neither remains. Dedicated slot released.

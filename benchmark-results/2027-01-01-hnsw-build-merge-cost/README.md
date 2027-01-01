@@ -18,4 +18,4 @@ The decision rule is median B/A > 1.10 and (P(B slower) >= 0.90 or the fork rang
 - In every cell, B leaves 0 unreachable nodes. A leaves up to 4061 of 4096 on tied data, 13081 after the clustered merge, and 11 to 67 on the realistic sets. On tied data, then, A's time is the time of a graph that reaches almost nothing.
 - Fashion-MNIST fork minima are bimodal in both arms (about 1.7 s against 4.3 s). The medians agree, and the cause is not attributed.
 
-Per the protocol, attribution (a JFR fork on the same host type) comes before any fix is proposed. See `attribution/` once it is run.
+Attribution (the protocol's JFR fork, on a second ccx33) is in `attribution/README.md`. The added time in every attributable material cell is the serial `HnswReachabilityTree.repair` / `intactInNeighbour` on the calling thread. Fix directions are listed there, and none is implemented.
