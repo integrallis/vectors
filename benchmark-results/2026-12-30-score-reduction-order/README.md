@@ -249,3 +249,19 @@ shows no `DeterministicPanamaVectorUtilSupport`).
   After part A, that alone may account for some of the ~5% cells. This applies most to dot, which
   det delegates to the default kernel unchanged. The 1.24x at matVec dim=128 is well outside that
   range.
+
+## Candidate and bisect branches
+
+The `bench/237-*` branches are **kept**. This record cites their SHAs:
+- bdaebf67 (A, rotate tree)
+- 73a339cf (B, rotate-and-add)
+- ee8bf098 (E)
+- b802e142 (F)
+- 4f85661c (G)
+- 5a0e122e (H)
+- 0ebda44b (T)
+- d05bd9ea (G2)
+- fc1464f2, 1c98c8fb and a4cc79c5 (round-7 bisect arms)
+- 957a8e8c (`bench/237-round6`, the round-6 runner)
+
+Deleting them would let GitHub garbage-collect commits that the evidence names.
