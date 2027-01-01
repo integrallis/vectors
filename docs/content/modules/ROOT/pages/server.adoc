@@ -204,6 +204,7 @@ On startup, `CollectionDiscovery` scans the data directory and reopens every col
 Each collection's create request is recorded in `create-request.json` in its directory before its first generation is written, and a restarted server reopens the collection with that request, so every tuning field keeps the value it was created with.
 A collection created before the server recorded its request reopens with the dimension, metric, index type, quantizer and HNSW seed its manifest records, and builder defaults for everything else; the server logs a warning for it.
 A recorded request that cannot be read, or that disagrees with the manifest, keeps the collection closed and is logged.
+A create with the name of such a collection, or of any directory that already holds generations, is refused with `409` and the reason the collection is closed; its request file is never replaced.
 
 Collections created without a data directory are in-memory and released on shutdown.
 
