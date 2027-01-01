@@ -139,7 +139,94 @@ class HnswReachabilityTest {
     assertReachable(appended);
   }
 
+  /**
+   * Clustered data orphans many records per pass, some below other orphans. A repair that accepted
+   * a replacement parent whose own chain runs through an unresolved orphan could close a cycle and
+   * strand a subtree. On one build of this fixture that mistake shows in about 4 runs of 10, so the
+   * test builds 30 seeds.
+   */
+  @Test
+  void clusteredConcurrentBuildsRepairOrphansBelowOtherOrphans() {
+    for (long seed = 0; seed < 30; seed++) {
+      float[][] rows = clusteredRows(600, 6, seed);
+      HnswGraph graph =
+          ConcurrentHnswGraphBuilder.create(
+                  4, 32, new InMemoryVectors(rows), SimilarityFunction.EUCLIDEAN, seed)
+              .build(4);
+      assertReachable(graph);
+    }
+  }
+
+  /**
+   * Compaction merges a graph without its deleted records (#224). Removing them, the merger's own
+   * repair inserts and its trim can each cut the last path to a survivor.
+   */
+  @ParameterizedTest(name = "{0}, {1}% deleted")
+  @CsvSource({"clustered,10", "clustered,30", "clustered,50", "tied,30", "uniform,50"})
+  void mergedGraphsStayReachableAfterDeletions(String data, int percentDeleted) {
+    int n = 800;
+    float[][] rows =
+        switch (data) {
+          case "clustered" -> clusteredRows(n, 6, 3L);
+          case "tied" -> tiedRows(n);
+          default -> unitRows(n, 16, 3L);
+        };
+    var metric = data.equals("tied") ? SimilarityFunction.COSINE : SimilarityFunction.EUCLIDEAN;
+    HnswGraph old =
+        ConcurrentHnswGraphBuilder.create(4, 32, new InMemoryVectors(rows), metric, 7).build(4);
+    var random = new SplittableRandom(11L);
+    int[] oldToNew = new int[n];
+    var survivors = new java.util.ArrayList<float[]>();
+    for (int i = 0; i < n; i++) {
+      if (random.nextInt(100) < percentDeleted) {
+        oldToNew[i] = -1;
+      } else {
+        oldToNew[i] = survivors.size();
+        survivors.add(rows[i]);
+      }
+    }
+    HnswGraph merged =
+        HnswGraphMerger.merge(old, survivors.toArray(float[][]::new), oldToNew, metric, 4, 32);
+    assertReachable(merged);
+  }
+
+  /**
+   * A list that code outside the builders filled to the overflow slot (2M+1 entries) must not let
+   * the next backlink evict a record's only incoming edge unnoticed.
+   */
+  @Test
+  void appendingToALoadedGraphWithAnOverFullListKeepsItsRecordsReachable() {
+    // M=1: lists hold 2 entries, with a third overflow slot. 0 -> {1, 2, 3}; 3 is the worst-scored
+    // entry and has no other incoming edge. The appended row sits next to 0.
+    float[][] rows = {{0, 0}, {1, 0}, {0, 1}, {9, 9}, {0.1f, 0}};
+    var metric = SimilarityFunction.EUCLIDEAN;
+    var graph = new HnswGraph(rows.length, 1);
+    for (int i = 0; i < 4; i++) graph.initNode(i, 0);
+    for (int to : new int[] {1, 2, 3})
+      graph.getNeighbors(0, 0).insert(to, metric.compare(rows[0], rows[to]));
+    graph.getNeighbors(1, 0).insert(0, metric.compare(rows[1], rows[0]));
+    graph.getNeighbors(2, 0).insert(0, metric.compare(rows[2], rows[0]));
+    graph.getNeighbors(3, 0).insert(0, metric.compare(rows[3], rows[0]));
+    graph.setEntryNode(0, 0);
+    ConcurrentHnswGraphBuilder.create(1, 16, new InMemoryVectors(rows), metric, 3)
+        .appendInPlace(graph, 4, 1);
+    assertReachable(graph);
+  }
+
   // ---------------------------------------------------------------------------
+
+  /** {@code centres} integer cluster centres in 4 dimensions, each row within ±1 of its centre. */
+  static float[][] clusteredRows(int count, int centres, long seed) {
+    var random = new SplittableRandom(seed);
+    float[][] centre = new float[centres][4];
+    for (float[] c : centre) for (int d = 0; d < 4; d++) c[d] = random.nextInt(10);
+    float[][] rows = new float[count][4];
+    for (int i = 0; i < count; i++) {
+      float[] c = centre[i % centres];
+      for (int d = 0; d < 4; d++) rows[i][d] = c[d] + (float) (random.nextDouble() * 2 - 1);
+    }
+    return rows;
+  }
 
   private static ConcurrentHnswGraphBuilder tiedBuilder(float[][] rows, boolean deterministic) {
     return ConcurrentHnswGraphBuilder.create(4, 32, new InMemoryVectors(rows), TIED_METRIC, 7)

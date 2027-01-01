@@ -562,16 +562,18 @@ public final class ConcurrentHnswGraphBuilder {
 
   /**
    * Reclaims the temporary overflow slot on every layer-0 array before the graph is serialised or
-   * searched, so the M contract holds for carried-over nodes that gained backlinks. A parent edge
-   * (#224) is never the one trimmed.
+   * searched, so the M contract holds for carried-over nodes that gained backlinks.
+   *
+   * <p>With the reachability tree (#224) this removes nothing at layer 0: derivation trims any
+   * over-full carried list before it traverses, and every insert beyond 2M entries is followed by a
+   * prune. It stays as a guard of the M contract, not as a place where edges are chosen.
    */
   private static void trimLayerZero(HnswGraph graph, int n) {
     int maxConn0 = graph.maxConnections0();
-    HnswReachabilityTree tree = graph.reachability();
     for (int j = 0; j < n; j++) {
       NeighborArray na = graph.getNeighbors(j, 0);
-      if (na != null && na.size() > maxConn0) {
-        tree.trim(j, na, maxConn0);
+      if (na != null) {
+        na.trim(maxConn0);
       }
     }
   }

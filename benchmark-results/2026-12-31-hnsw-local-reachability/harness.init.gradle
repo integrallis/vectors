@@ -21,18 +21,26 @@ allprojects {
                     directory.mkdirs()
                     new File(directory, 'BaselineConcurrentHnswGraphBuilder.java').text =
                         source.replace('ConcurrentHnswGraphBuilder', 'BaselineConcurrentHnswGraphBuilder')
+                    def merger = providers.exec {
+                        workingDir rootProject.projectDir
+                        commandLine 'git', 'show', baselineSha + ':vectors-hnsw/src/main/java/com/integrallis/vectors/hnsw/HnswGraphMerger.java'
+                    }.standardOutput.asText.get()
+                    new File(directory, 'BaselineHnswGraphMerger.java').text =
+                        merger.replace('HnswGraphMerger', 'BaselineHnswGraphMerger')
                 }
             }
             def compile = tasks.register('compile224Local', JavaCompile) {
                 dependsOn tasks.named('classes'), baseline
                 source = files(new File(experiment, 'Qualification.java'),
-                    new File(experiment, 'AppendProbe.java'), generated)
+                    new File(experiment, 'AppendProbe.java'), new File(experiment, 'MergeProbe.java'),
+                    generated)
                 classpath = sourceSets.main.runtimeClasspath
                 destinationDirectory = layout.buildDirectory.dir('reachability-224-local/classes')
                 options.compilerArgs.addAll(['--add-modules', 'jdk.incubator.vector'])
             }
             ['qualify224Local': ['com.integrallis.vectors.hnsw.Qualification', 'qualData', 'qualOutput'],
-             'probe224Local': ['com.integrallis.vectors.hnsw.AppendProbe', 'probeInput', 'probeOutput']].each { name, spec ->
+             'probe224Local': ['com.integrallis.vectors.hnsw.AppendProbe', 'probeInput', 'probeOutput'],
+             'merge224Local': ['com.integrallis.vectors.hnsw.MergeProbe', 'mergeInput', 'mergeOutput']].each { name, spec ->
                 tasks.register(name, JavaExec) {
                     dependsOn compile
                     classpath = files(compile.flatMap { it.destinationDirectory }) + sourceSets.main.runtimeClasspath

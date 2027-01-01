@@ -115,3 +115,21 @@ unchanged.
 v2 runs the same harness, arms, inputs, gates and stop rules into `raw/v2/`
 (`python3 summarize.py v2`). The append probe runs on v2 only, into `raw/v2/append-laptop/`. If v2
 fails a gate, it is reported as failed. No further variant will be measured under this record.
+
+## Note after review of #279 (appended; no earlier text or data changed)
+
+- **Correction.** The v2 amendment above says v1's deterministic arm had "one deterministic cell
+  [that] lost 4 hits". The full v1 result (`python3 summarize.py v1`) is 19,112 → 19,075 hits with
+  15 of 30 cells lower and none higher. The worst cell was −4, which is the one that failed the
+  per-cell rule.
+- **Scope added: `HnswGraphMerger.merge`.** Compaction serves its output, and the review measured
+  it stranding records after deletions. v2 now ends `merge` with `HnswReachabilityTree.of(...)`:
+  one traversal of the merged graph, plus a parent edge for each record it misses. Correctness is
+  tested in `HnswReachabilityTest`; this record adds no recall claim for merged graphs.
+- **Merge-cost diagnostic (laptop only, cannot qualify).** `MergeProbe.java` uses the first 20,000
+  Fashion-MNIST-784 training rows (Euclidean, M=16, efConstruction=100, seed 7, 4 workers) and
+  builds one graph with the v2 builder. For deletion fractions 10%, 30% and 50% (deleted rows
+  chosen by `SplittableRandom(11)`), it times `merge` with the baseline merger (3dd5b659, renamed)
+  as A and the v2 merger as B. Order is ABBA, with one warmup cycle and three measured cycles, in
+  two fresh JVMs. It also records unreachable records for both arms. No rejection rule is attached;
+  the ratio is reported as a diagnostic.

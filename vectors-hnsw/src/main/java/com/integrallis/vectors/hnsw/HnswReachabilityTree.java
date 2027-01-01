@@ -272,13 +272,6 @@ final class HnswReachabilityTree {
     list.copyFrom(pruned);
   }
 
-  /** Truncates {@code owner}'s list to {@code limit}, dropping the lowest-scoring non-parents. */
-  void trim(int owner, NeighborArray list, int limit) {
-    while (list.size() > limit) {
-      list.removeAt(lowestNonChild(owner, list));
-    }
-  }
-
   private int lowestNonChild(int owner, NeighborArray list) {
     for (int j = list.size() - 1; j >= 0; j--) {
       if (!isChild(owner, list.node(j))) {
@@ -485,6 +478,17 @@ final class HnswReachabilityTree {
    */
   private int derive(HnswGraph graph, RandomAccessVectors vectors, SimilarityFunction metric) {
     int n = graph.size();
+    int limit = graph.maxConnections0();
+    for (int node = 0; node < n; node++) {
+      // A list filled to the overflow slot by code outside the builders would let the next insert()
+      // evict an entry without a prune, and so without recording an orphan. Trim it before the
+      // traversal, so whatever the trim strands is reconnected below. Afterwards every layer-0 list
+      // holds at most 2M entries, and every builder operation keeps it that way.
+      NeighborArray list = graph.getNeighbors(node, 0);
+      if (list.size() > limit) {
+        list.trim(limit);
+      }
+    }
     int[] queue = new int[n];
     queue[0] = root;
     int reached = traverse(graph, queue, 0, 1);
