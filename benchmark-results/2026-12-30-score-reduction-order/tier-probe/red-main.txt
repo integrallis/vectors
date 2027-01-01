@@ -1,0 +1,145 @@
+    provider=vectors-core: provider=PanamaVectorUtilSupport panama=true maxBits=256 preferredBits=256 fastVectorFMA=true fastScalarFMA=true sve=false ggufParallel=true ggufParallelThreshold=1048576 ggufExecutor=countdown ggufThreads=6 ggufChunksPerThread=2 mappedKQuantLongOffsets=auto(q4=true,q5=false,q6=false) q4ShortPairwiseSupported=true q4UnsignedPairwiseSupported=true toggles=[(defaults — no -Dvectors.* overrides)] floatLanes=8
+    STABLE   dotProduct(float[]) changedCases=0/66 hotDigest=7ac97f6a 
+    STABLE   dotProduct(float[],offset) changedCases=0/66 hotDigest=e4905fe2 
+    UNSTABLE squareDistance(float[]) changedCases=21/66 hotDigest=e1161c6e dim=33 cold=[1102172851] hot=[1102172850]
+    UNSTABLE squareDistance(float[],offset) changedCases=19/66 hotDigest=31260a16 dim=33 cold=[1103162834] hot=[1103162833]
+    UNSTABLE cosine(float[]) changedCases=36/66 hotDigest=6cf4a20d dim=16 cold=[1032776251] hot=[1032776250]
+    UNSTABLE cosineQueryNorm(float[]) changedCases=2/66 hotDigest=82c49b33 dim=16 cold=[1083414136] hot=[1083414135]
+    UNSTABLE cosineWithQueryNorm(float[]) changedCases=40/66 hotDigest=6cf4a20d dim=16 cold=[1032776251] hot=[1032776250]
+    UNSTABLE cosineWithNorms(float[]) changedCases=35/66 hotDigest=6cf4a20d dim=16 cold=[1032776251] hot=[1032776250]
+    UNSTABLE dotProduct(MemorySegment) changedCases=21/66 hotDigest=79805941 dim=33 cold=[1025933749] hot=[1025933745]
+    UNSTABLE squareDistance(MemorySegment) changedCases=21/66 hotDigest=e1161c6e dim=33 cold=[1102172851] hot=[1102172850]
+    UNSTABLE cosine(MemorySegment) changedCases=36/66 hotDigest=6cf4a20d dim=16 cold=[1032776251] hot=[1032776250]
+    UNSTABLE cosineWithQueryNorm(MemorySegment) changedCases=40/66 hotDigest=6cf4a20d dim=16 cold=[1032776251] hot=[1032776250]
+    UNSTABLE sum(float[]) changedCases=30/66 hotDigest=46a869ae dim=16 cold=[-1066071594] hot=[-1066071595]
+    UNSTABLE batchDotProduct(float[][]) changedCases=59/66 hotDigest=ba615412 dim=16 cold=[1051474543, 1068175506, -1099007568, -1082044237, -1080085452, 1072784347, -1076343671] hot=[1051474541, 1068175505, -1099007568, -1082044236, -1080085452, 1072784347, -1076343671]
+    UNSTABLE batchDotProduct(rowMajor) changedCases=59/66 hotDigest=ba615412 dim=16 cold=[1051474543, 1068175506, -1099007568, -1082044237, -1080085452, 1072784347, -1076343671] hot=[1051474541, 1068175505, -1099007568, -1082044236, -1080085452, 1072784347, -1076343671]
+    UNSTABLE batchDotProduct(MemorySegment[]) changedCases=60/66 hotDigest=1d16d72b dim=16 cold=[1051474543, 1068175506, -1099007568, -1082044237, -1080085452, 1072784348, -1076343672] hot=[1051474541, 1068175505, -1099007568, -1082044236, -1080085452, 1072784348, -1076343672]
+    STABLE   batchSquaredL2(float[][]) changedCases=0/66 hotDigest=f03cc490 
+    STABLE   batchSquaredL2(MemorySegment[]) changedCases=0/66 hotDigest=f03cc490 
+    UNSTABLE batchCosine(float[][]) changedCases=60/66 hotDigest=d6fd99f9 dim=16 cold=[1032776252, 1049468172, -1119074171, -1102109096, -1100196255, 1053481424, -1093535688] hot=[1032776250, 1049468172, -1119074171, -1102109094, -1100196255, 1053481423, -1093535688]
+    UNSTABLE batchCosine(MemorySegment[]) changedCases=60/66 hotDigest=d6fd99f9 dim=16 cold=[1032776252, 1049468172, -1119074171, -1102109096, -1100196255, 1053481424, -1093535688] hot=[1032776250, 1049468172, -1119074171, -1102109094, -1100196255, 1053481423, -1093535688]
+    STABLE   batchCosineQueryNorm(float[]) changedCases=0/66 hotDigest=c1205353 
+    UNSTABLE batchCosineWithQueryNorm(offsets) changedCases=60/66 hotDigest=d6fd99f9 dim=16 cold=[1032776252, 1049468172, -1119074171, -1102109096, -1100196255, 1053481424, -1093535688] hot=[1032776250, 1049468172, -1119074171, -1102109094, -1100196255, 1053481423, -1093535688]
+    STABLE   dotProduct(byte[]) changedCases=0/66 hotDigest=d5c1dc96 
+    STABLE   squareDistance(byte[]) changedCases=0/66 hotDigest=5d861533 
+    STABLE   cosine(byte[]) changedCases=0/66 hotDigest=dafacc1a 
+    STABLE   hammingDistance(long[]) changedCases=0/66 hotDigest=6f4db379 
+    Exception in thread "main" java.lang.AssertionError: score bits changed between cold and hot calls: [squareDistance(float[]), squareDistance(float[],offset), cosine(float[]), cosineQueryNorm(float[]), cosineWithQueryNorm(float[]), cosineWithNorms(float[]), dotProduct(MemorySegment), squareDistance(MemorySegment), cosine(MemorySegment), cosineWithQueryNorm(MemorySegment), sum(float[]), batchDotProduct(float[][]), batchDotProduct(rowMajor), batchDotProduct(MemorySegment[]), batchCosine(float[][]), batchCosine(MemorySegment[]), batchCosineWithQueryNorm(offsets)]
+ScoreTierStabilityTest > everyScoreKernelReturnsTheSameBitsColdAndHot(String) > preferred FAILED
+    provider=vectors-core: provider=PanamaVectorUtilSupport panama=true maxBits=256 preferredBits=256 fastVectorFMA=true fastScalarFMA=true sve=false ggufParallel=true ggufParallelThreshold=1048576 ggufExecutor=countdown ggufThreads=6 ggufChunksPerThread=2 mappedKQuantLongOffsets=auto(q4=true,q5=false,q6=false) q4ShortPairwiseSupported=true q4UnsignedPairwiseSupported=true toggles=[(defaults — no -Dvectors.* overrides)] floatLanes=8
+    STABLE   dotProduct(float[]) changedCases=0/66 hotDigest=7ac97f6a 
+    STABLE   dotProduct(float[],offset) changedCases=0/66 hotDigest=e4905fe2 
+    UNSTABLE squareDistance(float[]) changedCases=21/66 hotDigest=e1161c6e dim=33 cold=[1102172851] hot=[1102172850]
+    UNSTABLE squareDistance(float[],offset) changedCases=19/66 hotDigest=31260a16 dim=33 cold=[1103162834] hot=[1103162833]
+    UNSTABLE cosine(float[]) changedCases=36/66 hotDigest=6cf4a20d dim=16 cold=[1032776251] hot=[1032776250]
+    UNSTABLE cosineQueryNorm(float[]) changedCases=2/66 hotDigest=82c49b33 dim=16 cold=[1083414136] hot=[1083414135]
+    UNSTABLE cosineWithQueryNorm(float[]) changedCases=40/66 hotDigest=6cf4a20d dim=16 cold=[1032776251] hot=[1032776250]
+    UNSTABLE cosineWithNorms(float[]) changedCases=35/66 hotDigest=6cf4a20d dim=16 cold=[1032776251] hot=[1032776250]
+    UNSTABLE dotProduct(MemorySegment) changedCases=21/66 hotDigest=79805941 dim=33 cold=[1025933749] hot=[1025933745]
+    UNSTABLE squareDistance(MemorySegment) changedCases=21/66 hotDigest=e1161c6e dim=33 cold=[1102172851] hot=[1102172850]
+    UNSTABLE cosine(MemorySegment) changedCases=36/66 hotDigest=6cf4a20d dim=16 cold=[1032776251] hot=[1032776250]
+    UNSTABLE cosineWithQueryNorm(MemorySegment) changedCases=40/66 hotDigest=6cf4a20d dim=16 cold=[1032776251] hot=[1032776250]
+    UNSTABLE sum(float[]) changedCases=30/66 hotDigest=46a869ae dim=16 cold=[-1066071594] hot=[-1066071595]
+    UNSTABLE batchDotProduct(float[][]) changedCases=59/66 hotDigest=ba615412 dim=16 cold=[1051474543, 1068175506, -1099007568, -1082044237, -1080085452, 1072784347, -1076343671] hot=[1051474541, 1068175505, -1099007568, -1082044236, -1080085452, 1072784347, -1076343671]
+    UNSTABLE batchDotProduct(rowMajor) changedCases=59/66 hotDigest=ba615412 dim=16 cold=[1051474543, 1068175506, -1099007568, -1082044237, -1080085452, 1072784347, -1076343671] hot=[1051474541, 1068175505, -1099007568, -1082044236, -1080085452, 1072784347, -1076343671]
+    UNSTABLE batchDotProduct(MemorySegment[]) changedCases=60/66 hotDigest=1d16d72b dim=16 cold=[1051474543, 1068175506, -1099007568, -1082044237, -1080085452, 1072784348, -1076343672] hot=[1051474541, 1068175505, -1099007568, -1082044236, -1080085452, 1072784348, -1076343672]
+    STABLE   batchSquaredL2(float[][]) changedCases=0/66 hotDigest=f03cc490 
+    STABLE   batchSquaredL2(MemorySegment[]) changedCases=0/66 hotDigest=f03cc490 
+    UNSTABLE batchCosine(float[][]) changedCases=60/66 hotDigest=d6fd99f9 dim=16 cold=[1032776252, 1049468172, -1119074171, -1102109096, -1100196255, 1053481424, -1093535688] hot=[1032776250, 1049468172, -1119074171, -1102109094, -1100196255, 1053481423, -1093535688]
+    UNSTABLE batchCosine(MemorySegment[]) changedCases=60/66 hotDigest=d6fd99f9 dim=16 cold=[1032776252, 1049468172, -1119074171, -1102109096, -1100196255, 1053481424, -1093535688] hot=[1032776250, 1049468172, -1119074171, -1102109094, -1100196255, 1053481423, -1093535688]
+    STABLE   batchCosineQueryNorm(float[]) changedCases=0/66 hotDigest=c1205353 
+    UNSTABLE batchCosineWithQueryNorm(offsets) changedCases=60/66 hotDigest=d6fd99f9 dim=16 cold=[1032776252, 1049468172, -1119074171, -1102109096, -1100196255, 1053481424, -1093535688] hot=[1032776250, 1049468172, -1119074171, -1102109094, -1100196255, 1053481423, -1093535688]
+    STABLE   dotProduct(byte[]) changedCases=0/66 hotDigest=d5c1dc96 
+    STABLE   squareDistance(byte[]) changedCases=0/66 hotDigest=5d861533 
+    STABLE   cosine(byte[]) changedCases=0/66 hotDigest=dafacc1a 
+    STABLE   hammingDistance(long[]) changedCases=0/66 hotDigest=6f4db379 
+    Exception in thread "main" java.lang.AssertionError: score bits changed between cold and hot calls: [squareDistance(float[]), squareDistance(float[],offset), cosine(float[]), cosineQueryNorm(float[]), cosineWithQueryNorm(float[]), cosineWithNorms(float[]), dotProduct(MemorySegment), squareDistance(MemorySegment), cosine(MemorySegment), cosineWithQueryNorm(MemorySegment), sum(float[]), batchDotProduct(float[][]), batchDotProduct(rowMajor), batchDotProduct(MemorySegment[]), batchCosine(float[][]), batchCosine(MemorySegment[]), batchCosineWithQueryNorm(offsets)]
+    provider=vectors-core: provider=PanamaVectorUtilSupport panama=true maxBits=128 preferredBits=256 fastVectorFMA=true fastScalarFMA=true sve=false ggufParallel=true ggufParallelThreshold=1048576 ggufExecutor=countdown ggufThreads=6 ggufChunksPerThread=2 mappedKQuantLongOffsets=auto(q4=true,q5=false,q6=false) q4ShortPairwiseSupported=false q4UnsignedPairwiseSupported=false toggles=[vectors.maxBits=128] floatLanes=4
+    STABLE   dotProduct(float[]) changedCases=0/66 hotDigest=692ff27e 
+    STABLE   dotProduct(float[],offset) changedCases=0/66 hotDigest=a82e8f8d 
+    UNSTABLE squareDistance(float[]) changedCases=13/66 hotDigest=e23ac9c7 dim=100 cold=[1116359835] hot=[1116359836]
+    UNSTABLE squareDistance(float[],offset) changedCases=18/66 hotDigest=a08bc2d9 dim=16 cold=[1097966123] hot=[1097966122]
+    UNSTABLE cosine(float[]) changedCases=33/66 hotDigest=b4e6cede dim=7 cold=[-1093543547] hot=[-1093543548]
+    UNSTABLE cosineQueryNorm(float[]) changedCases=2/66 hotDigest=3cc78ad1 dim=7 cold=[1078729278] hot=[1078729279]
+    UNSTABLE cosineWithQueryNorm(float[]) changedCases=32/66 hotDigest=b4e6cede dim=7 cold=[-1093543547] hot=[-1093543548]
+    UNSTABLE cosineWithNorms(float[]) changedCases=23/66 hotDigest=b4e6cede dim=7 cold=[-1093543547] hot=[-1093543548]
+    UNSTABLE dotProduct(MemorySegment) changedCases=24/66 hotDigest=1fae63e9 dim=16 cold=[1070189567] hot=[1070189566]
+    UNSTABLE squareDistance(MemorySegment) changedCases=13/66 hotDigest=e23ac9c7 dim=100 cold=[1116359835] hot=[1116359836]
+    UNSTABLE cosine(MemorySegment) changedCases=33/66 hotDigest=b4e6cede dim=7 cold=[-1093543547] hot=[-1093543548]
+    UNSTABLE cosineWithQueryNorm(MemorySegment) changedCases=32/66 hotDigest=b4e6cede dim=7 cold=[-1093543547] hot=[-1093543548]
+    UNSTABLE sum(float[]) changedCases=19/66 hotDigest=d9720243 dim=16 cold=[-1066071594] hot=[-1066071595]
+    UNSTABLE batchDotProduct(float[][]) changedCases=54/66 hotDigest=d84291f8 dim=7 cold=[-1081180441, 1015039037, -1093251703, -1084749551, 1059004978, -1083786707, 1051295447] hot=[-1081180441, 1015039037, -1093251703, -1084749552, 1059004978, -1083786707, 1051295447]
+    UNSTABLE batchDotProduct(rowMajor) changedCases=54/66 hotDigest=d84291f8 dim=7 cold=[-1081180441, 1015039037, -1093251703, -1084749551, 1059004978, -1083786707, 1051295447] hot=[-1081180441, 1015039037, -1093251703, -1084749552, 1059004978, -1083786707, 1051295447]
+    UNSTABLE batchDotProduct(MemorySegment[]) changedCases=60/66 hotDigest=fff7afce dim=7 cold=[-1081180441, 1015039037, -1093251703, -1084749551, 1059004978, -1083786707, 1051295447] hot=[-1081180441, 1015039037, -1093251703, -1084749552, 1059004978, -1083786706, 1051295447]
+    STABLE   batchSquaredL2(float[][]) changedCases=0/66 hotDigest=5d7fca02 
+    STABLE   batchSquaredL2(MemorySegment[]) changedCases=0/66 hotDigest=5d7fca02 
+    UNSTABLE batchCosine(float[][]) changedCases=63/66 hotDigest=87aa7382 dim=7 cold=[-1093543547, 1004047846, -1103096356, -1095287172, 1045941487, -1096073460, 1045440420] hot=[-1093543547, 1004047846, -1103096356, -1095287173, 1045941488, -1096073460, 1045440420]
+    UNSTABLE batchCosine(MemorySegment[]) changedCases=63/66 hotDigest=87aa7382 dim=7 cold=[-1093543547, 1004047846, -1103096356, -1095287172, 1045941487, -1096073460, 1045440420] hot=[-1093543547, 1004047846, -1103096356, -1095287173, 1045941488, -1096073460, 1045440420]
+    STABLE   batchCosineQueryNorm(float[]) changedCases=0/66 hotDigest=a2eb0ef3 
+    UNSTABLE batchCosineWithQueryNorm(offsets) changedCases=63/66 hotDigest=87aa7382 dim=7 cold=[-1093543547, 1004047846, -1103096356, -1095287172, 1045941487, -1096073460, 1045440420] hot=[-1093543547, 1004047846, -1103096356, -1095287173, 1045941488, -1096073460, 1045440420]
+    STABLE   dotProduct(byte[]) changedCases=0/66 hotDigest=d5c1dc96 
+    STABLE   squareDistance(byte[]) changedCases=0/66 hotDigest=5d861533 
+    STABLE   cosine(byte[]) changedCases=0/66 hotDigest=dafacc1a 
+    STABLE   hammingDistance(long[]) changedCases=0/66 hotDigest=6f4db379 
+    Exception in thread "main" java.lang.AssertionError: score bits changed between cold and hot calls: [squareDistance(float[]), squareDistance(float[],offset), cosine(float[]), cosineQueryNorm(float[]), cosineWithQueryNorm(float[]), cosineWithNorms(float[]), dotProduct(MemorySegment), squareDistance(MemorySegment), cosine(MemorySegment), cosineWithQueryNorm(MemorySegment), sum(float[]), batchDotProduct(float[][]), batchDotProduct(rowMajor), batchDotProduct(MemorySegment[]), batchCosine(float[][]), batchCosine(MemorySegment[]), batchCosineWithQueryNorm(offsets)]
+ScoreTierStabilityTest > everyScoreKernelReturnsTheSameBitsColdAndHot(String) > maxBits=128 FAILED
+    provider=vectors-core: provider=PanamaVectorUtilSupport panama=true maxBits=128 preferredBits=256 fastVectorFMA=true fastScalarFMA=true sve=false ggufParallel=true ggufParallelThreshold=1048576 ggufExecutor=countdown ggufThreads=6 ggufChunksPerThread=2 mappedKQuantLongOffsets=auto(q4=true,q5=false,q6=false) q4ShortPairwiseSupported=false q4UnsignedPairwiseSupported=false toggles=[vectors.maxBits=128] floatLanes=4
+    STABLE   dotProduct(float[]) changedCases=0/66 hotDigest=692ff27e 
+    STABLE   dotProduct(float[],offset) changedCases=0/66 hotDigest=a82e8f8d 
+    UNSTABLE squareDistance(float[]) changedCases=13/66 hotDigest=e23ac9c7 dim=100 cold=[1116359835] hot=[1116359836]
+    UNSTABLE squareDistance(float[],offset) changedCases=18/66 hotDigest=a08bc2d9 dim=16 cold=[1097966123] hot=[1097966122]
+    UNSTABLE cosine(float[]) changedCases=33/66 hotDigest=b4e6cede dim=7 cold=[-1093543547] hot=[-1093543548]
+    UNSTABLE cosineQueryNorm(float[]) changedCases=2/66 hotDigest=3cc78ad1 dim=7 cold=[1078729278] hot=[1078729279]
+    UNSTABLE cosineWithQueryNorm(float[]) changedCases=32/66 hotDigest=b4e6cede dim=7 cold=[-1093543547] hot=[-1093543548]
+    UNSTABLE cosineWithNorms(float[]) changedCases=23/66 hotDigest=b4e6cede dim=7 cold=[-1093543547] hot=[-1093543548]
+    UNSTABLE dotProduct(MemorySegment) changedCases=24/66 hotDigest=1fae63e9 dim=16 cold=[1070189567] hot=[1070189566]
+    UNSTABLE squareDistance(MemorySegment) changedCases=13/66 hotDigest=e23ac9c7 dim=100 cold=[1116359835] hot=[1116359836]
+    UNSTABLE cosine(MemorySegment) changedCases=33/66 hotDigest=b4e6cede dim=7 cold=[-1093543547] hot=[-1093543548]
+    UNSTABLE cosineWithQueryNorm(MemorySegment) changedCases=32/66 hotDigest=b4e6cede dim=7 cold=[-1093543547] hot=[-1093543548]
+    UNSTABLE sum(float[]) changedCases=19/66 hotDigest=d9720243 dim=16 cold=[-1066071594] hot=[-1066071595]
+    UNSTABLE batchDotProduct(float[][]) changedCases=54/66 hotDigest=d84291f8 dim=7 cold=[-1081180441, 1015039037, -1093251703, -1084749551, 1059004978, -1083786707, 1051295447] hot=[-1081180441, 1015039037, -1093251703, -1084749552, 1059004978, -1083786707, 1051295447]
+    UNSTABLE batchDotProduct(rowMajor) changedCases=54/66 hotDigest=d84291f8 dim=7 cold=[-1081180441, 1015039037, -1093251703, -1084749551, 1059004978, -1083786707, 1051295447] hot=[-1081180441, 1015039037, -1093251703, -1084749552, 1059004978, -1083786707, 1051295447]
+    UNSTABLE batchDotProduct(MemorySegment[]) changedCases=60/66 hotDigest=fff7afce dim=7 cold=[-1081180441, 1015039037, -1093251703, -1084749551, 1059004978, -1083786707, 1051295447] hot=[-1081180441, 1015039037, -1093251703, -1084749552, 1059004978, -1083786706, 1051295447]
+    STABLE   batchSquaredL2(float[][]) changedCases=0/66 hotDigest=5d7fca02 
+    STABLE   batchSquaredL2(MemorySegment[]) changedCases=0/66 hotDigest=5d7fca02 
+    UNSTABLE batchCosine(float[][]) changedCases=63/66 hotDigest=87aa7382 dim=7 cold=[-1093543547, 1004047846, -1103096356, -1095287172, 1045941487, -1096073460, 1045440420] hot=[-1093543547, 1004047846, -1103096356, -1095287173, 1045941488, -1096073460, 1045440420]
+    UNSTABLE batchCosine(MemorySegment[]) changedCases=63/66 hotDigest=87aa7382 dim=7 cold=[-1093543547, 1004047846, -1103096356, -1095287172, 1045941487, -1096073460, 1045440420] hot=[-1093543547, 1004047846, -1103096356, -1095287173, 1045941488, -1096073460, 1045440420]
+    STABLE   batchCosineQueryNorm(float[]) changedCases=0/66 hotDigest=a2eb0ef3 
+    UNSTABLE batchCosineWithQueryNorm(offsets) changedCases=63/66 hotDigest=87aa7382 dim=7 cold=[-1093543547, 1004047846, -1103096356, -1095287172, 1045941487, -1096073460, 1045440420] hot=[-1093543547, 1004047846, -1103096356, -1095287173, 1045941488, -1096073460, 1045440420]
+    STABLE   dotProduct(byte[]) changedCases=0/66 hotDigest=d5c1dc96 
+    STABLE   squareDistance(byte[]) changedCases=0/66 hotDigest=5d861533 
+    STABLE   cosine(byte[]) changedCases=0/66 hotDigest=dafacc1a 
+    STABLE   hammingDistance(long[]) changedCases=0/66 hotDigest=6f4db379 
+    Exception in thread "main" java.lang.AssertionError: score bits changed between cold and hot calls: [squareDistance(float[]), squareDistance(float[],offset), cosine(float[]), cosineQueryNorm(float[]), cosineWithQueryNorm(float[]), cosineWithNorms(float[]), dotProduct(MemorySegment), squareDistance(MemorySegment), cosine(MemorySegment), cosineWithQueryNorm(MemorySegment), sum(float[]), batchDotProduct(float[][]), batchDotProduct(rowMajor), batchDotProduct(MemorySegment[]), batchCosine(float[][]), batchCosine(MemorySegment[]), batchCosineWithQueryNorm(offsets)]
+    provider=vectors-core: provider=ScalarVectorUtilSupport panama=false maxBits=256 preferredBits=256 fastVectorFMA=true fastScalarFMA=true sve=false ggufParallel=true ggufParallelThreshold=1048576 ggufExecutor=countdown ggufThreads=6 ggufChunksPerThread=2 mappedKQuantLongOffsets=auto(q4=true,q5=false,q6=false) q4ShortPairwiseSupported=false q4UnsignedPairwiseSupported=false toggles=[vectors.forceScalar=true] floatLanes=1
+    STABLE   dotProduct(float[]) changedCases=0/66 hotDigest=384bba00 
+    STABLE   dotProduct(float[],offset) changedCases=0/66 hotDigest=826b46e4 
+    STABLE   squareDistance(float[]) changedCases=0/66 hotDigest=3d0053d0 
+    STABLE   squareDistance(float[],offset) changedCases=0/66 hotDigest=6f21b7f0 
+    STABLE   cosine(float[]) changedCases=0/66 hotDigest=ac3eabbc 
+    STABLE   cosineQueryNorm(float[]) changedCases=0/66 hotDigest=616d19f0 
+    STABLE   cosineWithQueryNorm(float[]) changedCases=0/66 hotDigest=ac3eabbc 
+    STABLE   cosineWithNorms(float[]) changedCases=0/66 hotDigest=ac3eabbc 
+    STABLE   dotProduct(MemorySegment) changedCases=0/66 hotDigest=a8d539de 
+    STABLE   squareDistance(MemorySegment) changedCases=0/66 hotDigest=55a3d848 
+    STABLE   cosine(MemorySegment) changedCases=0/66 hotDigest=3ad5f4c7 
+    STABLE   cosineWithQueryNorm(MemorySegment) changedCases=0/66 hotDigest=3ad5f4c7 
+> Task :vectors-core:test FAILED
+    STABLE   sum(float[]) changedCases=0/66 hotDigest=9c1b3f05 
+    STABLE   batchDotProduct(float[][]) changedCases=0/66 hotDigest=e21be84b 
+    STABLE   batchDotProduct(rowMajor) changedCases=0/66 hotDigest=9a39b6d3 
+    STABLE   batchDotProduct(MemorySegment[]) changedCases=0/66 hotDigest=10f1b4c7 
+    STABLE   batchSquaredL2(float[][]) changedCases=0/66 hotDigest=23f8fced 
+    STABLE   batchSquaredL2(MemorySegment[]) changedCases=0/66 hotDigest=23f8fced 
+    STABLE   batchCosine(float[][]) changedCases=0/66 hotDigest=b613a8eb 
+    STABLE   batchCosine(MemorySegment[]) changedCases=0/66 hotDigest=4d3b0926 
+    STABLE   batchCosineQueryNorm(float[]) changedCases=0/66 hotDigest=616d19f0 
+    STABLE   batchCosineWithQueryNorm(offsets) changedCases=0/66 hotDigest=4d3b0926 
+    STABLE   dotProduct(byte[]) changedCases=0/66 hotDigest=d5c1dc96 
+    STABLE   squareDistance(byte[]) changedCases=0/66 hotDigest=5d861533 
+    STABLE   cosine(byte[]) changedCases=0/66 hotDigest=dafacc1a 
+    STABLE   hammingDistance(long[]) changedCases=0/66 hotDigest=6f4db379 
+    all 26 scorers bit-stable across JIT tiers
+3 tests completed, 2 failed
+BUILD FAILED in 1m 6s

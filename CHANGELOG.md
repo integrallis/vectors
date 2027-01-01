@@ -71,6 +71,24 @@ All notable changes to java-vectors are documented here.
 
 ### Added
 
+- Opt-in tier-deterministic float scores: `-Dvectors.deterministicScores=true` selects a Panama
+  provider whose dot, squared-L2, cosine, prepared-norm cosine, segment, batch and `sum` kernels
+  return the same bits on a method's first, interpreted calls as after JIT compilation. The default
+  kernels can differ by one ULP between those tiers, because `reduceLanes(ADD)` leaves the lane order
+  to the compiler. The opt-in provider sums lanes in a fixed split-half order instead. Its bits are
+  stable across JIT tiers, but they still depend on the vector width (`-Dvectors.maxBits`) and the
+  CPU, exactly as the default's do.
+- It costs speed. On a dedicated ccx33, against two builds of main with 15 JMH forks per arm:
+  - the fused `batchDotProduct` took 1.24x main's time at dim=128 (1.225x the default's) and 1.04x
+    at dim=768;
+  - cosine was slower only at dims 384 and 768, by up to 6.8%;
+  - dot was 3.5–6.6% slower at dims 100–768;
+  - L2 was slower only at dim=100.
+  The opt-in forks' extra `-D` option lengthens their command line. That is the confound the
+  equal-length benchmark directories removed between the other arms, and it was not equalized here,
+  so part of the smaller cells may be that bias. The default kernels are unchanged, pinned to main's
+  code by a test, and measured no slower than main. Integer, packed int4, binary and GGUF kernels
+  are unaffected (#237).
 - Deterministic parallel HNSW construction (#274): `HnswIndex.Builder.deterministicParallel(boolean)`,
   `ConcurrentHnswGraphBuilder.deterministic(boolean)` and
   `VectorCollectionBuilder.hnswDeterministicParallelBuild(boolean)` (`HnswParams.deterministicParallel`),

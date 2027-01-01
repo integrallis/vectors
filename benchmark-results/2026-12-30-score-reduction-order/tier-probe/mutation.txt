@@ -1,0 +1,11 @@
+FloatReductionOrderStructureTest > noMainClassReducesAFloatingPointVectorWithReduceLanes() FAILED
+    java.lang.AssertionError: [float reduceLanes leaves the addition order to the JIT tier; use reduceAdd (#237). Integer reductions found (exempt, exact in any order): {com/integrallis/vectors/core/Mxfp4Matrix=2, com/integrallis/vectors/core/PanamaVectorUtilSupport=64}] 
+    Expecting empty but was: ["com.integrallis.vectors.core.PanamaVectorUtilSupport#cosineWithQueryNorm(Ljava/lang/foreign/MemorySegment;Ljava/lang/foreign/MemorySegment;IF)F calls FloatVector.reduceLanes"]
+    UNSTABLE cosineWithQueryNorm(MemorySegment) changedCases=32/66 hotDigest=6cf4a20d dim=33 
+    Exception in thread "main" java.lang.AssertionError: score bits changed between cold and hot calls: [cosineWithQueryNorm(MemorySegment)]
+ScoreTierStabilityTest > everyScoreKernelReturnsTheSameBitsColdAndHot(String) > preferred FAILED
+    UNSTABLE cosineWithQueryNorm(MemorySegment) changedCases=20/66 hotDigest=b4e6cede dim=33 
+ScoreTierStabilityTest > everyScoreKernelReturnsTheSameBitsColdAndHot(String) > maxBits=128 FAILED
+> Task :vectors-core:test FAILED
+6 tests completed, 3 failed
+BUILD FAILED in 1m 12s
