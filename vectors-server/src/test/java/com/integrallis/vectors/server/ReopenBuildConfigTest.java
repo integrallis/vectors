@@ -168,6 +168,126 @@ class ReopenBuildConfigTest {
     assertThat(dataDir.resolve("c").resolve(CreateRequestFile.FILE_NAME)).doesNotExist();
   }
 
+  /**
+   * A collection kept closed keeps its evidence: a create with the same name is refused with 409
+   * naming the reason, and neither the recorded request nor the generations change.
+   */
+  @ParameterizedTest
+  @ValueSource(strings = {"\"hnswM\":24", "\"dimension\":8"})
+  void aCreateDoesNotOverwriteACollectionKeptClosed(String override, @TempDir Path dataDir)
+      throws Exception {
+    try (var h = VectorsServer.start(persistent(dataDir))) {
+      assertCreated(post(h.port(), "/v1/collections", createBody("c", "HNSW")));
+      upsert(h.port(), "c", vectors(1, 100), 0);
+    }
+    Path file = dataDir.resolve("c").resolve(CreateRequestFile.FILE_NAME);
+    String corrupted = Files.readString(file).replace("\"dimension\":16", "\"dimension\":17");
+    Files.writeString(file, corrupted);
+    try (var h = VectorsServer.start(persistent(dataDir))) {
+      assertThat(h.registry().get("c")).isEmpty();
+      String create =
+          "{\"name\":\"c\",\"dimension\":16,\"metric\":\"EUCLIDEAN\",\"indexType\":\"HNSW\","
+              + override
+              + "}";
+      var response = post(h.port(), "/v1/collections", create);
+      assertThat(response.statusCode()).as(response.body()).isEqualTo(409);
+      assertThat(response.body()).contains("c").contains("dimension=17");
+      assertThat(h.registry().get("c")).isEmpty();
+    }
+    assertThat(Files.readString(file)).isEqualTo(corrupted);
+    try (var h = VectorsServer.start(persistent(dataDir))) {
+      assertThat(h.registry().get("c")).isEmpty();
+    }
+  }
+
+  /** Generations that appear after startup were never opened; a create must not claim them. */
+  @Test
+  void aCreateDoesNotClaimGenerationsItDidNotOpen(@TempDir Path dataDir, @TempDir Path elsewhere)
+      throws Exception {
+    try (var h = VectorsServer.start(persistent(elsewhere))) {
+      assertCreated(post(h.port(), "/v1/collections", createBody("c", "HNSW")));
+      upsert(h.port(), "c", vectors(1, 100), 0);
+    }
+    try (var h = VectorsServer.start(persistent(dataDir))) {
+      copyTree(elsewhere.resolve("c"), dataDir.resolve("c"));
+      String before = Files.readString(dataDir.resolve("c").resolve(CreateRequestFile.FILE_NAME));
+      var response = post(h.port(), "/v1/collections", createBody("c", "HNSW"));
+      assertThat(response.statusCode()).as(response.body()).isEqualTo(409);
+      assertThat(Files.readString(dataDir.resolve("c").resolve(CreateRequestFile.FILE_NAME)))
+          .isEqualTo(before);
+    }
+  }
+
+  /** The file writer itself refuses, whatever route reaches it. */
+  @Test
+  void theRecordedRequestIsNeverReplacedBesideGenerations(@TempDir Path dataDir) throws Exception {
+    try (var h = VectorsServer.start(persistent(dataDir))) {
+      assertCreated(post(h.port(), "/v1/collections", createBody("c", "HNSW")));
+      upsert(h.port(), "c", vectors(1, 50), 0);
+    }
+    Path root = dataDir.resolve("c");
+    String before = Files.readString(root.resolve(CreateRequestFile.FILE_NAME));
+    var other =
+        JSON.readValue(
+            "{\"name\":\"c\",\"dimension\":8,\"metric\":\"EUCLIDEAN\",\"indexType\":\"FLAT\"}",
+            com.integrallis.vectors.server.dto.CreateCollectionRequest.class);
+    org.assertj.core.api.Assertions.assertThatThrownBy(() -> CreateRequestFile.write(root, other))
+        .isInstanceOf(java.io.IOException.class);
+    assertThat(Files.readString(root.resolve(CreateRequestFile.FILE_NAME))).isEqualTo(before);
+  }
+
+  /** A generation directory alone, without its CURRENT pointer, still belongs to a collection. */
+  @Test
+  void aCreateDoesNotClaimGenerationsWithoutACurrentPointer(@TempDir Path dataDir)
+      throws Exception {
+    try (var h = VectorsServer.start(persistent(dataDir))) {
+      assertCreated(post(h.port(), "/v1/collections", createBody("c", "HNSW")));
+      upsert(h.port(), "c", vectors(1, 50), 0);
+    }
+    Path root = dataDir.resolve("c");
+    Files.delete(root.resolve("CURRENT"));
+    String before = Files.readString(root.resolve(CreateRequestFile.FILE_NAME));
+    try (var h = VectorsServer.start(persistent(dataDir))) {
+      assertThat(h.registry().get("c")).isEmpty();
+      var response = post(h.port(), "/v1/collections", createBody("c", "HNSW"));
+      assertThat(response.statusCode()).as(response.body()).isEqualTo(409);
+      assertThat(response.body()).contains("no CURRENT pointer");
+    }
+    assertThat(Files.readString(root.resolve(CreateRequestFile.FILE_NAME))).isEqualTo(before);
+  }
+
+  /** A crash after the request was recorded but before the first generation may be retried. */
+  @Test
+  void aDirectoryHoldingOnlyARecordedRequestMayBeCreatedAgain(@TempDir Path dataDir)
+      throws Exception {
+    Path root = Files.createDirectories(dataDir.resolve("c"));
+    Files.writeString(
+        root.resolve(CreateRequestFile.FILE_NAME),
+        "{\"formatVersion\":1,\"request\":{\"name\":\"c\",\"dimension\":8,"
+            + "\"metric\":\"EUCLIDEAN\",\"indexType\":\"FLAT\"}}");
+    try (var h = VectorsServer.start(persistent(dataDir))) {
+      assertThat(h.registry().get("c")).isEmpty();
+      assertCreated(post(h.port(), "/v1/collections", createBody("c", "HNSW")));
+      upsert(h.port(), "c", vectors(1, 50), 0);
+    }
+    try (var h = VectorsServer.start(persistent(dataDir))) {
+      assertThat(h.registry().get("c").orElseThrow().config().hnswParams().m()).isEqualTo(8);
+    }
+  }
+
+  private static void copyTree(Path from, Path to) throws Exception {
+    try (var walk = Files.walk(from)) {
+      for (Path p : (Iterable<Path>) walk::iterator) {
+        Path target = to.resolve(from.relativize(p).toString());
+        if (Files.isDirectory(p)) {
+          Files.createDirectories(target);
+        } else {
+          Files.copy(p, target);
+        }
+      }
+    }
+  }
+
   private static ServerConfig persistent(Path dataDir) {
     return new ServerConfig(0, dataDir.toAbsolutePath(), 64, 5);
   }
