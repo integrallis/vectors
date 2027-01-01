@@ -18,19 +18,32 @@ package com.integrallis.vectors.server;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ArrayNode;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.integrallis.vectors.db.VectorCollectionBuilder;
+import com.integrallis.vectors.db.VectorCollectionConfig;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.nio.file.Path;
 import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Random;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 /**
  * {@code hnswSeed} and {@code hnswDeterministicParallelBuild} reach the collection over HTTP
  * (#278).
  */
 class HnswSeedAndDeterministicBuildTest {
+
+  private static final ObjectMapper JSON = ObjectMapperHolder.shared();
+  private static final int DIM = 16;
 
   @Test
   void seedAndDeterministicBuildAreAppliedWhenSet() throws Exception {
@@ -63,10 +76,106 @@ class HnswSeedAndDeterministicBuildTest {
     }
   }
 
+  /**
+   * The blocker from the #289 review: a restarted server rebuilt the collection without the
+   * deterministic flag or the thread count, and the next append built a different graph.
+   */
+  @Test
+  void deterministicBuildSurvivesRestart(@TempDir Path restartedDir, @TempDir Path twinDir)
+      throws Exception {
+    String create =
+        "{\"name\":\"c\",\"dimension\":"
+            + DIM
+            + ",\"metric\":\"EUCLIDEAN\",\"indexType\":\"HNSW\",\"hnswSeed\":42,"
+            + "\"hnswDeterministicParallelBuild\":true,\"hnswBuildThreads\":4}";
+    VectorCollectionConfig.HnswParams before;
+    try (var h = VectorsServer.start(persistent(restartedDir))) {
+      assertCreated(post(h.port(), create));
+      upsert(h.port(), vectors(1, 1500), 0);
+      before = h.registry().get("c").orElseThrow().config().hnswParams();
+    }
+    String restarted;
+    try (var h = VectorsServer.start(persistent(restartedDir))) {
+      assertThat(h.registry().get("c").orElseThrow().config().hnswParams()).isEqualTo(before);
+      upsert(h.port(), vectors(2, 300), 1500);
+      restarted = results(h.port());
+    }
+    String twin;
+    try (var h = VectorsServer.start(persistent(twinDir))) {
+      assertCreated(post(h.port(), create));
+      upsert(h.port(), vectors(1, 1500), 0);
+      upsert(h.port(), vectors(2, 300), 1500);
+      twin = results(h.port());
+    }
+    assertThat(restarted).isEqualTo(twin);
+  }
+
+  private static ServerConfig persistent(Path dataDir) {
+    return new ServerConfig(0, dataDir.toAbsolutePath(), 64, 5);
+  }
+
+  private static void assertCreated(HttpResponse<String> response) {
+    assertThat(response.statusCode()).as(response.body()).isEqualTo(201);
+  }
+
+  private static float[][] vectors(long seed, int n) {
+    Random random = new Random(seed);
+    float[][] out = new float[n][DIM];
+    for (float[] v : out) {
+      for (int i = 0; i < DIM; i++) {
+        v[i] = (float) random.nextGaussian();
+      }
+    }
+    return out;
+  }
+
+  private static void upsert(int port, float[][] vectors, int firstId) throws Exception {
+    ObjectNode body = JSON.createObjectNode();
+    ArrayNode docs = body.putArray("documents");
+    for (int i = 0; i < vectors.length; i++) {
+      ObjectNode doc = docs.addObject();
+      doc.put("id", "d" + (firstId + i));
+      ArrayNode vector = doc.putArray("vector");
+      for (float x : vectors[i]) {
+        vector.add(x);
+      }
+    }
+    var response = post(port, "/v1/collections/c/documents", JSON.writeValueAsString(body));
+    assertThat(response.statusCode()).as(response.body()).isEqualTo(200);
+  }
+
+  /** Top-10 ids and scores for 100 fixed queries, one line per query. */
+  private static String results(int port) throws Exception {
+    List<String> lines = new ArrayList<>();
+    for (float[] query : vectors(999, 100)) {
+      ObjectNode body = JSON.createObjectNode();
+      ArrayNode vector = body.putArray("queryVector");
+      for (float x : query) {
+        vector.add(x);
+      }
+      body.put("k", 10);
+      body.put("efSearch", 10);
+      var response = post(port, "/v1/collections/c/search", JSON.writeValueAsString(body));
+      assertThat(response.statusCode()).as(response.body()).isEqualTo(200);
+      StringBuilder line = new StringBuilder();
+      for (JsonNode hit : JSON.readTree(response.body()).get("hits")) {
+        line.append(hit.get("id").asText()).append(':').append(hit.get("score").asDouble());
+        line.append(',');
+      }
+      lines.add(line.toString());
+    }
+    return String.join("\n", lines);
+  }
+
   private static HttpResponse<String> post(int port, String body) throws Exception {
+    return post(port, "/v1/collections", body);
+  }
+
+  private static HttpResponse<String> post(int port, String path, String body) throws Exception {
     HttpClient client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build();
     return client.send(
-        HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + "/v1/collections"))
+        HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + path))
+            .timeout(Duration.ofSeconds(60))
             .header("Content-Type", "application/json")
             .POST(HttpRequest.BodyPublishers.ofString(body))
             .build(),
