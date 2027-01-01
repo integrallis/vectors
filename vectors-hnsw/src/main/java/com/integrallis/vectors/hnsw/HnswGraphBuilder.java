@@ -152,8 +152,8 @@ public final class HnswGraphBuilder {
         NeighborArray nList = graph.getNeighbors(neighborId, layer);
         nList.insert(nodeId, score);
 
-        // Prune if over limit. Result consumed immediately via copyFrom — reuse scratch. Layer 0
-        // never drops a parent edge, so no record loses its last path from the entry (#224).
+        // Prune if over limit. Result consumed immediately via copyFrom — reuse scratch. At layer 0
+        // a dropped parent edge is recorded and repaired below (#224).
         if (nList.size() > maxConn) {
           if (layer == 0) {
             tree.prune(
@@ -182,6 +182,7 @@ public final class HnswGraphBuilder {
     }
 
     // No neighbour kept the backlink: re-add it to the nearest one with room.
+    tree.repair(graph, vectors, similarityFunction);
     tree.attachRemaining(graph, nodeId, nodeId + 1, vectors, similarityFunction);
 
     // Update entry point if this node has a higher level; the old entry stays reachable from it.

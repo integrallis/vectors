@@ -96,3 +96,22 @@ qualify the candidate.
 - `HnswGraphMerger.merge` output. It is a fresh graph with no tree, so a later append derives one,
   but a merged graph that is only searched is not repaired.
 - Deterministic builds across JVMs (#231) and SIMD rounding (#237).
+
+## Amendment v2 (registered after v1 was rejected, before any v2 data)
+
+v1 (afd9fe49) failed the retrieval gate; its raw data is under `raw/v1/`, reproduced by
+`python3 summarize.py v1`. Reachability held in every cell, but keeping parent edges through every
+prune changed about 7,000 layer-0 edges per GloVe graph. It lost 15 hits of 19,200 in the paired
+arm (14 cells lower, none higher), and one deterministic cell lost 4 hits.
+
+v2 changes the mechanism, not the gates. Pruning is left exactly as Algorithm 4 makes it. A prune
+that drops a parent edge records the orphaned record. After each insertion pass (each batch in
+deterministic mode, each insert in the sequential builder), every orphan is re-parented to an
+out-neighbour that already has an edge back to it and whose ancestor chain is intact and avoids
+the orphan. An edge is re-added (at the old parent, or the first node below it with room) only
+when no such neighbour exists. Adoption, entry re-rooting and loaded-graph derivation are
+unchanged.
+
+v2 runs the same harness, arms, inputs, gates and stop rules into `raw/v2/`
+(`python3 summarize.py v2`). The append probe runs on v2 only, into `raw/v2/append-laptop/`. If v2
+fails a gate, it is reported as failed. No further variant will be measured under this record.

@@ -31,15 +31,23 @@ import java.util.Arrays;
  *
  * <p>The repair is local. Every record except the root has one <em>parent</em>: a node whose
  * layer-0 list holds an edge to it. Parent pointers form a tree rooted at the entry point, so every
- * record with a parent is reachable. Pruning may remove any edge except a parent edge, which is the
- * only change to Algorithm 4. A new record adopts the first neighbour whose list kept its backlink;
- * if none did, the backlink is re-added to the nearest attached neighbour that has room. Neither
- * step reads anything beyond the neighbour lists the insertion already touches, so an append does
- * no work proportional to the graph.
+ * record whose chain of parent edges is intact is reachable. Insertion prunes exactly as Algorithm
+ * 4 does; a prune that drops a parent edge only records the orphaned record. A new record adopts
+ * the first neighbour whose list kept its backlink. When an insertion pass ends, each orphan is
+ * given a new parent: an out-neighbour that already holds an edge back to it and does not hang
+ * below it. Only if none exists is an edge re-added, at the old parent or the first node below it
+ * with room; a new record that no neighbour kept is linked the same way. None of this reads more
+ * than the neighbour lists of the records concerned and their ancestor chains, so an append does no
+ * work proportional to the graph.
  *
- * <p>Capacity: a list holds at most {@code 2M} entries and a node never has more than {@code 2M}
- * children, so an over-full list always has an entry that is not a parent edge. A node whose list
- * is all children passes a new child down its subtree to the first node with room.
+ * <p>A first version kept parent edges through every prune instead. It also kept every record
+ * reachable, but it changed thousands of edges per graph and lost recall (rejected; see
+ * benchmark-results/2026-12-31-hnsw-local-reachability). This version leaves the pruned graph as
+ * Algorithm 4 made it and adds edges only where a record would otherwise be lost.
+ *
+ * <p>Capacity: a list holds at most {@code 2M} entries, so it never holds more than {@code 2M}
+ * children. A node whose list is all children passes a new child down its subtree to the first node
+ * with room.
  *
  * <p>Entry-point changes re-root the tree: the new entry gains a parent edge to the old root, which
  * reaches everything. A graph read from storage (or built by a release without this class) has no
@@ -48,10 +56,11 @@ import java.util.Arrays;
  * HnswGraph#setEntryNode} discards a tree whose root is no longer the entry, so a caller that moves
  * the entry directly gets a fresh derivation rather than a stale tree.
  *
- * <p>Threading: a parent pointer changes to {@code p} only while {@code p}'s lock is held (or in a
- * single-threaded phase), and pruning {@code p}'s list happens under the same lock, so a pruning
- * thread never misses one of its own children. Reads from other threads are acquire reads; a stale
- * read can only make a node look unattached, which sends it to the single-threaded fallback.
+ * <p>Threading: during a concurrent pass a parent pointer changes only from unattached to {@code
+ * p}, while {@code p}'s lock is held, and pruning {@code p}'s list happens under the same lock, so
+ * a pruning thread never misses one of its own orphans. Reads from other threads are acquire reads;
+ * a stale read can only make a node look unattached, which sends it to the single-threaded
+ * fallback. Repairs, re-rooting and derivation run single-threaded after the pass.
  */
 final class HnswReachabilityTree {
 
@@ -60,6 +69,10 @@ final class HnswReachabilityTree {
 
   private final int[] parent;
   private int root;
+  // Records whose parent edge a prune dropped since the last repair. Appended under the pruned
+  // node's lock by any worker; drained single-threaded.
+  private final java.util.concurrent.ConcurrentLinkedQueue<Integer> orphans =
+      new java.util.concurrent.ConcurrentLinkedQueue<>();
   // Edges this tree added to the graph (single-threaded phases only). Diagnostic.
   private long edgesAdded;
 
@@ -124,12 +137,120 @@ final class HnswReachabilityTree {
   }
 
   /**
-   * Diversity-prunes {@code owner}'s layer-0 list to {@code maxConn} entries without removing a
-   * parent edge. When the selector keeps every parent edge (the usual case) the result is exactly
-   * the selector's. Otherwise each dropped parent edge replaces the lowest-scoring kept entry that
-   * is not one.
+   * Diversity-prunes {@code owner}'s layer-0 list to {@code maxConn} entries exactly as the
+   * selector chooses, recording every record whose parent edge it dropped for {@link #repair}.
    */
   void prune(
+      int owner,
+      NeighborArray list,
+      int maxConn,
+      RandomAccessVectors vectors,
+      SimilarityFunction metric,
+      ExactScoreCache cache,
+      NeighborArray scratch) {
+    NeighborArray pruned =
+        NeighborSelector.selectDiverseWithScratch(
+            list, maxConn, vectors, metric, cache, scratch, null, null);
+    for (int i = 0; i < list.size(); i++) {
+      int node = list.node(i);
+      if (isChild(owner, node) && !pruned.contains(node)) {
+        recordOrphan(node);
+      }
+    }
+    list.copyFrom(pruned);
+  }
+
+  private void recordOrphan(int node) {
+    orphans.add(node);
+  }
+
+  /**
+   * Single-threaded: re-parents every record whose parent edge was pruned since the last call, in
+   * ordinal order. A record takes the first attached out-neighbour whose list holds an edge back to
+   * it and whose ancestor chain is intact and does not pass through the record. If no such
+   * neighbour exists once the other orphans are settled, an edge is re-added at the old parent or
+   * the first node below it with room.
+   *
+   * @return how many edges were added
+   */
+  int repair(HnswGraph graph, RandomAccessVectors vectors, SimilarityFunction metric) {
+    if (orphans.isEmpty()) {
+      return 0;
+    }
+    int[] pending = new int[orphans.size()];
+    int count = 0;
+    for (Integer node; (node = orphans.poll()) != null; ) {
+      if (count == pending.length) pending = Arrays.copyOf(pending, count * 2 + 1);
+      pending[count++] = node;
+    }
+    Arrays.sort(pending, 0, count);
+    var unresolved = new java.util.LinkedHashSet<Integer>();
+    for (int i = 0; i < count; i++) {
+      int node = pending[i];
+      int owner = parent[node];
+      if (owner != node && !graph.getNeighbors(owner, 0).contains(node)) {
+        unresolved.add(node);
+      }
+    }
+    int added = 0;
+    while (!unresolved.isEmpty()) {
+      boolean progress = false;
+      for (var it = unresolved.iterator(); it.hasNext(); ) {
+        int node = it.next();
+        int replacement = intactInNeighbour(graph, node, unresolved);
+        if (replacement >= 0) {
+          PARENT.setRelease(parent, node, replacement);
+          it.remove();
+          progress = true;
+        }
+      }
+      if (!progress) {
+        // No orphan left can be re-parented: restore the first one's edge from its parent's
+        // subtree. Its own subtree is unreachable from there, so the new edge cannot close a cycle.
+        int node = unresolved.iterator().next();
+        unresolved.remove(node);
+        link(graph, withRoom(graph, parent[node]), node, vectors, metric);
+        added++;
+      }
+    }
+    return added;
+  }
+
+  /**
+   * An out-neighbour of {@code node} that already holds an edge to it and whose parent chain
+   * reaches the root without meeting {@code node} or an unresolved orphan, or -1.
+   */
+  private int intactInNeighbour(HnswGraph graph, int node, java.util.Set<Integer> unresolved) {
+    NeighborArray out = graph.getNeighbors(node, 0);
+    for (int i = 0; i < out.size(); i++) {
+      int candidate = out.node(i);
+      if (candidate == node
+          || candidate >= graph.size()
+          || !attached(candidate)
+          || !graph.getNeighbors(candidate, 0).contains(node)) {
+        continue;
+      }
+      if (chainIsIntact(candidate, unresolved, graph.size())) {
+        return candidate;
+      }
+    }
+    return -1;
+  }
+
+  /** Walks {@code from}'s parent chain; false if it meets an unresolved orphan (or loops). */
+  private boolean chainIsIntact(int from, java.util.Set<Integer> unresolved, int limit) {
+    int current = from;
+    for (int steps = 0; current != root; steps++) {
+      if (steps > limit || unresolved.contains(current)) {
+        return false;
+      }
+      current = parent[current];
+    }
+    return true;
+  }
+
+  /** As {@link #prune}, but never removes a parent edge; for the single-threaded repair phases. */
+  private void pruneKeeping(
       int owner,
       NeighborArray list,
       int maxConn,
@@ -272,7 +393,7 @@ final class HnswReachabilityTree {
     }
     int limit = graph.maxConnections0();
     if (list.size() > limit) {
-      prune(owner, list, limit, vectors, metric, null, new NeighborArray(limit + 1));
+      pruneKeeping(owner, list, limit, vectors, metric, null, new NeighborArray(limit + 1));
     }
   }
 

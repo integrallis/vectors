@@ -55,26 +55,42 @@ class HnswReachabilityTreeTest {
   }
 
   @Test
-  void pruningKeepsParentEdgesTheSelectorWouldDrop() {
+  void pruningKeepsTheSelectorsChoiceAndRepairRestoresTheDroppedParentEdge() {
     // Rows on a line: 3 sits next to 0, so diversity selection from 0's list {1, 2, 3} keeps 3 and
-    // drops a farther node. Both 1 and 2 are only reachable through 0.
+    // drops 1. Both 1 and 2 are only reachable through 0, and 1 has no other in-edge.
     float[][] rows = {{0, 0}, {10, 0}, {-10, 0}, {0.5f, 0}};
+    var vectors = new InMemoryVectors(rows);
     HnswGraph graph = graph(1, new int[][] {{1, 2}, {}, {}, {}}, rows);
-    HnswReachabilityTree tree = HnswReachabilityTree.of(graph, new InMemoryVectors(rows), METRIC);
+    HnswReachabilityTree tree = HnswReachabilityTree.of(graph, vectors, METRIC);
     NeighborArray list = graph.getNeighbors(0, 0);
     list.insert(3, METRIC.compare(rows[0], rows[3]));
-
     NeighborArray unguarded = new NeighborArray(3);
-    unguarded.copyFrom(
-        NeighborSelector.selectDiverse(list, 2, new InMemoryVectors(rows), METRIC, null));
+    unguarded.copyFrom(NeighborSelector.selectDiverse(list, 2, vectors, METRIC, null));
     assertThat(unguarded.contains(1) && unguarded.contains(2))
         .as("the plain selector drops a parent edge here, or this test proves nothing")
         .isFalse();
 
-    tree.prune(0, list, 2, new InMemoryVectors(rows), METRIC, null, new NeighborArray(3));
-    assertThat(list.size()).isEqualTo(2);
-    assertThat(list.contains(1)).isTrue();
-    assertThat(list.contains(2)).isTrue();
+    tree.prune(0, list, 2, vectors, METRIC, null, new NeighborArray(3));
+    assertThat(edges(graph)[0]).containsExactly(unguarded.node(0), unguarded.node(1));
+    assertThat(tree.repair(graph, vectors, METRIC)).isEqualTo(1);
+    assertReachable(graph);
+  }
+
+  @Test
+  void repairReparentsThroughAnExistingEdgeBeforeAddingOne() {
+    // 0 -> {1, 2}, 2 -> {1}, 1 -> {2}: 1's parent is 0. Dropping 0 -> 1 leaves 2 -> 1 intact.
+    float[][] rows = {{0, 0}, {10, 0}, {-10, 0}, {0.5f, 0}};
+    var vectors = new InMemoryVectors(rows);
+    HnswGraph graph = graph(1, new int[][] {{1, 2}, {2}, {1}, {}}, rows);
+    HnswReachabilityTree tree = HnswReachabilityTree.of(graph, vectors, METRIC);
+    long before = tree.edgesAdded();
+    NeighborArray list = graph.getNeighbors(0, 0);
+    list.insert(3, METRIC.compare(rows[0], rows[3]));
+    tree.prune(0, list, 2, vectors, METRIC, null, new NeighborArray(3));
+    assertThat(list.contains(1)).isFalse();
+    assertThat(tree.repair(graph, vectors, METRIC)).isZero();
+    assertThat(tree.edgesAdded()).isEqualTo(before);
+    assertReachable(graph);
   }
 
   @Test

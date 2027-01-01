@@ -247,6 +247,7 @@ public final class ConcurrentHnswGraphBuilder {
         prefetcher = null;
       }
     }
+    tree.repair(graph, vectors, similarityFunction);
     tree.attachRemaining(graph, 0, n, vectors, similarityFunction);
     return graph;
   }
@@ -546,6 +547,7 @@ public final class ConcurrentHnswGraphBuilder {
         exec.close();
       }
     }
+    tree.repair(graph, vectors, similarityFunction);
     tree.attachRemaining(graph, firstNewOrdinal, n, vectors, similarityFunction);
 
     // Promote a taller appended node to entry now that it is connected.
@@ -683,6 +685,7 @@ public final class ConcurrentHnswGraphBuilder {
         if (tree.tryAdopt(target, graph.getNeighbors(target, 0), begin + i)) break;
       }
     }
+    tree.repair(graph, vectors, similarityFunction);
     tree.attachRemaining(graph, begin, end, vectors, similarityFunction);
   }
 
@@ -980,8 +983,9 @@ public final class ConcurrentHnswGraphBuilder {
   }
 
   /**
-   * Diversity-prunes {@code owner}'s list on {@code layer}. Layer 0 keeps parent edges (#224);
-   * upper layers need no such guard, because search reaches every node at layer 0.
+   * Diversity-prunes {@code owner}'s list on {@code layer}. At layer 0 a dropped parent edge is
+   * recorded for the repair after the pass (#224); upper layers need no such bookkeeping, because
+   * search reaches every node at layer 0.
    */
   private void prune(
       int owner,

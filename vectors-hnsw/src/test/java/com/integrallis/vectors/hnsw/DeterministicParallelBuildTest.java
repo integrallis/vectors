@@ -226,11 +226,11 @@ class DeterministicParallelBuildTest {
 
   /**
    * SHA-256 of {@link #dump} for {@link #goldenGraphPinsTheReverseEdgeOrder}, scalar provider.
-   * Re-derived for #224: pruning now keeps each record's parent edge and a promoted entry gains an
-   * edge to the previous one when it lacks one, which changes which edges a prune drops.
+   * Re-derived for #224: after each batch, a record whose last path from the entry was pruned gets
+   * an edge back, and a promoted entry gains an edge to the previous one when it lacks one.
    */
   private static final String GOLDEN_DIGEST =
-      "ad5a4b64f271356f6288efded425464224dba1ba8b63f8b555e3881bbd8add6a";
+      "6cd4b31f0c654ec5c408bc4027b22f50a1d069e877ef68e42f865e4dad5d6883";
 
   @Test
   void entryPointIsTheFirstNodeOfTheGreatestLevel() {
