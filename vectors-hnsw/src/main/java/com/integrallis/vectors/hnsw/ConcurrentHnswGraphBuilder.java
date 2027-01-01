@@ -76,6 +76,10 @@ public final class ConcurrentHnswGraphBuilder {
   // Volatile: set by the caller thread, read by build methods that may run elsewhere.
   private volatile boolean deterministic;
 
+  // Deterministic-mode tuning (#277), package-private until a frozen protocol qualifies a value.
+  private volatile double batchCapFraction = BATCH_CAP_FRACTION;
+  private volatile int intraBatchCandidates;
+
   // Fused bulk scoring is safe only when the backing store returns stable vector references.
   private final boolean useBulk;
   // Zero-copy segment scoring: when the store exposes stable mmap slices (MappedBuildVectors),
@@ -148,6 +152,36 @@ public final class ConcurrentHnswGraphBuilder {
    */
   public ConcurrentHnswGraphBuilder deterministic(boolean enabled) {
     this.deterministic = enabled;
+    return this;
+  }
+
+  /**
+   * Deterministic mode only: the batch cap θ as a fraction of the node count, in {@code (0, 1]}.
+   * Default {@value #BATCH_CAP_FRACTION}. Package-private tuning for #277.
+   *
+   * @return this builder
+   */
+  ConcurrentHnswGraphBuilder batchCapFraction(double fraction) {
+    if (!(fraction > 0.0 && fraction <= 1.0)) {
+      throw new IllegalArgumentException("batchCapFraction must be in (0, 1]: " + fraction);
+    }
+    this.batchCapFraction = fraction;
+    return this;
+  }
+
+  /**
+   * Deterministic mode only: how many batch mates each node may add to its candidates before
+   * diversity selection, chosen by exact score among the batch mates that selected one of the same
+   * snapshot neighbours. Default 0 (off): nodes in one batch do not see each other. Package-private
+   * tuning for #277.
+   *
+   * @return this builder
+   */
+  ConcurrentHnswGraphBuilder intraBatchCandidates(int candidates) {
+    if (candidates < 0) {
+      throw new IllegalArgumentException("intraBatchCandidates must be >= 0: " + candidates);
+    }
+    this.intraBatchCandidates = candidates;
     return this;
   }
 
@@ -588,7 +622,7 @@ public final class ConcurrentHnswGraphBuilder {
    */
   private void insertBatched(
       HnswGraph graph, int from, int n, int parallelism, ExecutorService providedExecutor) {
-    int theta = (int) Math.max(1L, (long) Math.floor(BATCH_CAP_FRACTION * n));
+    int theta = (int) Math.max(1L, (long) Math.floor(batchCapFraction * n));
     int maxNbrs = graph.maxConnections0() + 1;
     var threadCtx =
         ThreadLocal.withInitial(
@@ -646,6 +680,8 @@ public final class ConcurrentHnswGraphBuilder {
       HnswReachabilityTree tree) {
     int count = end - begin;
     NeighborArray[][] selected = new NeighborArray[count][];
+    int intra = intraBatchCandidates;
+    NeighborArray[][] beams = intra > 0 ? new NeighborArray[count][] : null;
 
     // Phase A: every node of the batch searches the snapshot. Nothing writes the graph meanwhile.
     forEachIndex(
@@ -660,7 +696,18 @@ public final class ConcurrentHnswGraphBuilder {
                     entry,
                     entryLevel,
                     graph,
-                    threadCtx.get()));
+                    threadCtx.get(),
+                    beams == null
+                        ? null
+                        : (beams[i] = new NeighborArray[graph.nodeLevel(begin + i) + 1])));
+
+    // Phase A2 (#277, off by default): batch mates as candidates. Reads only Phase A's output.
+    if (beams != null) {
+      int topLayer = Math.min(entryLevel, maxLevelOf(graph, begin, end));
+      for (int layer = 0; layer <= topLayer; layer++) {
+        addBatchMates(graph, begin, selected, beams, layer, intra, exec, threads, threadCtx);
+      }
+    }
 
     // Phase B1: forward edges. Each node writes only its own lists.
     for (int i = 0; i < count; i++) {
@@ -705,7 +752,13 @@ public final class ConcurrentHnswGraphBuilder {
    * stay {@code null}, as in sequential insertion.
    */
   private NeighborArray[] searchSnapshot(
-      int nodeId, int level, int entry, int entryLevel, HnswGraph graph, WorkContext ctx) {
+      int nodeId,
+      int level,
+      int entry,
+      int entryLevel,
+      HnswGraph graph,
+      WorkContext ctx,
+      NeighborArray[] beamsOut) {
     float[] query = insertionQuery(nodeId, ctx);
     if (useSegments) {
       MemorySegment.copy(query, 0, ctx.queryScratchSeg, ValueLayout.JAVA_FLOAT, 0L, dimension);
@@ -721,6 +774,12 @@ public final class ConcurrentHnswGraphBuilder {
       NeighborArray found =
           searchLayerConcurrent(
               query, entryPoints, efConstruction, layer, graph, null, ctx, nodeId);
+      if (beamsOut != null) {
+        // The search reuses its result buffer; keep a copy, with room for the batch mates.
+        NeighborArray beam = new NeighborArray(found.size() + intraBatchCandidates);
+        beam.copyFrom(found);
+        beamsOut[layer] = beam;
+      }
       out[layer] = NeighborSelector.selectDiverse(found, maxConn, vectors, similarityFunction);
       entryPoints = topNodes(found, Math.min(efConstruction, found.size()));
     }
@@ -796,6 +855,98 @@ public final class ConcurrentHnswGraphBuilder {
             }
           }
         });
+  }
+
+  /**
+   * Re-selects every batch node's neighbours on {@code layer} from its snapshot beam plus up to
+   * {@code k} batch mates: those that selected one of the same snapshot neighbours, visited in the
+   * node's selection order and then in ordinal order, at most {@code 4k} of them, kept by exact
+   * score. Candidates come from Phase A's selections only, so the result does not depend on the
+   * order nodes are processed in, nor on the thread count.
+   */
+  private void addBatchMates(
+      HnswGraph graph,
+      int begin,
+      NeighborArray[][] selected,
+      NeighborArray[][] beams,
+      int layer,
+      int k,
+      ExecutorService exec,
+      int threads,
+      ThreadLocal<WorkContext> threadCtx) {
+    int total = 0;
+    for (NeighborArray[] perLayer : selected) {
+      if (layer < perLayer.length && perLayer[layer] != null) total += perLayer[layer].size();
+    }
+    if (total == 0) {
+      return;
+    }
+    // (target, batch index) pairs sorted: each target's selecting batch nodes in ordinal order.
+    long[] keys = new long[total];
+    int e = 0;
+    for (int i = 0; i < selected.length; i++) {
+      NeighborArray[] perLayer = selected[i];
+      if (layer >= perLayer.length || perLayer[layer] == null) continue;
+      NeighborArray forward = perLayer[layer];
+      for (int j = 0; j < forward.size(); j++) keys[e++] = ((long) forward.node(j) << 32) | i;
+    }
+    Arrays.parallelSort(keys);
+    int maxConn = (layer == 0) ? graph.maxConnections0() : maxConnections;
+    int budget = 4 * k;
+    NeighborArray[] reselected = new NeighborArray[selected.length];
+    forEachIndex(
+        exec,
+        threads,
+        selected.length,
+        i -> {
+          NeighborArray[] perLayer = selected[i];
+          if (layer >= perLayer.length || perLayer[layer] == null) return;
+          WorkContext ctx = threadCtx.get();
+          int nodeId = begin + i;
+          float[] query = insertionQuery(nodeId, ctx);
+          if (useSegments) {
+            MemorySegment.copy(
+                query, 0, ctx.queryScratchSeg, ValueLayout.JAVA_FLOAT, 0L, dimension);
+          }
+          NeighborArray mates = new NeighborArray(k);
+          int[] seen = new int[budget];
+          int scanned = 0;
+          NeighborArray forward = perLayer[layer];
+          for (int j = 0; j < forward.size() && scanned < budget; j++) {
+            long target = forward.node(j);
+            int at = lowerBound(keys, target << 32);
+            for (; at < keys.length && (keys[at] >>> 32) == target && scanned < budget; at++) {
+              int mate = (int) keys[at];
+              if (mate == i || contains(seen, scanned, mate)) continue;
+              seen[scanned++] = mate;
+              mates.insert(begin + mate, scoreNode(query, ctx, begin + mate));
+            }
+          }
+          if (mates.size() == 0) return;
+          NeighborArray beam = beams[i][layer];
+          for (int j = 0; j < mates.size(); j++) beam.insert(mates.node(j), mates.score(j));
+          reselected[i] =
+              NeighborSelector.selectDiverse(beam, maxConn, vectors, similarityFunction);
+        });
+    for (int i = 0; i < selected.length; i++) {
+      if (reselected[i] != null) selected[i][layer] = reselected[i];
+    }
+  }
+
+  private static int lowerBound(long[] sorted, long key) {
+    int lo = 0;
+    int hi = sorted.length;
+    while (lo < hi) {
+      int mid = (lo + hi) >>> 1;
+      if (sorted[mid] < key) lo = mid + 1;
+      else hi = mid;
+    }
+    return lo;
+  }
+
+  private static boolean contains(int[] values, int size, int value) {
+    for (int i = 0; i < size; i++) if (values[i] == value) return true;
+    return false;
   }
 
   /** Runs {@code body} for every index in {@code [0, count)}, inline or split across the pool. */
