@@ -18,7 +18,11 @@ All notable changes to java-vectors are documented here.
   uses, now also reconnects survivors that deletions cut off.
 
   Graphs are no longer identical to 0.1.52's for the same seed, data, `M`, `efConstruction` and
-  metric, wherever a record would have been stranded or an entry point moved. Seeded builds remain
+  metric wherever an entry point moved, or a prune removed a record's parent edge and none of its
+  out-neighbours held an edge back to take over. In that case an edge is added even if the record
+  was still reachable by some other path, and later insertions see a different graph. The #224
+  review measured 3,496 differing edges with 0 stranded records on a deterministic GloVe-60k
+  build. Seeded builds remain
   reproducible within this release. A graph without this bookkeeping, one read from storage or
   built by an earlier release, gets one traversal of the whole graph on its first append in a
   process. That traversal visits every record's layer-0 list once, and later appends to the same

@@ -90,8 +90,9 @@ The added traversal is within the noise of this loaded host. That is not a quali
 ## Repair depth (measured by the #279 reviewer, not reproduced here)
 
 `repair` walks each orphan candidate's ancestor chain. The review reported chain depths of 29–285
-on realistic data and about n for an ordered (sorted) insert. So a single repair can cost O(n) in
-the adversarial case, although it touches only orphans. This record has no measurement of its own.
+on realistic data. Depth reached about n only for collinear points inserted in order along their
+line; GloVe inserted in similarity-sorted order reached depth 50. So a single repair can cost
+O(n) in that adversarial collinear case, although it touches only orphans. This record has no measurement of its own.
 
 ## What this does not test
 
