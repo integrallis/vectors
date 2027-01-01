@@ -168,3 +168,16 @@ Box:         one ccx33, fsn1, EUR 0.2612/h, ~1h45m, delete-by +4 h.
 Arms:   mainA=3dd5b659 mainB=3dd5b659 det=fc1464f2 prov=1c98c8fb tests=a4cc79c5. ROUNDS=3 FORKS=5.
 Box:    one ccx33, fsn1, EUR 0.2612/h, expected ~2h45m, delete-by +5 h. Delete only the ids below.
 ```
+- 2027-01-01T03:56:29Z inventory before creation: 0 servers, 0 firewalls, 0 volumes. Dedicated slot claimed.
+- 2027-01-01T03:56:39Z server vectors-237-r7 created: id 184137326, ccx33, fsn1, IPv4 138.199.149.116, firewall 12553463 (TCP/22 from the operator /32), delete-by=2027-01-02-0500Z. Identity guard: delete only 184137326 and 12553463.
+- 2027-01-01T03:57:19Z OpenJDK 25 installed, public clone at bc72cda8, run-arms.sh started (mainA/mainB/det/prov/tests, ROUNDS=3 FORKS=5).
+- 2027-01-01T07:05:42Z artifacts copied back to vps-ccx33-round7/; server 184137326 deleted in the same command.
+- 2027-01-01T07:05:56Z firewall 12553463 deleted. Re-audit: neither remains. Dedicated slot released.
+
+## Round 8: hypothesis test (old harness) plus final table (fixed harness), one ccx33 (protocol in README)
+
+```
+Part A: run-arms.sh@bc72cda8, ARMS main=M det=M default=M (M = 3dd5b659), ROUNDS=3 FORKS=5.
+Part B: run-arms.sh@<head> (fixed-width dirs), ARMS mainA=M mainB=M default=<head> det=<head>@-Dvectors.deterministicScores=true.
+Box:    one ccx33, EUR 0.2612/h, expected ~4h30m, delete-by +7 h.
+```

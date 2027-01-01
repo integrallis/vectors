@@ -4,6 +4,11 @@
 #
 # Usage: ARMS="main=<sha> pr=<sha> candB=<sha> candA=<sha>" ROUNDS=3 FORKS=5 ./run-arms.sh <output_dir>
 # An arm may carry one extra fork JVM option after '@', e.g. det=<sha>@-Dvectors.deterministicScores=true
+#
+# Every arm builds and runs from a worktree of the same path length (arm01, arm02, ...), so the fork
+# command lines differ only in the optional JVM option. Round 7 found that the earlier layout, which
+# used the arm name as the directory, moved large-dim dot/L2 throughput by up to 16% between byte-
+# identical jars (README, rounds 7-8). Arm names are used only for output files.
 set -euo pipefail
 ARMS="${ARMS:?}"; ROUNDS="${ROUNDS:-3}"; FORKS="${FORKS:-5}"
 OUT="${1:?output dir}"; mkdir -p "$OUT"
@@ -21,16 +26,22 @@ REPO="$(git rev-parse --show-toplevel)"
   echo "Rounds: $ROUNDS  Forks/round: $FORKS  Warmup: 3x1s  Measurement: 5x1s"
 } > "$OUT/META.txt"
 WT="$(mktemp -d)"
-trap 'for arm in $ARMS; do git -C "$REPO" worktree remove --force "$WT/${arm%%=*}" 2>/dev/null || true; done' EXIT
+trap 'for d in "$WT"/arm*; do git -C "$REPO" worktree remove --force "$d" 2>/dev/null || true; done' EXIT
+dir_of() { # arm name -> fixed-width worktree directory
+  local i=0 arm
+  for arm in $ARMS; do i=$((i + 1)); if [ "${arm%%=*}" = "$1" ]; then printf '%s/arm%02d' "$WT" "$i"; return; fi; done
+  return 1
+}
 for arm in $ARMS; do
-  name=${arm%%=*}; spec=${arm#*=}; ref=${spec%%@*}
-  git -C "$REPO" worktree add --detach "$WT/$name" "$ref" >/dev/null
-  (cd "$WT/$name" && ./gradlew :vectors-bench:jmhJar --no-daemon -q --max-workers=2)
+  name=${arm%%=*}; spec=${arm#*=}; ref=${spec%%@*}; dir=$(dir_of "$name")
+  git -C "$REPO" worktree add --detach "$dir" "$ref" >/dev/null
+  (cd "$dir" && ./gradlew :vectors-bench:jmhJar --no-daemon -q --max-workers=2)
+  echo "Arm $name directory: $dir" >> "$OUT/META.txt"
 done
 JVM="--add-modules jdk.incubator.vector -Xmx8g -Xms8g -XX:+AlwaysPreTouch -XX:+UseG1GC -XX:MaxGCPauseMillis=100"
 run() { # name round bench include params...
   local name=$1 round=$2 bench=$3 include=$4; shift 4
-  local jar extra=""; jar="$(ls "$WT/$name"/vectors-bench/build/libs/*-jmh.jar | head -1)"
+  local jar extra=""; jar="$(ls "$(dir_of "$name")"/vectors-bench/build/libs/*-jmh.jar | head -1)"
   for arm in $ARMS; do
     spec=${arm#*=}
     if [ "${arm%%=*}" = "$name" ] && [ "$spec" != "${spec#*@}" ]; then extra=" ${spec#*@}"; fi
