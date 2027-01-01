@@ -138,8 +138,17 @@ class DefaultScoreKernelsMatchMainTest {
               "matVecDot([F[[F[FI)V",
               "6237c1f22434f73eaced8f344fcfbf29385659fdb68d7d92551ee2b09de0c543"),
           Map.entry(
+              "matVecSquaredL2([F[Ljava/lang/foreign/MemorySegment;I[FI)V",
+              "0fd53161fdc943f3f59d84e24aa12f15c8fc772c646c05cbd24e3834efd32760"),
+          Map.entry(
+              "matVecSquaredL2([F[[F[FI)V",
+              "a46025c97cf89c8a74c5d3067fcdfc01b4d792f255102d820bec30c08a30771e"),
+          Map.entry(
               "reduceAdd(Ljdk/incubator/vector/FloatVector;)F",
               "2c83d9c21671045e381ec702724a9a5ce178f6405a5d6dfcc9b85a483cf6c10b"),
+          Map.entry(
+              "reduceFloatLanes(Ljdk/incubator/vector/FloatVector;)F",
+              "6ea206d5666176b8a4dd74997a071fae240beb38d0aaa0fbc74b969d7e85c45f"),
           Map.entry(
               "squareDistance(Ljava/lang/foreign/MemorySegment;Ljava/lang/foreign/MemorySegment;I)F",
               "0eb6324e3810216ee80c772b43552df9ee18830e608c1c7a4b386cd090b0851f"),
@@ -152,6 +161,9 @@ class DefaultScoreKernelsMatchMainTest {
           Map.entry(
               "squareDistanceBody([FI[FII)F",
               "0fd9f44330072dc3bd9a5a02b0450c081769a57e14ebb3fb096a666a3fbd439f"),
+          Map.entry(
+              "squaredL2ArraySeg([FLjava/lang/foreign/MemorySegment;II)F",
+              "1c90325c1d27a8cb3c25953eda53031210b86349e5ace49639d826d3a7d1478e"),
           Map.entry(
               "sum([F)F", "150916b84a919626047a4d2b9e3ac188eb00c28fec56e42516c6fd6c88ae4d8a"));
 

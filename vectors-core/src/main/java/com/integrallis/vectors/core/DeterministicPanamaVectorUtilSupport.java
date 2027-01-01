@@ -37,6 +37,10 @@ import jdk.incubator.vector.VectorShuffle;
  * lane reads. Everything else, including the integer, packed int4, binary and GGUF kernels, is
  * delegated to the default provider unchanged.
  *
+ * <p>Every batch kernel scores each row with the matching single-pair kernel, so a pair scores the
+ * same bits through {@code batchDotProduct}, {@code batchSquaredL2}, {@code batchCosine} or {@code
+ * batchCosineWithQueryNorm} as through its single-pair form (#275).
+ *
  * <p>The bits are stable across JIT tiers. They still depend on the vector width ({@code
  * -Dvectors.maxBits}) and the CPU, as the default's do.
  *
@@ -44,7 +48,9 @@ import jdk.incubator.vector.VectorShuffle;
  * 15 JMH forks per arm:
  *
  * <ul>
- *   <li>the fused {@code batchDotProduct} took 1.24x main's time at dim=128 and 1.04x at dim=768;
+ *   <li>the fused {@code batchDotProduct} took 1.24x main's time at dim=128 and 1.04x at dim=768,
+ *       measured before the batch kernels moved to row-by-row scoring (#275), which has not been
+ *       re-measured;
  *   <li>cosine was slower only at dims 384 and 768, by up to 6.8%;
  *   <li>dot was 3.5-6.6% slower at dims 100-768;
  *   <li>L2 was slower only at dim=100.
@@ -723,420 +729,39 @@ final class DeterministicPanamaVectorUtilSupport implements VectorUtilSupport {
     return res;
   }
 
-  /**
-   * SIMD 4-row-unrolled fused GEMV for dot product.
-   *
-   * <p>For each group of 4 rows the inner dimension loop loads one SIMD chunk of {@code query}
-   * <em>once</em> and multiplies it with the corresponding chunk of all 4 rows simultaneously. This
-   * cuts query memory traffic by 4× vs calling {@link #dotProduct} per row and saturates 4 FMA
-   * execution ports with independent chains.
-   *
-   * <p>Rows that do not form a full group of 4 fall back to {@link #dotProduct}.
-   */
+  // #275: each row is scored by the single-pair kernel, so batch and single-pair bits agree.
   @Override
   public void matVecDot(float[] query, float[][] matrix, float[] out, int numRows) {
-    int dim = query.length;
-    int rowGroup = numRows & ~3;
-    int limit = FLOAT_SPECIES.loopBound(dim);
-
-    for (int r = 0; r < rowGroup; r += 4) {
-      float[] r0 = matrix[r], r1 = matrix[r + 1], r2 = matrix[r + 2], r3 = matrix[r + 3];
-      FloatVector acc0 = FloatVector.zero(FLOAT_SPECIES);
-      FloatVector acc1 = FloatVector.zero(FLOAT_SPECIES);
-      FloatVector acc2 = FloatVector.zero(FLOAT_SPECIES);
-      FloatVector acc3 = FloatVector.zero(FLOAT_SPECIES);
-
-      for (int i = 0; i < limit; i += FLOAT_SPECIES.length()) {
-        FloatVector qv = FloatVector.fromArray(FLOAT_SPECIES, query, i);
-        acc0 = fma(qv, FloatVector.fromArray(FLOAT_SPECIES, r0, i), acc0);
-        acc1 = fma(qv, FloatVector.fromArray(FLOAT_SPECIES, r1, i), acc1);
-        acc2 = fma(qv, FloatVector.fromArray(FLOAT_SPECIES, r2, i), acc2);
-        acc3 = fma(qv, FloatVector.fromArray(FLOAT_SPECIES, r3, i), acc3);
-      }
-
-      float s0 = fixedSum(acc0);
-      float s1 = fixedSum(acc1);
-      float s2 = fixedSum(acc2);
-      float s3 = fixedSum(acc3);
-
-      // Scalar tail (remaining elements after SIMD loop bound)
-      for (int i = limit; i < dim; i++) {
-        float q = query[i];
-        s0 = MathUtil.fma(q, r0[i], s0);
-        s1 = MathUtil.fma(q, r1[i], s1);
-        s2 = MathUtil.fma(q, r2[i], s2);
-        s3 = MathUtil.fma(q, r3[i], s3);
-      }
-
-      out[r] = s0;
-      out[r + 1] = s1;
-      out[r + 2] = s2;
-      out[r + 3] = s3;
-    }
-
-    // Tail rows (0–3 remaining)
-    for (int r = rowGroup; r < numRows; r++) {
-      out[r] = dotProduct(query, 0, matrix[r], 0, dim);
-    }
+    for (int r = 0; r < numRows; r++) out[r] = dotProduct(query, matrix[r]);
   }
 
-  /**
-   * SIMD 4-row-unrolled fused GEMV for a flat row-major matrix. This is the dense-tensor variant of
-   * {@link #matVecDot(float[], float[][], float[], int)} and avoids allocating per-row arrays when
-   * the caller already stores rows contiguously.
-   */
+  // #275: each row is scored by the single-pair kernel, so batch and single-pair bits agree.
   @Override
   public void matVecDot(float[] query, float[] rowMajorMatrix, int rows, int cols, float[] out) {
-    int rowGroup = rows & ~3;
-    int limit = FLOAT_SPECIES.loopBound(cols);
-
-    for (int r = 0; r < rowGroup; r += 4) {
-      int base0 = r * cols;
-      int base1 = base0 + cols;
-      int base2 = base1 + cols;
-      int base3 = base2 + cols;
-      FloatVector acc0 = FloatVector.zero(FLOAT_SPECIES);
-      FloatVector acc1 = FloatVector.zero(FLOAT_SPECIES);
-      FloatVector acc2 = FloatVector.zero(FLOAT_SPECIES);
-      FloatVector acc3 = FloatVector.zero(FLOAT_SPECIES);
-
-      for (int i = 0; i < limit; i += FLOAT_SPECIES.length()) {
-        FloatVector qv = FloatVector.fromArray(FLOAT_SPECIES, query, i);
-        acc0 = fma(qv, FloatVector.fromArray(FLOAT_SPECIES, rowMajorMatrix, base0 + i), acc0);
-        acc1 = fma(qv, FloatVector.fromArray(FLOAT_SPECIES, rowMajorMatrix, base1 + i), acc1);
-        acc2 = fma(qv, FloatVector.fromArray(FLOAT_SPECIES, rowMajorMatrix, base2 + i), acc2);
-        acc3 = fma(qv, FloatVector.fromArray(FLOAT_SPECIES, rowMajorMatrix, base3 + i), acc3);
-      }
-
-      float s0 = fixedSum(acc0);
-      float s1 = fixedSum(acc1);
-      float s2 = fixedSum(acc2);
-      float s3 = fixedSum(acc3);
-
-      for (int i = limit; i < cols; i++) {
-        float q = query[i];
-        s0 = MathUtil.fma(q, rowMajorMatrix[base0 + i], s0);
-        s1 = MathUtil.fma(q, rowMajorMatrix[base1 + i], s1);
-        s2 = MathUtil.fma(q, rowMajorMatrix[base2 + i], s2);
-        s3 = MathUtil.fma(q, rowMajorMatrix[base3 + i], s3);
-      }
-
-      out[r] = s0;
-      out[r + 1] = s1;
-      out[r + 2] = s2;
-      out[r + 3] = s3;
-    }
-
-    for (int r = rowGroup; r < rows; r++) {
-      out[r] = dotProduct(query, 0, rowMajorMatrix, r * cols, cols);
-    }
+    for (int r = 0; r < rows; r++) out[r] = dotProduct(query, 0, rowMajorMatrix, r * cols, cols);
   }
 
-  /**
-   * Off-heap SIMD 4-row-unrolled fused GEMV for dot product. Mirrors {@link #matVecDot(float[],
-   * float[][], float[], int)} exactly, but reads each of the 4 rows from a {@link MemorySegment}
-   * (zero-copy mmap/off-heap slice) via {@code FloatVector.fromMemorySegment} instead of {@code
-   * fromArray}. The query is still loaded once per 4-row group from the on-heap {@code float[]}, so
-   * the segment-scoring path gets the same 4× query-load amortization as the {@code float[][]}
-   * path.
-   */
+  // #275: each row is scored by the single-pair kernel, so batch and single-pair bits agree.
   @Override
   public void matVecDot(float[] query, MemorySegment[] rows, int dim, float[] out, int count) {
-    int rowGroup = count & ~3;
-    int limit = FLOAT_SPECIES.loopBound(dim);
-
-    for (int r = 0; r < rowGroup; r += 4) {
-      MemorySegment r0 = rows[r], r1 = rows[r + 1], r2 = rows[r + 2], r3 = rows[r + 3];
-      FloatVector acc0 = FloatVector.zero(FLOAT_SPECIES);
-      FloatVector acc1 = FloatVector.zero(FLOAT_SPECIES);
-      FloatVector acc2 = FloatVector.zero(FLOAT_SPECIES);
-      FloatVector acc3 = FloatVector.zero(FLOAT_SPECIES);
-
-      for (int i = 0; i < limit; i += FLOAT_SPECIES.length()) {
-        long byteOff = (long) i * Float.BYTES;
-        FloatVector qv = FloatVector.fromArray(FLOAT_SPECIES, query, i);
-        acc0 =
-            fma(
-                qv,
-                FloatVector.fromMemorySegment(FLOAT_SPECIES, r0, byteOff, ByteOrder.LITTLE_ENDIAN),
-                acc0);
-        acc1 =
-            fma(
-                qv,
-                FloatVector.fromMemorySegment(FLOAT_SPECIES, r1, byteOff, ByteOrder.LITTLE_ENDIAN),
-                acc1);
-        acc2 =
-            fma(
-                qv,
-                FloatVector.fromMemorySegment(FLOAT_SPECIES, r2, byteOff, ByteOrder.LITTLE_ENDIAN),
-                acc2);
-        acc3 =
-            fma(
-                qv,
-                FloatVector.fromMemorySegment(FLOAT_SPECIES, r3, byteOff, ByteOrder.LITTLE_ENDIAN),
-                acc3);
-      }
-
-      float s0 = fixedSum(acc0);
-      float s1 = fixedSum(acc1);
-      float s2 = fixedSum(acc2);
-      float s3 = fixedSum(acc3);
-
-      // Scalar tail (remaining elements after SIMD loop bound)
-      for (int i = limit; i < dim; i++) {
-        float q = query[i];
-        s0 = MathUtil.fma(q, r0.getAtIndex(ValueLayout.JAVA_FLOAT, i), s0);
-        s1 = MathUtil.fma(q, r1.getAtIndex(ValueLayout.JAVA_FLOAT, i), s1);
-        s2 = MathUtil.fma(q, r2.getAtIndex(ValueLayout.JAVA_FLOAT, i), s2);
-        s3 = MathUtil.fma(q, r3.getAtIndex(ValueLayout.JAVA_FLOAT, i), s3);
-      }
-
-      out[r] = s0;
-      out[r + 1] = s1;
-      out[r + 2] = s2;
-      out[r + 3] = s3;
-    }
-
-    // Tail rows (0-3 remaining)
-    for (int r = rowGroup; r < count; r++) {
-      out[r] = dotArraySeg(query, rows[r], dim, limit);
-    }
+    MemorySegment q = MemorySegment.ofArray(query);
+    for (int r = 0; r < count; r++) out[r] = dotProduct(q, rows[r], dim);
   }
 
-  private float dotArraySeg(float[] query, MemorySegment row, int dim, int limit) {
-    FloatVector acc = FloatVector.zero(FLOAT_SPECIES);
-    for (int i = 0; i < limit; i += FLOAT_SPECIES.length()) {
-      acc =
-          fma(
-              FloatVector.fromArray(FLOAT_SPECIES, query, i),
-              FloatVector.fromMemorySegment(
-                  FLOAT_SPECIES, row, (long) i * Float.BYTES, ByteOrder.LITTLE_ENDIAN),
-              acc);
-    }
-    float s = fixedSum(acc);
-    for (int i = limit; i < dim; i++) {
-      s = MathUtil.fma(query[i], row.getAtIndex(ValueLayout.JAVA_FLOAT, i), s);
-    }
-    return s;
-  }
-
-  /**
-   * Combines a per-row dot product and row norm with the shared query norm into a raw cosine value,
-   * exactly matching the arithmetic of the per-row {@code cosine(float[], float[])} reference
-   * ({@code (float)(dot / sqrt(qNorm2 * rowNorm2))}). A finite zero row or zero query has
-   * similarity zero, identical to the per-row kernel.
-   */
-  private static float cosineValue(float dot, float qNorm2, float rowNorm2) {
-    return MathUtil.cosineFromNorms(dot, qNorm2, rowNorm2);
-  }
-
-  /**
-   * SIMD 4-row-unrolled fused cosine GEMV. The squared query norm {@code ‖query‖²} is computed ONCE
-   * (single reduction over {@code query}); then each group of 4 rows loads one SIMD chunk of {@code
-   * query} <em>once</em> and accumulates, for all 4 rows simultaneously, the dot product {@code
-   * fma(qv, rowv, dot[r])} and the row norm {@code fma(rowv, rowv, rn[r])}. This mirrors {@link
-   * #matVecDot(float[], float[][], float[], int)} but carries a second (row-norm) accumulator set
-   * plus the single shared query norm, so non-normalized cosine collections get the same 4×
-   * query-load amortization DOT/EUCLIDEAN already have.
-   *
-   * <p>Rows that do not form a full group of 4 fall back to a single-row fused pass sharing the
-   * same {@code qNorm2}.
-   */
+  // #275: each row is scored by the single-pair kernel, so batch and single-pair bits agree.
   @Override
   public void batchCosine(float[] query, float[][] rows, float[] out, int count) {
-    int dim = query.length;
-    float qNorm2 = dotProduct(query, 0, query, 0, dim); // ‖query‖² — computed once for the batch
-    int rowGroup = count & ~3;
-    int limit = FLOAT_SPECIES.loopBound(dim);
-
-    for (int r = 0; r < rowGroup; r += 4) {
-      float[] r0 = rows[r], r1 = rows[r + 1], r2 = rows[r + 2], r3 = rows[r + 3];
-      FloatVector d0 = FloatVector.zero(FLOAT_SPECIES);
-      FloatVector d1 = FloatVector.zero(FLOAT_SPECIES);
-      FloatVector d2 = FloatVector.zero(FLOAT_SPECIES);
-      FloatVector d3 = FloatVector.zero(FLOAT_SPECIES);
-      FloatVector n0 = FloatVector.zero(FLOAT_SPECIES);
-      FloatVector n1 = FloatVector.zero(FLOAT_SPECIES);
-      FloatVector n2 = FloatVector.zero(FLOAT_SPECIES);
-      FloatVector n3 = FloatVector.zero(FLOAT_SPECIES);
-
-      for (int i = 0; i < limit; i += FLOAT_SPECIES.length()) {
-        FloatVector qv = FloatVector.fromArray(FLOAT_SPECIES, query, i); // query chunk loaded ONCE
-        FloatVector v0 = FloatVector.fromArray(FLOAT_SPECIES, r0, i);
-        FloatVector v1 = FloatVector.fromArray(FLOAT_SPECIES, r1, i);
-        FloatVector v2 = FloatVector.fromArray(FLOAT_SPECIES, r2, i);
-        FloatVector v3 = FloatVector.fromArray(FLOAT_SPECIES, r3, i);
-        d0 = fma(qv, v0, d0);
-        d1 = fma(qv, v1, d1);
-        d2 = fma(qv, v2, d2);
-        d3 = fma(qv, v3, d3);
-        n0 = fma(v0, v0, n0);
-        n1 = fma(v1, v1, n1);
-        n2 = fma(v2, v2, n2);
-        n3 = fma(v3, v3, n3);
-      }
-
-      float dot0 = fixedSum(d0);
-      float dot1 = fixedSum(d1);
-      float dot2 = fixedSum(d2);
-      float dot3 = fixedSum(d3);
-      float rn0 = fixedSum(n0);
-      float rn1 = fixedSum(n1);
-      float rn2 = fixedSum(n2);
-      float rn3 = fixedSum(n3);
-
-      // Scalar tail (remaining elements after SIMD loop bound)
-      for (int i = limit; i < dim; i++) {
-        float q = query[i];
-        float e0 = r0[i];
-        dot0 = MathUtil.fma(q, e0, dot0);
-        rn0 = MathUtil.fma(e0, e0, rn0);
-        float e1 = r1[i];
-        dot1 = MathUtil.fma(q, e1, dot1);
-        rn1 = MathUtil.fma(e1, e1, rn1);
-        float e2 = r2[i];
-        dot2 = MathUtil.fma(q, e2, dot2);
-        rn2 = MathUtil.fma(e2, e2, rn2);
-        float e3 = r3[i];
-        dot3 = MathUtil.fma(q, e3, dot3);
-        rn3 = MathUtil.fma(e3, e3, rn3);
-      }
-
-      out[r] = cosineValue(dot0, qNorm2, rn0);
-      out[r + 1] = cosineValue(dot1, qNorm2, rn1);
-      out[r + 2] = cosineValue(dot2, qNorm2, rn2);
-      out[r + 3] = cosineValue(dot3, qNorm2, rn3);
-    }
-
-    // Tail rows (0-3 remaining)
-    for (int r = rowGroup; r < count; r++) {
-      out[r] = cosineArrayRow(query, rows[r], qNorm2, limit, dim);
-    }
+    for (int r = 0; r < count; r++) out[r] = cosine(query, rows[r]);
   }
 
-  private float cosineArrayRow(float[] query, float[] row, float qNorm2, int limit, int dim) {
-    FloatVector dot = FloatVector.zero(FLOAT_SPECIES);
-    FloatVector rn = FloatVector.zero(FLOAT_SPECIES);
-    for (int i = 0; i < limit; i += FLOAT_SPECIES.length()) {
-      FloatVector qv = FloatVector.fromArray(FLOAT_SPECIES, query, i);
-      FloatVector rv = FloatVector.fromArray(FLOAT_SPECIES, row, i);
-      dot = fma(qv, rv, dot);
-      rn = fma(rv, rv, rn);
-    }
-    float d = fixedSum(dot);
-    float n = fixedSum(rn);
-    for (int i = limit; i < dim; i++) {
-      float rv = row[i];
-      d = MathUtil.fma(query[i], rv, d);
-      n = MathUtil.fma(rv, rv, n);
-    }
-    return cosineValue(d, qNorm2, n);
-  }
-
-  /**
-   * Off-heap SIMD 4-row-unrolled fused cosine GEMV. Mirrors {@link #batchCosine(float[], float[][],
-   * float[], int)}, reading the 4 rows from {@link MemorySegment}s (zero-copy mmap/off-heap slices)
-   * via {@code FloatVector.fromMemorySegment} instead of {@code fromArray}. The query is still an
-   * on-heap {@code float[]} whose norm is computed once and whose SIMD chunk is loaded once per
-   * 4-row group.
-   */
+  // #275: each row is scored by the single-pair kernel, so batch and single-pair bits agree.
   @Override
   public void batchCosine(float[] query, MemorySegment[] rows, int dim, float[] out, int count) {
-    float qNorm2 = dotProduct(query, 0, query, 0, dim); // ‖query‖² — computed once for the batch
-    int rowGroup = count & ~3;
-    int limit = FLOAT_SPECIES.loopBound(dim);
-
-    for (int r = 0; r < rowGroup; r += 4) {
-      MemorySegment r0 = rows[r], r1 = rows[r + 1], r2 = rows[r + 2], r3 = rows[r + 3];
-      FloatVector d0 = FloatVector.zero(FLOAT_SPECIES);
-      FloatVector d1 = FloatVector.zero(FLOAT_SPECIES);
-      FloatVector d2 = FloatVector.zero(FLOAT_SPECIES);
-      FloatVector d3 = FloatVector.zero(FLOAT_SPECIES);
-      FloatVector n0 = FloatVector.zero(FLOAT_SPECIES);
-      FloatVector n1 = FloatVector.zero(FLOAT_SPECIES);
-      FloatVector n2 = FloatVector.zero(FLOAT_SPECIES);
-      FloatVector n3 = FloatVector.zero(FLOAT_SPECIES);
-
-      for (int i = 0; i < limit; i += FLOAT_SPECIES.length()) {
-        long byteOff = (long) i * Float.BYTES;
-        FloatVector qv = FloatVector.fromArray(FLOAT_SPECIES, query, i); // query chunk loaded ONCE
-        FloatVector v0 =
-            FloatVector.fromMemorySegment(FLOAT_SPECIES, r0, byteOff, ByteOrder.LITTLE_ENDIAN);
-        FloatVector v1 =
-            FloatVector.fromMemorySegment(FLOAT_SPECIES, r1, byteOff, ByteOrder.LITTLE_ENDIAN);
-        FloatVector v2 =
-            FloatVector.fromMemorySegment(FLOAT_SPECIES, r2, byteOff, ByteOrder.LITTLE_ENDIAN);
-        FloatVector v3 =
-            FloatVector.fromMemorySegment(FLOAT_SPECIES, r3, byteOff, ByteOrder.LITTLE_ENDIAN);
-        d0 = fma(qv, v0, d0);
-        d1 = fma(qv, v1, d1);
-        d2 = fma(qv, v2, d2);
-        d3 = fma(qv, v3, d3);
-        n0 = fma(v0, v0, n0);
-        n1 = fma(v1, v1, n1);
-        n2 = fma(v2, v2, n2);
-        n3 = fma(v3, v3, n3);
-      }
-
-      float dot0 = fixedSum(d0);
-      float dot1 = fixedSum(d1);
-      float dot2 = fixedSum(d2);
-      float dot3 = fixedSum(d3);
-      float rn0 = fixedSum(n0);
-      float rn1 = fixedSum(n1);
-      float rn2 = fixedSum(n2);
-      float rn3 = fixedSum(n3);
-
-      for (int i = limit; i < dim; i++) {
-        float q = query[i];
-        float e0 = r0.getAtIndex(ValueLayout.JAVA_FLOAT, i);
-        dot0 = MathUtil.fma(q, e0, dot0);
-        rn0 = MathUtil.fma(e0, e0, rn0);
-        float e1 = r1.getAtIndex(ValueLayout.JAVA_FLOAT, i);
-        dot1 = MathUtil.fma(q, e1, dot1);
-        rn1 = MathUtil.fma(e1, e1, rn1);
-        float e2 = r2.getAtIndex(ValueLayout.JAVA_FLOAT, i);
-        dot2 = MathUtil.fma(q, e2, dot2);
-        rn2 = MathUtil.fma(e2, e2, rn2);
-        float e3 = r3.getAtIndex(ValueLayout.JAVA_FLOAT, i);
-        dot3 = MathUtil.fma(q, e3, dot3);
-        rn3 = MathUtil.fma(e3, e3, rn3);
-      }
-
-      out[r] = cosineValue(dot0, qNorm2, rn0);
-      out[r + 1] = cosineValue(dot1, qNorm2, rn1);
-      out[r + 2] = cosineValue(dot2, qNorm2, rn2);
-      out[r + 3] = cosineValue(dot3, qNorm2, rn3);
-    }
-
-    // Tail rows (0-3 remaining)
-    for (int r = rowGroup; r < count; r++) {
-      out[r] = cosineSegRow(query, rows[r], qNorm2, limit, dim);
-    }
+    MemorySegment q = MemorySegment.ofArray(query);
+    for (int r = 0; r < count; r++) out[r] = cosine(q, rows[r], dim);
   }
 
-  private float cosineSegRow(float[] query, MemorySegment row, float qNorm2, int limit, int dim) {
-    FloatVector dot = FloatVector.zero(FLOAT_SPECIES);
-    FloatVector rn = FloatVector.zero(FLOAT_SPECIES);
-    for (int i = 0; i < limit; i += FLOAT_SPECIES.length()) {
-      FloatVector qv = FloatVector.fromArray(FLOAT_SPECIES, query, i);
-      FloatVector rv =
-          FloatVector.fromMemorySegment(
-              FLOAT_SPECIES, row, (long) i * Float.BYTES, ByteOrder.LITTLE_ENDIAN);
-      dot = fma(qv, rv, dot);
-      rn = fma(rv, rv, rn);
-    }
-    float d = fixedSum(dot);
-    float n = fixedSum(rn);
-    for (int i = limit; i < dim; i++) {
-      float rv = row.getAtIndex(ValueLayout.JAVA_FLOAT, i);
-      d = MathUtil.fma(query[i], rv, d);
-      n = MathUtil.fma(rv, rv, n);
-    }
-    return cosineValue(d, qNorm2, n);
-  }
-
-  // Same reduction and row grouping as the view-based kernel; only addressing differs.
+  // #275: each row is scored by the single-pair kernel, so batch and single-pair bits agree.
   @Override
   public void batchCosineWithQueryNorm(
       float[] query,
@@ -1146,102 +771,11 @@ final class DeterministicPanamaVectorUtilSupport implements VectorUtilSupport {
       float qNorm2,
       float[] out,
       int count) {
-    int rowGroup = count & ~3;
-    int limit = FLOAT_SPECIES.loopBound(dim);
-
-    for (int r = 0; r < rowGroup; r += 4) {
-      long o0 = offsets[r], o1 = offsets[r + 1], o2 = offsets[r + 2], o3 = offsets[r + 3];
-      FloatVector d0 = FloatVector.zero(FLOAT_SPECIES);
-      FloatVector d1 = FloatVector.zero(FLOAT_SPECIES);
-      FloatVector d2 = FloatVector.zero(FLOAT_SPECIES);
-      FloatVector d3 = FloatVector.zero(FLOAT_SPECIES);
-      FloatVector n0 = FloatVector.zero(FLOAT_SPECIES);
-      FloatVector n1 = FloatVector.zero(FLOAT_SPECIES);
-      FloatVector n2 = FloatVector.zero(FLOAT_SPECIES);
-      FloatVector n3 = FloatVector.zero(FLOAT_SPECIES);
-
-      for (int i = 0; i < limit; i += FLOAT_SPECIES.length()) {
-        long byteOff = (long) i * Float.BYTES;
-        FloatVector qv = FloatVector.fromArray(FLOAT_SPECIES, query, i); // query chunk loaded ONCE
-        FloatVector v0 =
-            FloatVector.fromMemorySegment(
-                FLOAT_SPECIES, matrix, o0 + byteOff, ByteOrder.LITTLE_ENDIAN);
-        FloatVector v1 =
-            FloatVector.fromMemorySegment(
-                FLOAT_SPECIES, matrix, o1 + byteOff, ByteOrder.LITTLE_ENDIAN);
-        FloatVector v2 =
-            FloatVector.fromMemorySegment(
-                FLOAT_SPECIES, matrix, o2 + byteOff, ByteOrder.LITTLE_ENDIAN);
-        FloatVector v3 =
-            FloatVector.fromMemorySegment(
-                FLOAT_SPECIES, matrix, o3 + byteOff, ByteOrder.LITTLE_ENDIAN);
-        d0 = fma(qv, v0, d0);
-        d1 = fma(qv, v1, d1);
-        d2 = fma(qv, v2, d2);
-        d3 = fma(qv, v3, d3);
-        n0 = fma(v0, v0, n0);
-        n1 = fma(v1, v1, n1);
-        n2 = fma(v2, v2, n2);
-        n3 = fma(v3, v3, n3);
-      }
-
-      float dot0 = fixedSum(d0);
-      float dot1 = fixedSum(d1);
-      float dot2 = fixedSum(d2);
-      float dot3 = fixedSum(d3);
-      float rn0 = fixedSum(n0);
-      float rn1 = fixedSum(n1);
-      float rn2 = fixedSum(n2);
-      float rn3 = fixedSum(n3);
-
-      for (int i = limit; i < dim; i++) {
-        float q = query[i];
-        float e0 = matrix.get(ValueLayout.JAVA_FLOAT, o0 + (long) i * Float.BYTES);
-        dot0 = MathUtil.fma(q, e0, dot0);
-        rn0 = MathUtil.fma(e0, e0, rn0);
-        float e1 = matrix.get(ValueLayout.JAVA_FLOAT, o1 + (long) i * Float.BYTES);
-        dot1 = MathUtil.fma(q, e1, dot1);
-        rn1 = MathUtil.fma(e1, e1, rn1);
-        float e2 = matrix.get(ValueLayout.JAVA_FLOAT, o2 + (long) i * Float.BYTES);
-        dot2 = MathUtil.fma(q, e2, dot2);
-        rn2 = MathUtil.fma(e2, e2, rn2);
-        float e3 = matrix.get(ValueLayout.JAVA_FLOAT, o3 + (long) i * Float.BYTES);
-        dot3 = MathUtil.fma(q, e3, dot3);
-        rn3 = MathUtil.fma(e3, e3, rn3);
-      }
-
-      out[r] = cosineValue(dot0, qNorm2, rn0);
-      out[r + 1] = cosineValue(dot1, qNorm2, rn1);
-      out[r + 2] = cosineValue(dot2, qNorm2, rn2);
-      out[r + 3] = cosineValue(dot3, qNorm2, rn3);
+    MemorySegment q = MemorySegment.ofArray(query);
+    long rowBytes = (long) dim * Float.BYTES;
+    for (int r = 0; r < count; r++) {
+      out[r] = cosineWithQueryNorm(q, matrix.asSlice(offsets[r], rowBytes), dim, qNorm2);
     }
-
-    // Tail rows (0-3 remaining)
-    for (int r = rowGroup; r < count; r++) {
-      out[r] = cosineSegRowAtOffset(query, matrix, offsets[r], qNorm2, limit, dim);
-    }
-  }
-
-  private float cosineSegRowAtOffset(
-      float[] query, MemorySegment row, long offset, float qNorm2, int limit, int dim) {
-    FloatVector dot = FloatVector.zero(FLOAT_SPECIES);
-    FloatVector rn = FloatVector.zero(FLOAT_SPECIES);
-    for (int i = 0; i < limit; i += FLOAT_SPECIES.length()) {
-      FloatVector qv = FloatVector.fromArray(FLOAT_SPECIES, query, i);
-      FloatVector rv =
-          FloatVector.fromMemorySegment(
-              FLOAT_SPECIES, row, offset + (long) i * Float.BYTES, ByteOrder.LITTLE_ENDIAN);
-      dot = fma(qv, rv, dot);
-      rn = fma(rv, rv, rn);
-    }
-    float d = fixedSum(dot);
-    float n = fixedSum(rn);
-    for (int i = limit; i < dim; i++) {
-      float rv = row.get(ValueLayout.JAVA_FLOAT, offset + (long) i * Float.BYTES);
-      d = MathUtil.fma(query[i], rv, d);
-      n = MathUtil.fma(rv, rv, n);
-    }
-    return cosineValue(d, qNorm2, n);
   }
 
   private static float fixedSum(FloatVector vector) {
@@ -1351,9 +885,10 @@ final class DeterministicPanamaVectorUtilSupport implements VectorUtilSupport {
     defaults.batchAssembleAndSum(table, packedCodes, codesOffset, out, count, numSubspaces);
   }
 
+  // #275: the batch prepared norm is the single-pair prepared norm.
   @Override
   public float batchCosineQueryNorm(float[] query) {
-    return defaults.batchCosineQueryNorm(query);
+    return cosineQueryNorm(query);
   }
 
   @Override
@@ -2311,15 +1846,18 @@ final class DeterministicPanamaVectorUtilSupport implements VectorUtilSupport {
         query, queryOffset, matrix, matrixOffset, rowStride, rows, columns, out, outOffset);
   }
 
+  // #275: each row is scored by the single-pair kernel, so batch and single-pair bits agree.
   @Override
   public void matVecSquaredL2(
       float[] query, MemorySegment[] rows, int dim, float[] out, int count) {
-    defaults.matVecSquaredL2(query, rows, dim, out, count);
+    MemorySegment q = MemorySegment.ofArray(query);
+    for (int r = 0; r < count; r++) out[r] = squareDistance(q, rows[r], dim);
   }
 
+  // #275: each row is scored by the single-pair kernel, so batch and single-pair bits agree.
   @Override
   public void matVecSquaredL2(float[] query, float[][] matrix, float[] out, int numRows) {
-    defaults.matVecSquaredL2(query, matrix, out, numRows);
+    for (int r = 0; r < numRows; r++) out[r] = squareDistance(query, matrix[r]);
   }
 
   @Override

@@ -85,7 +85,8 @@ All notable changes to java-vectors are documented here.
   CPU, exactly as the default's do.
 - It costs speed. On a dedicated ccx33, against two builds of main with 15 JMH forks per arm:
   - the fused `batchDotProduct` took 1.24x main's time at dim=128 (1.225x the default's) and 1.04x
-    at dim=768;
+    at dim=768. That was before the batch kernels moved to row-by-row scoring (#275, below); their
+    cost has not been re-measured since;
   - cosine was slower only at dims 384 and 768, by up to 6.8%;
   - dot was 3.5–6.6% slower at dims 100–768;
   - L2 was slower only at dim=100.
@@ -94,6 +95,13 @@ All notable changes to java-vectors are documented here.
   so part of the smaller cells may be that bias. The default kernels are unchanged, pinned to main's
   code by a test, and measured no slower than main. Integer, packed int4, binary and GGUF kernels
   are unaffected (#237).
+- Under `-Dvectors.deterministicScores=true` a pair now scores the same bits through a batch kernel
+  as through its single-pair kernel. This covers `batchDotProduct` (arrays, row-major, segments),
+  `batchSquaredL2`, `batchCosine`, and `batchCosineWithQueryNorm` with `batchCosineQueryNorm`, so a
+  flat scan and a rescore of the same candidate agree. Each batch row is computed by the
+  single-pair kernel, which gives up the batch kernels' shared query loads; the speed cost is not
+  yet measured. The opt-in provider's batch bits change accordingly. The default kernels are
+  unchanged: their batch and single-pair bits still differ (#275).
 - Deterministic parallel HNSW construction (#274): `HnswIndex.Builder.deterministicParallel(boolean)`,
   `ConcurrentHnswGraphBuilder.deterministic(boolean)` and
   `VectorCollectionBuilder.hnswDeterministicParallelBuild(boolean)` (`HnswParams.deterministicParallel`),
