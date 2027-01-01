@@ -53,12 +53,15 @@ import org.junit.jupiter.api.Test;
  * The default Panama score kernels are main's code (#237).
  *
  * <p>The deterministic float sums are opt-in ({@code -Dvectors.deterministicScores=true}). The
- * default path must stay byte-for-byte the kernels of main 99ea9718. Selection happens once, when
- * the provider is constructed, and adds no branch inside a kernel. This test pins every default
- * method that the deterministic provider overrides, plus every private or static helper those
- * methods call, by a SHA-256 of its instruction listing (opcodes and symbolic operands, labels
- * numbered in order, line and local-variable tables ignored). The pins were generated from main
- * 99ea9718's compiled {@code PanamaVectorUtilSupport} by {@link #main}.
+ * default path must stay byte-for-byte the kernels of main 99ea9718; the opt-in provider wraps the
+ * default class rather than extending it, so that class is unchanged down to its {@code final}.
+ * Selection happens once, when the provider is constructed, and adds no branch inside a kernel.
+ * This test pins every default method that the deterministic provider overrides, plus every private
+ * or static helper those methods call, by a SHA-256 of its instruction listing (opcodes and
+ * symbolic operands, labels numbered in order, line and local-variable tables ignored). The pins
+ * were generated from main 99ea9718's compiled {@code PanamaVectorUtilSupport} by {@link #main}.
+ * Methods the deterministic provider merely delegates are the default code by construction and are
+ * not pinned.
  *
  * <p>A deliberate change to a default kernel must update the pin here and must review the
  * deterministic override that mirrors it.
@@ -144,6 +147,9 @@ class DefaultScoreKernelsMatchMainTest {
               "squareDistance([FI[FII)F",
               "6d98ab06e7531eed938189575c051df066822741ef29b804734876099c253e43"),
           Map.entry(
+              "squareDistance([F[F)F",
+              "d36f31bd984a467b41636555a5522cc5e4ffb98d4b55335fa97c013847af4baf"),
+          Map.entry(
               "squareDistanceBody([FI[FII)F",
               "0fd9f44330072dc3bd9a5a02b0450c081769a57e14ebb3fb096a666a3fbd439f"),
           Map.entry(
@@ -196,7 +202,8 @@ class DefaultScoreKernelsMatchMainTest {
       if (!method.flags().has(AccessFlag.PRIVATE)
           && !method.flags().has(AccessFlag.STATIC)
           && !signature.startsWith("<")
-          && methods.containsKey(signature)) {
+          && methods.containsKey(signature)
+          && !delegates(method, owner)) {
         queue.add(signature);
       }
     }
@@ -219,6 +226,19 @@ class DefaultScoreKernelsMatchMainTest {
     Map<String, String> result = new TreeMap<>();
     for (String signature : closed) result.put(signature, digest(methods.get(signature)));
     return result;
+  }
+
+  /** True when the deterministic method only forwards to the default kernels' same method. */
+  private static boolean delegates(MethodModel method, String defaultsOwner) {
+    for (CodeElement element : method.code().orElseThrow()) {
+      if (element instanceof InvokeInstruction invoke
+          && invoke.owner().asInternalName().equals(defaultsOwner)
+          && (invoke.name().stringValue() + invoke.type().stringValue())
+              .equals(signature(method))) {
+        return true;
+      }
+    }
+    return false;
   }
 
   private static String signature(MethodModel method) {

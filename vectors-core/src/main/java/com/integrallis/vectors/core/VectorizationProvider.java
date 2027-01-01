@@ -67,7 +67,7 @@ public final class VectorizationProvider {
 
   /** Returns structured, deterministic capabilities for higher-level execution planners. */
   public static VectorRuntimeCapabilities runtimeCapabilities() {
-    boolean vectorApi = INSTANCE instanceof PanamaVectorUtilSupport;
+    boolean vectorApi = isVectorApi(INSTANCE);
     return new VectorRuntimeCapabilities(
         INSTANCE.getClass().getSimpleName(),
         vectorApi,
@@ -138,7 +138,7 @@ public final class VectorizationProvider {
 
     StringBuilder sb = new StringBuilder("vectors-core: provider=");
     sb.append(impl.getClass().getSimpleName());
-    sb.append(" panama=").append(impl instanceof PanamaVectorUtilSupport);
+    sb.append(" panama=").append(isVectorApi(impl));
     sb.append(" maxBits=").append(PanamaConstants.MAX_BITS);
     sb.append(" preferredBits=").append(PanamaConstants.PREFERRED_BITS);
     sb.append(" fastVectorFMA=").append(PanamaConstants.HAS_FAST_VECTOR_FMA);
@@ -160,13 +160,9 @@ public final class VectorizationProvider {
         .append(mappedKQuantPolicy.q6())
         .append(')');
     sb.append(" q4ShortPairwiseSupported=")
-        .append(
-            impl instanceof PanamaVectorUtilSupport
-                && PanamaVectorUtilSupport.VECTOR_BITSIZE >= 256);
+        .append(isVectorApi(impl) && PanamaVectorUtilSupport.VECTOR_BITSIZE >= 256);
     sb.append(" q4UnsignedPairwiseSupported=")
-        .append(
-            impl instanceof PanamaVectorUtilSupport
-                && PanamaVectorUtilSupport.VECTOR_BITSIZE >= 256);
+        .append(isVectorApi(impl) && PanamaVectorUtilSupport.VECTOR_BITSIZE >= 256);
     sb.append(" toggles=[");
     boolean first = true;
     if (forceScalar != null) {
@@ -323,9 +319,15 @@ public final class VectorizationProvider {
     return Boolean.getBoolean("vectors.forceScalar");
   }
 
+  /** True for both Panama providers: the default kernels and the opt-in deterministic ones. */
+  static boolean isVectorApi(VectorUtilSupport impl) {
+    return impl instanceof PanamaVectorUtilSupport
+        || impl instanceof DeterministicPanamaVectorUtilSupport;
+  }
+
   /** Returns true if the current provider is the SIMD (Panama) implementation. */
   public static boolean isPanamaEnabled() {
-    return INSTANCE instanceof PanamaVectorUtilSupport;
+    return isVectorApi(INSTANCE);
   }
 
   /** Returns the name of the current provider for diagnostics. */
