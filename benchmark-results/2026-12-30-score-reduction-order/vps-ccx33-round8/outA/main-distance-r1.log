@@ -1,0 +1,1474 @@
+WARNING: Using incubator modules: jdk.incubator.vector
+WARNING: A terminally deprecated method in sun.misc.Unsafe has been called
+WARNING: sun.misc.Unsafe::objectFieldOffset has been called by org.openjdk.jmh.util.Utils (file:/tmp/tmp.FwdpzbVunB/main/vectors-bench/build/libs/vectors-bench-0.1.52-jmh.jar)
+WARNING: Please consider reporting this to the maintainers of class org.openjdk.jmh.util.Utils
+WARNING: sun.misc.Unsafe::objectFieldOffset will be removed in a future release
+# JMH version: 1.37
+# VM version: JDK 25.0.5.1, OpenJDK 64-Bit Server VM, 25.0.5.1+2-1-24.04.1-Ubuntu
+# VM invoker: /usr/lib/jvm/java-25-openjdk-amd64/bin/java
+# VM options: --add-modules jdk.incubator.vector --add-modules jdk.incubator.vector -Xmx8g -Xms8g -XX:+AlwaysPreTouch -XX:+UseG1GC -XX:MaxGCPauseMillis=100
+# Blackhole mode: compiler (auto-detected, use -Djmh.blackhole.autoDetect=false to disable)
+# Warmup: 3 iterations, 1 s each
+# Measurement: 5 iterations, 1 s each
+# Timeout: 10 min per iteration
+# Threads: 1 thread, will synchronize iterations
+# Benchmark mode: Throughput, ops/time
+# Benchmark: com.integrallis.vectors.bench.DistanceKernelBenchmark.simdCosine
+# Parameters: (dim = 100)
+
+# Run progress: 0.00% complete, ETA 00:08:00
+# Fork: 1 of 5
+WARNING: Using incubator modules: jdk.incubator.vector
+WARNING: A terminally deprecated method in sun.misc.Unsafe has been called
+WARNING: sun.misc.Unsafe::objectFieldOffset has been called by org.openjdk.jmh.util.Utils (file:/tmp/tmp.FwdpzbVunB/main/vectors-bench/build/libs/vectors-bench-0.1.52-jmh.jar)
+WARNING: Please consider reporting this to the maintainers of class org.openjdk.jmh.util.Utils
+WARNING: sun.misc.Unsafe::objectFieldOffset will be removed in a future release
+# Warmup Iteration   1: Jan 01, 2027 7:14:16 AM com.integrallis.vectors.core.PanamaVectorUtilSupportProvider create
+INFO: vectors-core: Using Panama Vector API SIMD provider (vector bits: 256)
+Jan 01, 2027 7:14:16 AM com.integrallis.vectors.core.VectorizationProvider logActiveToggles
+INFO: vectors-core: provider=PanamaVectorUtilSupport panama=true maxBits=256 preferredBits=256 fastVectorFMA=true fastScalarFMA=true sve=false ggufParallel=true ggufParallelThreshold=1048576 ggufExecutor=countdown ggufThreads=4 ggufChunksPerThread=2 mappedKQuantLongOffsets=auto(q4=true,q5=false,q6=false) q4ShortPairwiseSupported=true q4UnsignedPairwiseSupported=true toggles=[(defaults — no -Dvectors.* overrides)]
+52.856 ops/us
+# Warmup Iteration   2: 55.004 ops/us
+# Warmup Iteration   3: 56.585 ops/us
+Iteration   1: 56.105 ops/us
+Iteration   2: 55.305 ops/us
+Iteration   3: 57.021 ops/us
+Iteration   4: 56.830 ops/us
+Iteration   5: 56.156 ops/us
+
+# Run progress: 1.67% complete, ETA 00:09:48
+# Fork: 2 of 5
+WARNING: Using incubator modules: jdk.incubator.vector
+WARNING: A terminally deprecated method in sun.misc.Unsafe has been called
+WARNING: sun.misc.Unsafe::objectFieldOffset has been called by org.openjdk.jmh.util.Utils (file:/tmp/tmp.FwdpzbVunB/main/vectors-bench/build/libs/vectors-bench-0.1.52-jmh.jar)
+WARNING: Please consider reporting this to the maintainers of class org.openjdk.jmh.util.Utils
+WARNING: sun.misc.Unsafe::objectFieldOffset will be removed in a future release
+# Warmup Iteration   1: Jan 01, 2027 7:14:26 AM com.integrallis.vectors.core.PanamaVectorUtilSupportProvider create
+INFO: vectors-core: Using Panama Vector API SIMD provider (vector bits: 256)
+Jan 01, 2027 7:14:26 AM com.integrallis.vectors.core.VectorizationProvider logActiveToggles
+INFO: vectors-core: provider=PanamaVectorUtilSupport panama=true maxBits=256 preferredBits=256 fastVectorFMA=true fastScalarFMA=true sve=false ggufParallel=true ggufParallelThreshold=1048576 ggufExecutor=countdown ggufThreads=4 ggufChunksPerThread=2 mappedKQuantLongOffsets=auto(q4=true,q5=false,q6=false) q4ShortPairwiseSupported=true q4UnsignedPairwiseSupported=true toggles=[(defaults — no -Dvectors.* overrides)]
+53.531 ops/us
+# Warmup Iteration   2: 56.738 ops/us
+# Warmup Iteration   3: 57.915 ops/us
+Iteration   1: 57.400 ops/us
+Iteration   2: 57.198 ops/us
+Iteration   3: 57.181 ops/us
+Iteration   4: 57.330 ops/us
+Iteration   5: 57.136 ops/us
+
+# Run progress: 3.33% complete, ETA 00:09:33
+# Fork: 3 of 5
+WARNING: Using incubator modules: jdk.incubator.vector
+WARNING: A terminally deprecated method in sun.misc.Unsafe has been called
+WARNING: sun.misc.Unsafe::objectFieldOffset has been called by org.openjdk.jmh.util.Utils (file:/tmp/tmp.FwdpzbVunB/main/vectors-bench/build/libs/vectors-bench-0.1.52-jmh.jar)
+WARNING: Please consider reporting this to the maintainers of class org.openjdk.jmh.util.Utils
+WARNING: sun.misc.Unsafe::objectFieldOffset will be removed in a future release
+# Warmup Iteration   1: Jan 01, 2027 7:14:36 AM com.integrallis.vectors.core.PanamaVectorUtilSupportProvider create
+INFO: vectors-core: Using Panama Vector API SIMD provider (vector bits: 256)
+Jan 01, 2027 7:14:36 AM com.integrallis.vectors.core.VectorizationProvider logActiveToggles
+INFO: vectors-core: provider=PanamaVectorUtilSupport panama=true maxBits=256 preferredBits=256 fastVectorFMA=true fastScalarFMA=true sve=false ggufParallel=true ggufParallelThreshold=1048576 ggufExecutor=countdown ggufThreads=4 ggufChunksPerThread=2 mappedKQuantLongOffsets=auto(q4=true,q5=false,q6=false) q4ShortPairwiseSupported=true q4UnsignedPairwiseSupported=true toggles=[(defaults — no -Dvectors.* overrides)]
+53.449 ops/us
+# Warmup Iteration   2: 56.437 ops/us
+# Warmup Iteration   3: 57.342 ops/us
+Iteration   1: 56.763 ops/us
+Iteration   2: 56.410 ops/us
+Iteration   3: 54.927 ops/us
+Iteration   4: 56.034 ops/us
+Iteration   5: 56.874 ops/us
+
+# Run progress: 5.00% complete, ETA 00:09:24
+# Fork: 4 of 5
+WARNING: Using incubator modules: jdk.incubator.vector
+WARNING: A terminally deprecated method in sun.misc.Unsafe has been called
+WARNING: sun.misc.Unsafe::objectFieldOffset has been called by org.openjdk.jmh.util.Utils (file:/tmp/tmp.FwdpzbVunB/main/vectors-bench/build/libs/vectors-bench-0.1.52-jmh.jar)
+WARNING: Please consider reporting this to the maintainers of class org.openjdk.jmh.util.Utils
+WARNING: sun.misc.Unsafe::objectFieldOffset will be removed in a future release
+# Warmup Iteration   1: Jan 01, 2027 7:14:46 AM com.integrallis.vectors.core.PanamaVectorUtilSupportProvider create
+INFO: vectors-core: Using Panama Vector API SIMD provider (vector bits: 256)
+Jan 01, 2027 7:14:46 AM com.integrallis.vectors.core.VectorizationProvider logActiveToggles
+INFO: vectors-core: provider=PanamaVectorUtilSupport panama=true maxBits=256 preferredBits=256 fastVectorFMA=true fastScalarFMA=true sve=false ggufParallel=true ggufParallelThreshold=1048576 ggufExecutor=countdown ggufThreads=4 ggufChunksPerThread=2 mappedKQuantLongOffsets=auto(q4=true,q5=false,q6=false) q4ShortPairwiseSupported=true q4UnsignedPairwiseSupported=true toggles=[(defaults — no -Dvectors.* overrides)]
+52.259 ops/us
+# Warmup Iteration   2: 56.015 ops/us
+# Warmup Iteration   3: 57.057 ops/us
+Iteration   1: 57.075 ops/us
+Iteration   2: 56.496 ops/us
+Iteration   3: 56.888 ops/us
+Iteration   4: 56.544 ops/us
+Iteration   5: 56.450 ops/us
+
+# Run progress: 6.67% complete, ETA 00:09:13
+# Fork: 5 of 5
+WARNING: Using incubator modules: jdk.incubator.vector
+WARNING: A terminally deprecated method in sun.misc.Unsafe has been called
+WARNING: sun.misc.Unsafe::objectFieldOffset has been called by org.openjdk.jmh.util.Utils (file:/tmp/tmp.FwdpzbVunB/main/vectors-bench/build/libs/vectors-bench-0.1.52-jmh.jar)
+WARNING: Please consider reporting this to the maintainers of class org.openjdk.jmh.util.Utils
+WARNING: sun.misc.Unsafe::objectFieldOffset will be removed in a future release
+# Warmup Iteration   1: Jan 01, 2027 7:14:56 AM com.integrallis.vectors.core.PanamaVectorUtilSupportProvider create
+INFO: vectors-core: Using Panama Vector API SIMD provider (vector bits: 256)
+Jan 01, 2027 7:14:56 AM com.integrallis.vectors.core.VectorizationProvider logActiveToggles
+INFO: vectors-core: provider=PanamaVectorUtilSupport panama=true maxBits=256 preferredBits=256 fastVectorFMA=true fastScalarFMA=true sve=false ggufParallel=true ggufParallelThreshold=1048576 ggufExecutor=countdown ggufThreads=4 ggufChunksPerThread=2 mappedKQuantLongOffsets=auto(q4=true,q5=false,q6=false) q4ShortPairwiseSupported=true q4UnsignedPairwiseSupported=true toggles=[(defaults — no -Dvectors.* overrides)]
+50.787 ops/us
+# Warmup Iteration   2: 54.917 ops/us
+# Warmup Iteration   3: 56.751 ops/us
+Iteration   1: 56.828 ops/us
+Iteration   2: 55.598 ops/us
+Iteration   3: 55.643 ops/us
+Iteration   4: 56.801 ops/us
+Iteration   5: 57.227 ops/us
+
+
+Result "com.integrallis.vectors.bench.DistanceKernelBenchmark.simdCosine":
+  56.569 ±(99.9%) 0.495 ops/us [Average]
+  (min, avg, max) = (54.927, 56.569, 57.400), stdev = 0.661
+  CI (99.9%): [56.074, 57.064] (assumes normal distribution)
+
+
+# JMH version: 1.37
+# VM version: JDK 25.0.5.1, OpenJDK 64-Bit Server VM, 25.0.5.1+2-1-24.04.1-Ubuntu
+# VM invoker: /usr/lib/jvm/java-25-openjdk-amd64/bin/java
+# VM options: --add-modules jdk.incubator.vector --add-modules jdk.incubator.vector -Xmx8g -Xms8g -XX:+AlwaysPreTouch -XX:+UseG1GC -XX:MaxGCPauseMillis=100
+# Blackhole mode: compiler (auto-detected, use -Djmh.blackhole.autoDetect=false to disable)
+# Warmup: 3 iterations, 1 s each
+# Measurement: 5 iterations, 1 s each
+# Timeout: 10 min per iteration
+# Threads: 1 thread, will synchronize iterations
+# Benchmark mode: Throughput, ops/time
+# Benchmark: com.integrallis.vectors.bench.DistanceKernelBenchmark.simdCosine
+# Parameters: (dim = 384)
+
+# Run progress: 8.33% complete, ETA 00:09:02
+# Fork: 1 of 5
+WARNING: Using incubator modules: jdk.incubator.vector
+WARNING: A terminally deprecated method in sun.misc.Unsafe has been called
+WARNING: sun.misc.Unsafe::objectFieldOffset has been called by org.openjdk.jmh.util.Utils (file:/tmp/tmp.FwdpzbVunB/main/vectors-bench/build/libs/vectors-bench-0.1.52-jmh.jar)
+WARNING: Please consider reporting this to the maintainers of class org.openjdk.jmh.util.Utils
+WARNING: sun.misc.Unsafe::objectFieldOffset will be removed in a future release
+# Warmup Iteration   1: Jan 01, 2027 7:15:06 AM com.integrallis.vectors.core.PanamaVectorUtilSupportProvider create
+INFO: vectors-core: Using Panama Vector API SIMD provider (vector bits: 256)
+Jan 01, 2027 7:15:06 AM com.integrallis.vectors.core.VectorizationProvider logActiveToggles
+INFO: vectors-core: provider=PanamaVectorUtilSupport panama=true maxBits=256 preferredBits=256 fastVectorFMA=true fastScalarFMA=true sve=false ggufParallel=true ggufParallelThreshold=1048576 ggufExecutor=countdown ggufThreads=4 ggufChunksPerThread=2 mappedKQuantLongOffsets=auto(q4=true,q5=false,q6=false) q4ShortPairwiseSupported=true q4UnsignedPairwiseSupported=true toggles=[(defaults — no -Dvectors.* overrides)]
+22.715 ops/us
+# Warmup Iteration   2: 23.888 ops/us
+# Warmup Iteration   3: 23.574 ops/us
+Iteration   1: 23.796 ops/us
+Iteration   2: 24.245 ops/us
+Iteration   3: 23.571 ops/us
+Iteration   4: 23.314 ops/us
+Iteration   5: 23.911 ops/us
+
+# Run progress: 10.00% complete, ETA 00:08:53
+# Fork: 2 of 5
+WARNING: Using incubator modules: jdk.incubator.vector
+WARNING: A terminally deprecated method in sun.misc.Unsafe has been called
+WARNING: sun.misc.Unsafe::objectFieldOffset has been called by org.openjdk.jmh.util.Utils (file:/tmp/tmp.FwdpzbVunB/main/vectors-bench/build/libs/vectors-bench-0.1.52-jmh.jar)
+WARNING: Please consider reporting this to the maintainers of class org.openjdk.jmh.util.Utils
+WARNING: sun.misc.Unsafe::objectFieldOffset will be removed in a future release
+# Warmup Iteration   1: Jan 01, 2027 7:15:16 AM com.integrallis.vectors.core.PanamaVectorUtilSupportProvider create
+INFO: vectors-core: Using Panama Vector API SIMD provider (vector bits: 256)
+Jan 01, 2027 7:15:16 AM com.integrallis.vectors.core.VectorizationProvider logActiveToggles
+INFO: vectors-core: provider=PanamaVectorUtilSupport panama=true maxBits=256 preferredBits=256 fastVectorFMA=true fastScalarFMA=true sve=false ggufParallel=true ggufParallelThreshold=1048576 ggufExecutor=countdown ggufThreads=4 ggufChunksPerThread=2 mappedKQuantLongOffsets=auto(q4=true,q5=false,q6=false) q4ShortPairwiseSupported=true q4UnsignedPairwiseSupported=true toggles=[(defaults — no -Dvectors.* overrides)]
+22.137 ops/us
+# Warmup Iteration   2: 23.494 ops/us
+# Warmup Iteration   3: 24.065 ops/us
+Iteration   1: 23.923 ops/us
+Iteration   2: 23.606 ops/us
+Iteration   3: 24.048 ops/us
+Iteration   4: 24.238 ops/us
+Iteration   5: 23.618 ops/us
+
+# Run progress: 11.67% complete, ETA 00:08:43
+# Fork: 3 of 5
+WARNING: Using incubator modules: jdk.incubator.vector
+WARNING: A terminally deprecated method in sun.misc.Unsafe has been called
+WARNING: sun.misc.Unsafe::objectFieldOffset has been called by org.openjdk.jmh.util.Utils (file:/tmp/tmp.FwdpzbVunB/main/vectors-bench/build/libs/vectors-bench-0.1.52-jmh.jar)
+WARNING: Please consider reporting this to the maintainers of class org.openjdk.jmh.util.Utils
+WARNING: sun.misc.Unsafe::objectFieldOffset will be removed in a future release
+# Warmup Iteration   1: Jan 01, 2027 7:15:25 AM com.integrallis.vectors.core.PanamaVectorUtilSupportProvider create
+INFO: vectors-core: Using Panama Vector API SIMD provider (vector bits: 256)
+Jan 01, 2027 7:15:25 AM com.integrallis.vectors.core.VectorizationProvider logActiveToggles
+INFO: vectors-core: provider=PanamaVectorUtilSupport panama=true maxBits=256 preferredBits=256 fastVectorFMA=true fastScalarFMA=true sve=false ggufParallel=true ggufParallelThreshold=1048576 ggufExecutor=countdown ggufThreads=4 ggufChunksPerThread=2 mappedKQuantLongOffsets=auto(q4=true,q5=false,q6=false) q4ShortPairwiseSupported=true q4UnsignedPairwiseSupported=true toggles=[(defaults — no -Dvectors.* overrides)]
+22.618 ops/us
+# Warmup Iteration   2: 23.294 ops/us
+# Warmup Iteration   3: 23.984 ops/us
+Iteration   1: 24.035 ops/us
+Iteration   2: 23.865 ops/us
+Iteration   3: 23.667 ops/us
+Iteration   4: 23.795 ops/us
+Iteration   5: 23.692 ops/us
+
+# Run progress: 13.33% complete, ETA 00:08:32
+# Fork: 4 of 5
+WARNING: Using incubator modules: jdk.incubator.vector
+WARNING: A terminally deprecated method in sun.misc.Unsafe has been called
+WARNING: sun.misc.Unsafe::objectFieldOffset has been called by org.openjdk.jmh.util.Utils (file:/tmp/tmp.FwdpzbVunB/main/vectors-bench/build/libs/vectors-bench-0.1.52-jmh.jar)
+WARNING: Please consider reporting this to the maintainers of class org.openjdk.jmh.util.Utils
+WARNING: sun.misc.Unsafe::objectFieldOffset will be removed in a future release
+# Warmup Iteration   1: Jan 01, 2027 7:15:35 AM com.integrallis.vectors.core.PanamaVectorUtilSupportProvider create
+INFO: vectors-core: Using Panama Vector API SIMD provider (vector bits: 256)
+Jan 01, 2027 7:15:35 AM com.integrallis.vectors.core.VectorizationProvider logActiveToggles
+INFO: vectors-core: provider=PanamaVectorUtilSupport panama=true maxBits=256 preferredBits=256 fastVectorFMA=true fastScalarFMA=true sve=false ggufParallel=true ggufParallelThreshold=1048576 ggufExecutor=countdown ggufThreads=4 ggufChunksPerThread=2 mappedKQuantLongOffsets=auto(q4=true,q5=false,q6=false) q4ShortPairwiseSupported=true q4UnsignedPairwiseSupported=true toggles=[(defaults — no -Dvectors.* overrides)]
+22.049 ops/us
+# Warmup Iteration   2: 23.723 ops/us
+# Warmup Iteration   3: 23.637 ops/us
+Iteration   1: 23.585 ops/us
+Iteration   2: 24.079 ops/us
+Iteration   3: 24.093 ops/us
+Iteration   4: 24.133 ops/us
+Iteration   5: 23.964 ops/us
+
+# Run progress: 15.00% complete, ETA 00:08:22
+# Fork: 5 of 5
+WARNING: Using incubator modules: jdk.incubator.vector
+WARNING: A terminally deprecated method in sun.misc.Unsafe has been called
+WARNING: sun.misc.Unsafe::objectFieldOffset has been called by org.openjdk.jmh.util.Utils (file:/tmp/tmp.FwdpzbVunB/main/vectors-bench/build/libs/vectors-bench-0.1.52-jmh.jar)
+WARNING: Please consider reporting this to the maintainers of class org.openjdk.jmh.util.Utils
+WARNING: sun.misc.Unsafe::objectFieldOffset will be removed in a future release
+# Warmup Iteration   1: Jan 01, 2027 7:15:45 AM com.integrallis.vectors.core.PanamaVectorUtilSupportProvider create
+INFO: vectors-core: Using Panama Vector API SIMD provider (vector bits: 256)
+Jan 01, 2027 7:15:45 AM com.integrallis.vectors.core.VectorizationProvider logActiveToggles
+INFO: vectors-core: provider=PanamaVectorUtilSupport panama=true maxBits=256 preferredBits=256 fastVectorFMA=true fastScalarFMA=true sve=false ggufParallel=true ggufParallelThreshold=1048576 ggufExecutor=countdown ggufThreads=4 ggufChunksPerThread=2 mappedKQuantLongOffsets=auto(q4=true,q5=false,q6=false) q4ShortPairwiseSupported=true q4UnsignedPairwiseSupported=true toggles=[(defaults — no -Dvectors.* overrides)]
+22.231 ops/us
+# Warmup Iteration   2: 23.475 ops/us
+# Warmup Iteration   3: 24.101 ops/us
+Iteration   1: 24.061 ops/us
+Iteration   2: 24.078 ops/us
+Iteration   3: 24.080 ops/us
+Iteration   4: 24.107 ops/us
+Iteration   5: 23.822 ops/us
+
+
+Result "com.integrallis.vectors.bench.DistanceKernelBenchmark.simdCosine":
+  23.893 ±(99.9%) 0.179 ops/us [Average]
+  (min, avg, max) = (23.314, 23.893, 24.245), stdev = 0.240
+  CI (99.9%): [23.714, 24.073] (assumes normal distribution)
+
+
+# JMH version: 1.37
+# VM version: JDK 25.0.5.1, OpenJDK 64-Bit Server VM, 25.0.5.1+2-1-24.04.1-Ubuntu
+# VM invoker: /usr/lib/jvm/java-25-openjdk-amd64/bin/java
+# VM options: --add-modules jdk.incubator.vector --add-modules jdk.incubator.vector -Xmx8g -Xms8g -XX:+AlwaysPreTouch -XX:+UseG1GC -XX:MaxGCPauseMillis=100
+# Blackhole mode: compiler (auto-detected, use -Djmh.blackhole.autoDetect=false to disable)
+# Warmup: 3 iterations, 1 s each
+# Measurement: 5 iterations, 1 s each
+# Timeout: 10 min per iteration
+# Threads: 1 thread, will synchronize iterations
+# Benchmark mode: Throughput, ops/time
+# Benchmark: com.integrallis.vectors.bench.DistanceKernelBenchmark.simdCosine
+# Parameters: (dim = 768)
+
+# Run progress: 16.67% complete, ETA 00:08:13
+# Fork: 1 of 5
+WARNING: Using incubator modules: jdk.incubator.vector
+WARNING: A terminally deprecated method in sun.misc.Unsafe has been called
+WARNING: sun.misc.Unsafe::objectFieldOffset has been called by org.openjdk.jmh.util.Utils (file:/tmp/tmp.FwdpzbVunB/main/vectors-bench/build/libs/vectors-bench-0.1.52-jmh.jar)
+WARNING: Please consider reporting this to the maintainers of class org.openjdk.jmh.util.Utils
+WARNING: sun.misc.Unsafe::objectFieldOffset will be removed in a future release
+# Warmup Iteration   1: Jan 01, 2027 7:15:55 AM com.integrallis.vectors.core.PanamaVectorUtilSupportProvider create
+INFO: vectors-core: Using Panama Vector API SIMD provider (vector bits: 256)
+Jan 01, 2027 7:15:55 AM com.integrallis.vectors.core.VectorizationProvider logActiveToggles
+INFO: vectors-core: provider=PanamaVectorUtilSupport panama=true maxBits=256 preferredBits=256 fastVectorFMA=true fastScalarFMA=true sve=false ggufParallel=true ggufParallelThreshold=1048576 ggufExecutor=countdown ggufThreads=4 ggufChunksPerThread=2 mappedKQuantLongOffsets=auto(q4=true,q5=false,q6=false) q4ShortPairwiseSupported=true q4UnsignedPairwiseSupported=true toggles=[(defaults — no -Dvectors.* overrides)]
+12.385 ops/us
+# Warmup Iteration   2: 13.384 ops/us
+# Warmup Iteration   3: 13.342 ops/us
+Iteration   1: 13.405 ops/us
+Iteration   2: 13.177 ops/us
+Iteration   3: 13.182 ops/us
+Iteration   4: 13.480 ops/us
+Iteration   5: 13.357 ops/us
+
+# Run progress: 18.33% complete, ETA 00:08:03
+# Fork: 2 of 5
+WARNING: Using incubator modules: jdk.incubator.vector
+WARNING: A terminally deprecated method in sun.misc.Unsafe has been called
+WARNING: sun.misc.Unsafe::objectFieldOffset has been called by org.openjdk.jmh.util.Utils (file:/tmp/tmp.FwdpzbVunB/main/vectors-bench/build/libs/vectors-bench-0.1.52-jmh.jar)
+WARNING: Please consider reporting this to the maintainers of class org.openjdk.jmh.util.Utils
+WARNING: sun.misc.Unsafe::objectFieldOffset will be removed in a future release
+# Warmup Iteration   1: Jan 01, 2027 7:16:05 AM com.integrallis.vectors.core.PanamaVectorUtilSupportProvider create
+INFO: vectors-core: Using Panama Vector API SIMD provider (vector bits: 256)
+Jan 01, 2027 7:16:05 AM com.integrallis.vectors.core.VectorizationProvider logActiveToggles
+INFO: vectors-core: provider=PanamaVectorUtilSupport panama=true maxBits=256 preferredBits=256 fastVectorFMA=true fastScalarFMA=true sve=false ggufParallel=true ggufParallelThreshold=1048576 ggufExecutor=countdown ggufThreads=4 ggufChunksPerThread=2 mappedKQuantLongOffsets=auto(q4=true,q5=false,q6=false) q4ShortPairwiseSupported=true q4UnsignedPairwiseSupported=true toggles=[(defaults — no -Dvectors.* overrides)]
+12.093 ops/us
+# Warmup Iteration   2: 13.350 ops/us
+# Warmup Iteration   3: 13.011 ops/us
+Iteration   1: 12.902 ops/us
+Iteration   2: 13.090 ops/us
+Iteration   3: 13.087 ops/us
+Iteration   4: 12.895 ops/us
+Iteration   5: 12.970 ops/us
+
+# Run progress: 20.00% complete, ETA 00:07:53
+# Fork: 3 of 5
+WARNING: Using incubator modules: jdk.incubator.vector
+WARNING: A terminally deprecated method in sun.misc.Unsafe has been called
+WARNING: sun.misc.Unsafe::objectFieldOffset has been called by org.openjdk.jmh.util.Utils (file:/tmp/tmp.FwdpzbVunB/main/vectors-bench/build/libs/vectors-bench-0.1.52-jmh.jar)
+WARNING: Please consider reporting this to the maintainers of class org.openjdk.jmh.util.Utils
+WARNING: sun.misc.Unsafe::objectFieldOffset will be removed in a future release
+# Warmup Iteration   1: Jan 01, 2027 7:16:15 AM com.integrallis.vectors.core.PanamaVectorUtilSupportProvider create
+INFO: vectors-core: Using Panama Vector API SIMD provider (vector bits: 256)
+Jan 01, 2027 7:16:15 AM com.integrallis.vectors.core.VectorizationProvider logActiveToggles
+INFO: vectors-core: provider=PanamaVectorUtilSupport panama=true maxBits=256 preferredBits=256 fastVectorFMA=true fastScalarFMA=true sve=false ggufParallel=true ggufParallelThreshold=1048576 ggufExecutor=countdown ggufThreads=4 ggufChunksPerThread=2 mappedKQuantLongOffsets=auto(q4=true,q5=false,q6=false) q4ShortPairwiseSupported=true q4UnsignedPairwiseSupported=true toggles=[(defaults — no -Dvectors.* overrides)]
+12.534 ops/us
+# Warmup Iteration   2: 13.367 ops/us
+# Warmup Iteration   3: 13.156 ops/us
+Iteration   1: 13.314 ops/us
+Iteration   2: 13.204 ops/us
+Iteration   3: 13.146 ops/us
+Iteration   4: 13.428 ops/us
+Iteration   5: 13.182 ops/us
+
+# Run progress: 21.67% complete, ETA 00:07:43
+# Fork: 4 of 5
+WARNING: Using incubator modules: jdk.incubator.vector
+WARNING: A terminally deprecated method in sun.misc.Unsafe has been called
+WARNING: sun.misc.Unsafe::objectFieldOffset has been called by org.openjdk.jmh.util.Utils (file:/tmp/tmp.FwdpzbVunB/main/vectors-bench/build/libs/vectors-bench-0.1.52-jmh.jar)
+WARNING: Please consider reporting this to the maintainers of class org.openjdk.jmh.util.Utils
+WARNING: sun.misc.Unsafe::objectFieldOffset will be removed in a future release
+# Warmup Iteration   1: Jan 01, 2027 7:16:24 AM com.integrallis.vectors.core.PanamaVectorUtilSupportProvider create
+INFO: vectors-core: Using Panama Vector API SIMD provider (vector bits: 256)
+Jan 01, 2027 7:16:24 AM com.integrallis.vectors.core.VectorizationProvider logActiveToggles
+INFO: vectors-core: provider=PanamaVectorUtilSupport panama=true maxBits=256 preferredBits=256 fastVectorFMA=true fastScalarFMA=true sve=false ggufParallel=true ggufParallelThreshold=1048576 ggufExecutor=countdown ggufThreads=4 ggufChunksPerThread=2 mappedKQuantLongOffsets=auto(q4=true,q5=false,q6=false) q4ShortPairwiseSupported=true q4UnsignedPairwiseSupported=true toggles=[(defaults — no -Dvectors.* overrides)]
+12.542 ops/us
+# Warmup Iteration   2: 13.372 ops/us
+# Warmup Iteration   3: 13.214 ops/us
+Iteration   1: 13.447 ops/us
+Iteration   2: 13.117 ops/us
+Iteration   3: 13.007 ops/us
+Iteration   4: 13.231 ops/us
+Iteration   5: 13.301 ops/us
+
+# Run progress: 23.33% complete, ETA 00:07:33
+# Fork: 5 of 5
+WARNING: Using incubator modules: jdk.incubator.vector
+WARNING: A terminally deprecated method in sun.misc.Unsafe has been called
+WARNING: sun.misc.Unsafe::objectFieldOffset has been called by org.openjdk.jmh.util.Utils (file:/tmp/tmp.FwdpzbVunB/main/vectors-bench/build/libs/vectors-bench-0.1.52-jmh.jar)
+WARNING: Please consider reporting this to the maintainers of class org.openjdk.jmh.util.Utils
+WARNING: sun.misc.Unsafe::objectFieldOffset will be removed in a future release
+# Warmup Iteration   1: Jan 01, 2027 7:16:34 AM com.integrallis.vectors.core.PanamaVectorUtilSupportProvider create
+INFO: vectors-core: Using Panama Vector API SIMD provider (vector bits: 256)
+Jan 01, 2027 7:16:34 AM com.integrallis.vectors.core.VectorizationProvider logActiveToggles
+INFO: vectors-core: provider=PanamaVectorUtilSupport panama=true maxBits=256 preferredBits=256 fastVectorFMA=true fastScalarFMA=true sve=false ggufParallel=true ggufParallelThreshold=1048576 ggufExecutor=countdown ggufThreads=4 ggufChunksPerThread=2 mappedKQuantLongOffsets=auto(q4=true,q5=false,q6=false) q4ShortPairwiseSupported=true q4UnsignedPairwiseSupported=true toggles=[(defaults — no -Dvectors.* overrides)]
+12.460 ops/us
+# Warmup Iteration   2: 13.398 ops/us
+# Warmup Iteration   3: 12.978 ops/us
+Iteration   1: 13.314 ops/us
+Iteration   2: 13.226 ops/us
+Iteration   3: 13.122 ops/us
+Iteration   4: 12.885 ops/us
+Iteration   5: 13.109 ops/us
+
+
+Result "com.integrallis.vectors.bench.DistanceKernelBenchmark.simdCosine":
+  13.183 ±(99.9%) 0.129 ops/us [Average]
+  (min, avg, max) = (12.885, 13.183, 13.480), stdev = 0.172
+  CI (99.9%): [13.054, 13.312] (assumes normal distribution)
+
+
+# JMH version: 1.37
+# VM version: JDK 25.0.5.1, OpenJDK 64-Bit Server VM, 25.0.5.1+2-1-24.04.1-Ubuntu
+# VM invoker: /usr/lib/jvm/java-25-openjdk-amd64/bin/java
+# VM options: --add-modules jdk.incubator.vector --add-modules jdk.incubator.vector -Xmx8g -Xms8g -XX:+AlwaysPreTouch -XX:+UseG1GC -XX:MaxGCPauseMillis=100
+# Blackhole mode: compiler (auto-detected, use -Djmh.blackhole.autoDetect=false to disable)
+# Warmup: 3 iterations, 1 s each
+# Measurement: 5 iterations, 1 s each
+# Timeout: 10 min per iteration
+# Threads: 1 thread, will synchronize iterations
+# Benchmark mode: Throughput, ops/time
+# Benchmark: com.integrallis.vectors.bench.DistanceKernelBenchmark.simdCosine
+# Parameters: (dim = 1536)
+
+# Run progress: 25.00% complete, ETA 00:07:23
+# Fork: 1 of 5
+WARNING: Using incubator modules: jdk.incubator.vector
+WARNING: A terminally deprecated method in sun.misc.Unsafe has been called
+WARNING: sun.misc.Unsafe::objectFieldOffset has been called by org.openjdk.jmh.util.Utils (file:/tmp/tmp.FwdpzbVunB/main/vectors-bench/build/libs/vectors-bench-0.1.52-jmh.jar)
+WARNING: Please consider reporting this to the maintainers of class org.openjdk.jmh.util.Utils
+WARNING: sun.misc.Unsafe::objectFieldOffset will be removed in a future release
+# Warmup Iteration   1: Jan 01, 2027 7:16:44 AM com.integrallis.vectors.core.PanamaVectorUtilSupportProvider create
+INFO: vectors-core: Using Panama Vector API SIMD provider (vector bits: 256)
+Jan 01, 2027 7:16:44 AM com.integrallis.vectors.core.VectorizationProvider logActiveToggles
+INFO: vectors-core: provider=PanamaVectorUtilSupport panama=true maxBits=256 preferredBits=256 fastVectorFMA=true fastScalarFMA=true sve=false ggufParallel=true ggufParallelThreshold=1048576 ggufExecutor=countdown ggufThreads=4 ggufChunksPerThread=2 mappedKQuantLongOffsets=auto(q4=true,q5=false,q6=false) q4ShortPairwiseSupported=true q4UnsignedPairwiseSupported=true toggles=[(defaults — no -Dvectors.* overrides)]
+5.561 ops/us
+# Warmup Iteration   2: 5.944 ops/us
+# Warmup Iteration   3: 6.001 ops/us
+Iteration   1: 5.999 ops/us
+Iteration   2: 5.971 ops/us
+Iteration   3: 6.097 ops/us
+Iteration   4: 6.056 ops/us
+Iteration   5: 6.061 ops/us
+
+# Run progress: 26.67% complete, ETA 00:07:13
+# Fork: 2 of 5
+WARNING: Using incubator modules: jdk.incubator.vector
+WARNING: A terminally deprecated method in sun.misc.Unsafe has been called
+WARNING: sun.misc.Unsafe::objectFieldOffset has been called by org.openjdk.jmh.util.Utils (file:/tmp/tmp.FwdpzbVunB/main/vectors-bench/build/libs/vectors-bench-0.1.52-jmh.jar)
+WARNING: Please consider reporting this to the maintainers of class org.openjdk.jmh.util.Utils
+WARNING: sun.misc.Unsafe::objectFieldOffset will be removed in a future release
+# Warmup Iteration   1: Jan 01, 2027 7:16:54 AM com.integrallis.vectors.core.PanamaVectorUtilSupportProvider create
+INFO: vectors-core: Using Panama Vector API SIMD provider (vector bits: 256)
+Jan 01, 2027 7:16:54 AM com.integrallis.vectors.core.VectorizationProvider logActiveToggles
+INFO: vectors-core: provider=PanamaVectorUtilSupport panama=true maxBits=256 preferredBits=256 fastVectorFMA=true fastScalarFMA=true sve=false ggufParallel=true ggufParallelThreshold=1048576 ggufExecutor=countdown ggufThreads=4 ggufChunksPerThread=2 mappedKQuantLongOffsets=auto(q4=true,q5=false,q6=false) q4ShortPairwiseSupported=true q4UnsignedPairwiseSupported=true toggles=[(defaults — no -Dvectors.* overrides)]
+5.657 ops/us
+# Warmup Iteration   2: 6.086 ops/us
+# Warmup Iteration   3: 5.990 ops/us
+Iteration   1: 6.063 ops/us
+Iteration   2: 6.094 ops/us
+Iteration   3: 5.906 ops/us
+Iteration   4: 5.958 ops/us
+Iteration   5: 5.997 ops/us
+
+# Run progress: 28.33% complete, ETA 00:07:03
+# Fork: 3 of 5
+WARNING: Using incubator modules: jdk.incubator.vector
+WARNING: A terminally deprecated method in sun.misc.Unsafe has been called
+WARNING: sun.misc.Unsafe::objectFieldOffset has been called by org.openjdk.jmh.util.Utils (file:/tmp/tmp.FwdpzbVunB/main/vectors-bench/build/libs/vectors-bench-0.1.52-jmh.jar)
+WARNING: Please consider reporting this to the maintainers of class org.openjdk.jmh.util.Utils
+WARNING: sun.misc.Unsafe::objectFieldOffset will be removed in a future release
+# Warmup Iteration   1: Jan 01, 2027 7:17:04 AM com.integrallis.vectors.core.PanamaVectorUtilSupportProvider create
+INFO: vectors-core: Using Panama Vector API SIMD provider (vector bits: 256)
+Jan 01, 2027 7:17:04 AM com.integrallis.vectors.core.VectorizationProvider logActiveToggles
+INFO: vectors-core: provider=PanamaVectorUtilSupport panama=true maxBits=256 preferredBits=256 fastVectorFMA=true fastScalarFMA=true sve=false ggufParallel=true ggufParallelThreshold=1048576 ggufExecutor=countdown ggufThreads=4 ggufChunksPerThread=2 mappedKQuantLongOffsets=auto(q4=true,q5=false,q6=false) q4ShortPairwiseSupported=true q4UnsignedPairwiseSupported=true toggles=[(defaults — no -Dvectors.* overrides)]
+5.606 ops/us
+# Warmup Iteration   2: 6.015 ops/us
+# Warmup Iteration   3: 5.956 ops/us
+Iteration   1: 5.961 ops/us
+Iteration   2: 5.986 ops/us
+Iteration   3: 6.037 ops/us
+Iteration   4: 5.965 ops/us
+Iteration   5: 5.920 ops/us
+
+# Run progress: 30.00% complete, ETA 00:06:53
+# Fork: 4 of 5
+WARNING: Using incubator modules: jdk.incubator.vector
+WARNING: A terminally deprecated method in sun.misc.Unsafe has been called
+WARNING: sun.misc.Unsafe::objectFieldOffset has been called by org.openjdk.jmh.util.Utils (file:/tmp/tmp.FwdpzbVunB/main/vectors-bench/build/libs/vectors-bench-0.1.52-jmh.jar)
+WARNING: Please consider reporting this to the maintainers of class org.openjdk.jmh.util.Utils
+WARNING: sun.misc.Unsafe::objectFieldOffset will be removed in a future release
+# Warmup Iteration   1: Jan 01, 2027 7:17:14 AM com.integrallis.vectors.core.PanamaVectorUtilSupportProvider create
+INFO: vectors-core: Using Panama Vector API SIMD provider (vector bits: 256)
+Jan 01, 2027 7:17:14 AM com.integrallis.vectors.core.VectorizationProvider logActiveToggles
+INFO: vectors-core: provider=PanamaVectorUtilSupport panama=true maxBits=256 preferredBits=256 fastVectorFMA=true fastScalarFMA=true sve=false ggufParallel=true ggufParallelThreshold=1048576 ggufExecutor=countdown ggufThreads=4 ggufChunksPerThread=2 mappedKQuantLongOffsets=auto(q4=true,q5=false,q6=false) q4ShortPairwiseSupported=true q4UnsignedPairwiseSupported=true toggles=[(defaults — no -Dvectors.* overrides)]
+5.447 ops/us
+# Warmup Iteration   2: 5.912 ops/us
+# Warmup Iteration   3: 5.985 ops/us
+Iteration   1: 6.006 ops/us
+Iteration   2: 5.982 ops/us
+Iteration   3: 5.974 ops/us
+Iteration   4: 6.133 ops/us
+Iteration   5: 6.043 ops/us
+
+# Run progress: 31.67% complete, ETA 00:06:43
+# Fork: 5 of 5
+WARNING: Using incubator modules: jdk.incubator.vector
+WARNING: A terminally deprecated method in sun.misc.Unsafe has been called
+WARNING: sun.misc.Unsafe::objectFieldOffset has been called by org.openjdk.jmh.util.Utils (file:/tmp/tmp.FwdpzbVunB/main/vectors-bench/build/libs/vectors-bench-0.1.52-jmh.jar)
+WARNING: Please consider reporting this to the maintainers of class org.openjdk.jmh.util.Utils
+WARNING: sun.misc.Unsafe::objectFieldOffset will be removed in a future release
+# Warmup Iteration   1: Jan 01, 2027 7:17:23 AM com.integrallis.vectors.core.PanamaVectorUtilSupportProvider create
+INFO: vectors-core: Using Panama Vector API SIMD provider (vector bits: 256)
+Jan 01, 2027 7:17:23 AM com.integrallis.vectors.core.VectorizationProvider logActiveToggles
+INFO: vectors-core: provider=PanamaVectorUtilSupport panama=true maxBits=256 preferredBits=256 fastVectorFMA=true fastScalarFMA=true sve=false ggufParallel=true ggufParallelThreshold=1048576 ggufExecutor=countdown ggufThreads=4 ggufChunksPerThread=2 mappedKQuantLongOffsets=auto(q4=true,q5=false,q6=false) q4ShortPairwiseSupported=true q4UnsignedPairwiseSupported=true toggles=[(defaults — no -Dvectors.* overrides)]
+5.679 ops/us
+# Warmup Iteration   2: 6.017 ops/us
+# Warmup Iteration   3: 5.925 ops/us
+Iteration   1: 6.078 ops/us
+Iteration   2: 6.025 ops/us
+Iteration   3: 6.035 ops/us
+Iteration   4: 5.970 ops/us
+Iteration   5: 5.972 ops/us
+
+
+Result "com.integrallis.vectors.bench.DistanceKernelBenchmark.simdCosine":
+  6.012 ±(99.9%) 0.043 ops/us [Average]
+  (min, avg, max) = (5.906, 6.012, 6.133), stdev = 0.057
+  CI (99.9%): [5.969, 6.054] (assumes normal distribution)
+
+
+# JMH version: 1.37
+# VM version: JDK 25.0.5.1, OpenJDK 64-Bit Server VM, 25.0.5.1+2-1-24.04.1-Ubuntu
+# VM invoker: /usr/lib/jvm/java-25-openjdk-amd64/bin/java
+# VM options: --add-modules jdk.incubator.vector --add-modules jdk.incubator.vector -Xmx8g -Xms8g -XX:+AlwaysPreTouch -XX:+UseG1GC -XX:MaxGCPauseMillis=100
+# Blackhole mode: compiler (auto-detected, use -Djmh.blackhole.autoDetect=false to disable)
+# Warmup: 3 iterations, 1 s each
+# Measurement: 5 iterations, 1 s each
+# Timeout: 10 min per iteration
+# Threads: 1 thread, will synchronize iterations
+# Benchmark mode: Throughput, ops/time
+# Benchmark: com.integrallis.vectors.bench.DistanceKernelBenchmark.simdDotProduct
+# Parameters: (dim = 100)
+
+# Run progress: 33.33% complete, ETA 00:06:33
+# Fork: 1 of 5
+WARNING: Using incubator modules: jdk.incubator.vector
+WARNING: A terminally deprecated method in sun.misc.Unsafe has been called
+WARNING: sun.misc.Unsafe::objectFieldOffset has been called by org.openjdk.jmh.util.Utils (file:/tmp/tmp.FwdpzbVunB/main/vectors-bench/build/libs/vectors-bench-0.1.52-jmh.jar)
+WARNING: Please consider reporting this to the maintainers of class org.openjdk.jmh.util.Utils
+WARNING: sun.misc.Unsafe::objectFieldOffset will be removed in a future release
+# Warmup Iteration   1: Jan 01, 2027 7:17:33 AM com.integrallis.vectors.core.PanamaVectorUtilSupportProvider create
+INFO: vectors-core: Using Panama Vector API SIMD provider (vector bits: 256)
+Jan 01, 2027 7:17:33 AM com.integrallis.vectors.core.VectorizationProvider logActiveToggles
+INFO: vectors-core: provider=PanamaVectorUtilSupport panama=true maxBits=256 preferredBits=256 fastVectorFMA=true fastScalarFMA=true sve=false ggufParallel=true ggufParallelThreshold=1048576 ggufExecutor=countdown ggufThreads=4 ggufChunksPerThread=2 mappedKQuantLongOffsets=auto(q4=true,q5=false,q6=false) q4ShortPairwiseSupported=true q4UnsignedPairwiseSupported=true toggles=[(defaults — no -Dvectors.* overrides)]
+66.657 ops/us
+# Warmup Iteration   2: 71.293 ops/us
+# Warmup Iteration   3: 70.133 ops/us
+Iteration   1: 70.280 ops/us
+Iteration   2: 70.555 ops/us
+Iteration   3: 70.350 ops/us
+Iteration   4: 70.022 ops/us
+Iteration   5: 69.524 ops/us
+
+# Run progress: 35.00% complete, ETA 00:06:23
+# Fork: 2 of 5
+WARNING: Using incubator modules: jdk.incubator.vector
+WARNING: A terminally deprecated method in sun.misc.Unsafe has been called
+WARNING: sun.misc.Unsafe::objectFieldOffset has been called by org.openjdk.jmh.util.Utils (file:/tmp/tmp.FwdpzbVunB/main/vectors-bench/build/libs/vectors-bench-0.1.52-jmh.jar)
+WARNING: Please consider reporting this to the maintainers of class org.openjdk.jmh.util.Utils
+WARNING: sun.misc.Unsafe::objectFieldOffset will be removed in a future release
+# Warmup Iteration   1: Jan 01, 2027 7:17:43 AM com.integrallis.vectors.core.PanamaVectorUtilSupportProvider create
+INFO: vectors-core: Using Panama Vector API SIMD provider (vector bits: 256)
+Jan 01, 2027 7:17:43 AM com.integrallis.vectors.core.VectorizationProvider logActiveToggles
+INFO: vectors-core: provider=PanamaVectorUtilSupport panama=true maxBits=256 preferredBits=256 fastVectorFMA=true fastScalarFMA=true sve=false ggufParallel=true ggufParallelThreshold=1048576 ggufExecutor=countdown ggufThreads=4 ggufChunksPerThread=2 mappedKQuantLongOffsets=auto(q4=true,q5=false,q6=false) q4ShortPairwiseSupported=true q4UnsignedPairwiseSupported=true toggles=[(defaults — no -Dvectors.* overrides)]
+65.111 ops/us
+# Warmup Iteration   2: 69.209 ops/us
+# Warmup Iteration   3: 72.773 ops/us
+Iteration   1: 70.255 ops/us
+Iteration   2: 68.981 ops/us
+Iteration   3: 69.692 ops/us
+Iteration   4: 70.349 ops/us
+Iteration   5: 69.424 ops/us
+
+# Run progress: 36.67% complete, ETA 00:06:14
+# Fork: 3 of 5
+WARNING: Using incubator modules: jdk.incubator.vector
+WARNING: A terminally deprecated method in sun.misc.Unsafe has been called
+WARNING: sun.misc.Unsafe::objectFieldOffset has been called by org.openjdk.jmh.util.Utils (file:/tmp/tmp.FwdpzbVunB/main/vectors-bench/build/libs/vectors-bench-0.1.52-jmh.jar)
+WARNING: Please consider reporting this to the maintainers of class org.openjdk.jmh.util.Utils
+WARNING: sun.misc.Unsafe::objectFieldOffset will be removed in a future release
+# Warmup Iteration   1: Jan 01, 2027 7:17:53 AM com.integrallis.vectors.core.PanamaVectorUtilSupportProvider create
+INFO: vectors-core: Using Panama Vector API SIMD provider (vector bits: 256)
+Jan 01, 2027 7:17:53 AM com.integrallis.vectors.core.VectorizationProvider logActiveToggles
+INFO: vectors-core: provider=PanamaVectorUtilSupport panama=true maxBits=256 preferredBits=256 fastVectorFMA=true fastScalarFMA=true sve=false ggufParallel=true ggufParallelThreshold=1048576 ggufExecutor=countdown ggufThreads=4 ggufChunksPerThread=2 mappedKQuantLongOffsets=auto(q4=true,q5=false,q6=false) q4ShortPairwiseSupported=true q4UnsignedPairwiseSupported=true toggles=[(defaults — no -Dvectors.* overrides)]
+67.634 ops/us
+# Warmup Iteration   2: 70.752 ops/us
+# Warmup Iteration   3: 70.317 ops/us
+Iteration   1: 70.672 ops/us
+Iteration   2: 70.228 ops/us
+Iteration   3: 69.904 ops/us
+Iteration   4: 71.003 ops/us
+Iteration   5: 70.562 ops/us
+
+# Run progress: 38.33% complete, ETA 00:06:04
+# Fork: 4 of 5
+WARNING: Using incubator modules: jdk.incubator.vector
+WARNING: A terminally deprecated method in sun.misc.Unsafe has been called
+WARNING: sun.misc.Unsafe::objectFieldOffset has been called by org.openjdk.jmh.util.Utils (file:/tmp/tmp.FwdpzbVunB/main/vectors-bench/build/libs/vectors-bench-0.1.52-jmh.jar)
+WARNING: Please consider reporting this to the maintainers of class org.openjdk.jmh.util.Utils
+WARNING: sun.misc.Unsafe::objectFieldOffset will be removed in a future release
+# Warmup Iteration   1: Jan 01, 2027 7:18:03 AM com.integrallis.vectors.core.PanamaVectorUtilSupportProvider create
+INFO: vectors-core: Using Panama Vector API SIMD provider (vector bits: 256)
+Jan 01, 2027 7:18:03 AM com.integrallis.vectors.core.VectorizationProvider logActiveToggles
+INFO: vectors-core: provider=PanamaVectorUtilSupport panama=true maxBits=256 preferredBits=256 fastVectorFMA=true fastScalarFMA=true sve=false ggufParallel=true ggufParallelThreshold=1048576 ggufExecutor=countdown ggufThreads=4 ggufChunksPerThread=2 mappedKQuantLongOffsets=auto(q4=true,q5=false,q6=false) q4ShortPairwiseSupported=true q4UnsignedPairwiseSupported=true toggles=[(defaults — no -Dvectors.* overrides)]
+67.567 ops/us
+# Warmup Iteration   2: 71.544 ops/us
+# Warmup Iteration   3: 70.877 ops/us
+Iteration   1: 69.794 ops/us
+Iteration   2: 70.245 ops/us
+Iteration   3: 72.065 ops/us
+Iteration   4: 70.065 ops/us
+Iteration   5: 68.626 ops/us
+
+# Run progress: 40.00% complete, ETA 00:05:54
+# Fork: 5 of 5
+WARNING: Using incubator modules: jdk.incubator.vector
+WARNING: A terminally deprecated method in sun.misc.Unsafe has been called
+WARNING: sun.misc.Unsafe::objectFieldOffset has been called by org.openjdk.jmh.util.Utils (file:/tmp/tmp.FwdpzbVunB/main/vectors-bench/build/libs/vectors-bench-0.1.52-jmh.jar)
+WARNING: Please consider reporting this to the maintainers of class org.openjdk.jmh.util.Utils
+WARNING: sun.misc.Unsafe::objectFieldOffset will be removed in a future release
+# Warmup Iteration   1: Jan 01, 2027 7:18:13 AM com.integrallis.vectors.core.PanamaVectorUtilSupportProvider create
+INFO: vectors-core: Using Panama Vector API SIMD provider (vector bits: 256)
+Jan 01, 2027 7:18:13 AM com.integrallis.vectors.core.VectorizationProvider logActiveToggles
+INFO: vectors-core: provider=PanamaVectorUtilSupport panama=true maxBits=256 preferredBits=256 fastVectorFMA=true fastScalarFMA=true sve=false ggufParallel=true ggufParallelThreshold=1048576 ggufExecutor=countdown ggufThreads=4 ggufChunksPerThread=2 mappedKQuantLongOffsets=auto(q4=true,q5=false,q6=false) q4ShortPairwiseSupported=true q4UnsignedPairwiseSupported=true toggles=[(defaults — no -Dvectors.* overrides)]
+65.408 ops/us
+# Warmup Iteration   2: 70.886 ops/us
+# Warmup Iteration   3: 70.534 ops/us
+Iteration   1: 70.354 ops/us
+Iteration   2: 70.027 ops/us
+Iteration   3: 69.665 ops/us
+Iteration   4: 71.834 ops/us
+Iteration   5: 70.967 ops/us
+
+
+Result "com.integrallis.vectors.bench.DistanceKernelBenchmark.simdDotProduct":
+  70.218 ±(99.9%) 0.569 ops/us [Average]
+  (min, avg, max) = (68.626, 70.218, 72.065), stdev = 0.759
+  CI (99.9%): [69.649, 70.786] (assumes normal distribution)
+
+
+# JMH version: 1.37
+# VM version: JDK 25.0.5.1, OpenJDK 64-Bit Server VM, 25.0.5.1+2-1-24.04.1-Ubuntu
+# VM invoker: /usr/lib/jvm/java-25-openjdk-amd64/bin/java
+# VM options: --add-modules jdk.incubator.vector --add-modules jdk.incubator.vector -Xmx8g -Xms8g -XX:+AlwaysPreTouch -XX:+UseG1GC -XX:MaxGCPauseMillis=100
+# Blackhole mode: compiler (auto-detected, use -Djmh.blackhole.autoDetect=false to disable)
+# Warmup: 3 iterations, 1 s each
+# Measurement: 5 iterations, 1 s each
+# Timeout: 10 min per iteration
+# Threads: 1 thread, will synchronize iterations
+# Benchmark mode: Throughput, ops/time
+# Benchmark: com.integrallis.vectors.bench.DistanceKernelBenchmark.simdDotProduct
+# Parameters: (dim = 384)
+
+# Run progress: 41.67% complete, ETA 00:05:44
+# Fork: 1 of 5
+WARNING: Using incubator modules: jdk.incubator.vector
+WARNING: A terminally deprecated method in sun.misc.Unsafe has been called
+WARNING: sun.misc.Unsafe::objectFieldOffset has been called by org.openjdk.jmh.util.Utils (file:/tmp/tmp.FwdpzbVunB/main/vectors-bench/build/libs/vectors-bench-0.1.52-jmh.jar)
+WARNING: Please consider reporting this to the maintainers of class org.openjdk.jmh.util.Utils
+WARNING: sun.misc.Unsafe::objectFieldOffset will be removed in a future release
+# Warmup Iteration   1: Jan 01, 2027 7:18:22 AM com.integrallis.vectors.core.PanamaVectorUtilSupportProvider create
+INFO: vectors-core: Using Panama Vector API SIMD provider (vector bits: 256)
+Jan 01, 2027 7:18:22 AM com.integrallis.vectors.core.VectorizationProvider logActiveToggles
+INFO: vectors-core: provider=PanamaVectorUtilSupport panama=true maxBits=256 preferredBits=256 fastVectorFMA=true fastScalarFMA=true sve=false ggufParallel=true ggufParallelThreshold=1048576 ggufExecutor=countdown ggufThreads=4 ggufChunksPerThread=2 mappedKQuantLongOffsets=auto(q4=true,q5=false,q6=false) q4ShortPairwiseSupported=true q4UnsignedPairwiseSupported=true toggles=[(defaults — no -Dvectors.* overrides)]
+35.275 ops/us
+# Warmup Iteration   2: 36.701 ops/us
+# Warmup Iteration   3: 37.443 ops/us
+Iteration   1: 37.324 ops/us
+Iteration   2: 36.614 ops/us
+Iteration   3: 36.431 ops/us
+Iteration   4: 36.349 ops/us
+Iteration   5: 36.532 ops/us
+
+# Run progress: 43.33% complete, ETA 00:05:34
+# Fork: 2 of 5
+WARNING: Using incubator modules: jdk.incubator.vector
+WARNING: A terminally deprecated method in sun.misc.Unsafe has been called
+WARNING: sun.misc.Unsafe::objectFieldOffset has been called by org.openjdk.jmh.util.Utils (file:/tmp/tmp.FwdpzbVunB/main/vectors-bench/build/libs/vectors-bench-0.1.52-jmh.jar)
+WARNING: Please consider reporting this to the maintainers of class org.openjdk.jmh.util.Utils
+WARNING: sun.misc.Unsafe::objectFieldOffset will be removed in a future release
+# Warmup Iteration   1: Jan 01, 2027 7:18:32 AM com.integrallis.vectors.core.PanamaVectorUtilSupportProvider create
+INFO: vectors-core: Using Panama Vector API SIMD provider (vector bits: 256)
+Jan 01, 2027 7:18:32 AM com.integrallis.vectors.core.VectorizationProvider logActiveToggles
+INFO: vectors-core: provider=PanamaVectorUtilSupport panama=true maxBits=256 preferredBits=256 fastVectorFMA=true fastScalarFMA=true sve=false ggufParallel=true ggufParallelThreshold=1048576 ggufExecutor=countdown ggufThreads=4 ggufChunksPerThread=2 mappedKQuantLongOffsets=auto(q4=true,q5=false,q6=false) q4ShortPairwiseSupported=true q4UnsignedPairwiseSupported=true toggles=[(defaults — no -Dvectors.* overrides)]
+35.543 ops/us
+# Warmup Iteration   2: 36.900 ops/us
+# Warmup Iteration   3: 37.031 ops/us
+Iteration   1: 36.786 ops/us
+Iteration   2: 37.075 ops/us
+Iteration   3: 36.901 ops/us
+Iteration   4: 37.158 ops/us
+Iteration   5: 37.055 ops/us
+
+# Run progress: 45.00% complete, ETA 00:05:24
+# Fork: 3 of 5
+WARNING: Using incubator modules: jdk.incubator.vector
+WARNING: A terminally deprecated method in sun.misc.Unsafe has been called
+WARNING: sun.misc.Unsafe::objectFieldOffset has been called by org.openjdk.jmh.util.Utils (file:/tmp/tmp.FwdpzbVunB/main/vectors-bench/build/libs/vectors-bench-0.1.52-jmh.jar)
+WARNING: Please consider reporting this to the maintainers of class org.openjdk.jmh.util.Utils
+WARNING: sun.misc.Unsafe::objectFieldOffset will be removed in a future release
+# Warmup Iteration   1: Jan 01, 2027 7:18:42 AM com.integrallis.vectors.core.PanamaVectorUtilSupportProvider create
+INFO: vectors-core: Using Panama Vector API SIMD provider (vector bits: 256)
+Jan 01, 2027 7:18:42 AM com.integrallis.vectors.core.VectorizationProvider logActiveToggles
+INFO: vectors-core: provider=PanamaVectorUtilSupport panama=true maxBits=256 preferredBits=256 fastVectorFMA=true fastScalarFMA=true sve=false ggufParallel=true ggufParallelThreshold=1048576 ggufExecutor=countdown ggufThreads=4 ggufChunksPerThread=2 mappedKQuantLongOffsets=auto(q4=true,q5=false,q6=false) q4ShortPairwiseSupported=true q4UnsignedPairwiseSupported=true toggles=[(defaults — no -Dvectors.* overrides)]
+34.775 ops/us
+# Warmup Iteration   2: 36.522 ops/us
+# Warmup Iteration   3: 37.083 ops/us
+Iteration   1: 37.468 ops/us
+Iteration   2: 36.307 ops/us
+Iteration   3: 36.950 ops/us
+Iteration   4: 37.625 ops/us
+Iteration   5: 36.850 ops/us
+
+# Run progress: 46.67% complete, ETA 00:05:14
+# Fork: 4 of 5
+WARNING: Using incubator modules: jdk.incubator.vector
+WARNING: A terminally deprecated method in sun.misc.Unsafe has been called
+WARNING: sun.misc.Unsafe::objectFieldOffset has been called by org.openjdk.jmh.util.Utils (file:/tmp/tmp.FwdpzbVunB/main/vectors-bench/build/libs/vectors-bench-0.1.52-jmh.jar)
+WARNING: Please consider reporting this to the maintainers of class org.openjdk.jmh.util.Utils
+WARNING: sun.misc.Unsafe::objectFieldOffset will be removed in a future release
+# Warmup Iteration   1: Jan 01, 2027 7:18:52 AM com.integrallis.vectors.core.PanamaVectorUtilSupportProvider create
+INFO: vectors-core: Using Panama Vector API SIMD provider (vector bits: 256)
+Jan 01, 2027 7:18:52 AM com.integrallis.vectors.core.VectorizationProvider logActiveToggles
+INFO: vectors-core: provider=PanamaVectorUtilSupport panama=true maxBits=256 preferredBits=256 fastVectorFMA=true fastScalarFMA=true sve=false ggufParallel=true ggufParallelThreshold=1048576 ggufExecutor=countdown ggufThreads=4 ggufChunksPerThread=2 mappedKQuantLongOffsets=auto(q4=true,q5=false,q6=false) q4ShortPairwiseSupported=true q4UnsignedPairwiseSupported=true toggles=[(defaults — no -Dvectors.* overrides)]
+35.571 ops/us
+# Warmup Iteration   2: 36.997 ops/us
+# Warmup Iteration   3: 36.954 ops/us
+Iteration   1: 37.211 ops/us
+Iteration   2: 36.985 ops/us
+Iteration   3: 37.268 ops/us
+Iteration   4: 36.915 ops/us
+Iteration   5: 37.073 ops/us
+
+# Run progress: 48.33% complete, ETA 00:05:05
+# Fork: 5 of 5
+WARNING: Using incubator modules: jdk.incubator.vector
+WARNING: A terminally deprecated method in sun.misc.Unsafe has been called
+WARNING: sun.misc.Unsafe::objectFieldOffset has been called by org.openjdk.jmh.util.Utils (file:/tmp/tmp.FwdpzbVunB/main/vectors-bench/build/libs/vectors-bench-0.1.52-jmh.jar)
+WARNING: Please consider reporting this to the maintainers of class org.openjdk.jmh.util.Utils
+WARNING: sun.misc.Unsafe::objectFieldOffset will be removed in a future release
+# Warmup Iteration   1: Jan 01, 2027 7:19:02 AM com.integrallis.vectors.core.PanamaVectorUtilSupportProvider create
+INFO: vectors-core: Using Panama Vector API SIMD provider (vector bits: 256)
+Jan 01, 2027 7:19:02 AM com.integrallis.vectors.core.VectorizationProvider logActiveToggles
+INFO: vectors-core: provider=PanamaVectorUtilSupport panama=true maxBits=256 preferredBits=256 fastVectorFMA=true fastScalarFMA=true sve=false ggufParallel=true ggufParallelThreshold=1048576 ggufExecutor=countdown ggufThreads=4 ggufChunksPerThread=2 mappedKQuantLongOffsets=auto(q4=true,q5=false,q6=false) q4ShortPairwiseSupported=true q4UnsignedPairwiseSupported=true toggles=[(defaults — no -Dvectors.* overrides)]
+35.069 ops/us
+# Warmup Iteration   2: 36.726 ops/us
+# Warmup Iteration   3: 36.865 ops/us
+Iteration   1: 36.626 ops/us
+Iteration   2: 36.464 ops/us
+Iteration   3: 36.639 ops/us
+Iteration   4: 36.607 ops/us
+Iteration   5: 36.423 ops/us
+
+
+Result "com.integrallis.vectors.bench.DistanceKernelBenchmark.simdDotProduct":
+  36.865 ±(99.9%) 0.271 ops/us [Average]
+  (min, avg, max) = (36.307, 36.865, 37.625), stdev = 0.362
+  CI (99.9%): [36.594, 37.136] (assumes normal distribution)
+
+
+# JMH version: 1.37
+# VM version: JDK 25.0.5.1, OpenJDK 64-Bit Server VM, 25.0.5.1+2-1-24.04.1-Ubuntu
+# VM invoker: /usr/lib/jvm/java-25-openjdk-amd64/bin/java
+# VM options: --add-modules jdk.incubator.vector --add-modules jdk.incubator.vector -Xmx8g -Xms8g -XX:+AlwaysPreTouch -XX:+UseG1GC -XX:MaxGCPauseMillis=100
+# Blackhole mode: compiler (auto-detected, use -Djmh.blackhole.autoDetect=false to disable)
+# Warmup: 3 iterations, 1 s each
+# Measurement: 5 iterations, 1 s each
+# Timeout: 10 min per iteration
+# Threads: 1 thread, will synchronize iterations
+# Benchmark mode: Throughput, ops/time
+# Benchmark: com.integrallis.vectors.bench.DistanceKernelBenchmark.simdDotProduct
+# Parameters: (dim = 768)
+
+# Run progress: 50.00% complete, ETA 00:04:55
+# Fork: 1 of 5
+WARNING: Using incubator modules: jdk.incubator.vector
+WARNING: A terminally deprecated method in sun.misc.Unsafe has been called
+WARNING: sun.misc.Unsafe::objectFieldOffset has been called by org.openjdk.jmh.util.Utils (file:/tmp/tmp.FwdpzbVunB/main/vectors-bench/build/libs/vectors-bench-0.1.52-jmh.jar)
+WARNING: Please consider reporting this to the maintainers of class org.openjdk.jmh.util.Utils
+WARNING: sun.misc.Unsafe::objectFieldOffset will be removed in a future release
+# Warmup Iteration   1: Jan 01, 2027 7:19:11 AM com.integrallis.vectors.core.PanamaVectorUtilSupportProvider create
+INFO: vectors-core: Using Panama Vector API SIMD provider (vector bits: 256)
+Jan 01, 2027 7:19:11 AM com.integrallis.vectors.core.VectorizationProvider logActiveToggles
+INFO: vectors-core: provider=PanamaVectorUtilSupport panama=true maxBits=256 preferredBits=256 fastVectorFMA=true fastScalarFMA=true sve=false ggufParallel=true ggufParallelThreshold=1048576 ggufExecutor=countdown ggufThreads=4 ggufChunksPerThread=2 mappedKQuantLongOffsets=auto(q4=true,q5=false,q6=false) q4ShortPairwiseSupported=true q4UnsignedPairwiseSupported=true toggles=[(defaults — no -Dvectors.* overrides)]
+19.229 ops/us
+# Warmup Iteration   2: 19.966 ops/us
+# Warmup Iteration   3: 20.164 ops/us
+Iteration   1: 20.164 ops/us
+Iteration   2: 19.789 ops/us
+Iteration   3: 19.992 ops/us
+Iteration   4: 20.232 ops/us
+Iteration   5: 20.159 ops/us
+
+# Run progress: 51.67% complete, ETA 00:04:45
+# Fork: 2 of 5
+WARNING: Using incubator modules: jdk.incubator.vector
+WARNING: A terminally deprecated method in sun.misc.Unsafe has been called
+WARNING: sun.misc.Unsafe::objectFieldOffset has been called by org.openjdk.jmh.util.Utils (file:/tmp/tmp.FwdpzbVunB/main/vectors-bench/build/libs/vectors-bench-0.1.52-jmh.jar)
+WARNING: Please consider reporting this to the maintainers of class org.openjdk.jmh.util.Utils
+WARNING: sun.misc.Unsafe::objectFieldOffset will be removed in a future release
+# Warmup Iteration   1: Jan 01, 2027 7:19:21 AM com.integrallis.vectors.core.PanamaVectorUtilSupportProvider create
+INFO: vectors-core: Using Panama Vector API SIMD provider (vector bits: 256)
+Jan 01, 2027 7:19:21 AM com.integrallis.vectors.core.VectorizationProvider logActiveToggles
+INFO: vectors-core: provider=PanamaVectorUtilSupport panama=true maxBits=256 preferredBits=256 fastVectorFMA=true fastScalarFMA=true sve=false ggufParallel=true ggufParallelThreshold=1048576 ggufExecutor=countdown ggufThreads=4 ggufChunksPerThread=2 mappedKQuantLongOffsets=auto(q4=true,q5=false,q6=false) q4ShortPairwiseSupported=true q4UnsignedPairwiseSupported=true toggles=[(defaults — no -Dvectors.* overrides)]
+19.204 ops/us
+# Warmup Iteration   2: 20.084 ops/us
+# Warmup Iteration   3: 20.123 ops/us
+Iteration   1: 20.164 ops/us
+Iteration   2: 20.152 ops/us
+Iteration   3: 20.104 ops/us
+Iteration   4: 20.157 ops/us
+Iteration   5: 20.233 ops/us
+
+# Run progress: 53.33% complete, ETA 00:04:35
+# Fork: 3 of 5
+WARNING: Using incubator modules: jdk.incubator.vector
+WARNING: A terminally deprecated method in sun.misc.Unsafe has been called
+WARNING: sun.misc.Unsafe::objectFieldOffset has been called by org.openjdk.jmh.util.Utils (file:/tmp/tmp.FwdpzbVunB/main/vectors-bench/build/libs/vectors-bench-0.1.52-jmh.jar)
+WARNING: Please consider reporting this to the maintainers of class org.openjdk.jmh.util.Utils
+WARNING: sun.misc.Unsafe::objectFieldOffset will be removed in a future release
+# Warmup Iteration   1: Jan 01, 2027 7:19:31 AM com.integrallis.vectors.core.PanamaVectorUtilSupportProvider create
+INFO: vectors-core: Using Panama Vector API SIMD provider (vector bits: 256)
+Jan 01, 2027 7:19:31 AM com.integrallis.vectors.core.VectorizationProvider logActiveToggles
+INFO: vectors-core: provider=PanamaVectorUtilSupport panama=true maxBits=256 preferredBits=256 fastVectorFMA=true fastScalarFMA=true sve=false ggufParallel=true ggufParallelThreshold=1048576 ggufExecutor=countdown ggufThreads=4 ggufChunksPerThread=2 mappedKQuantLongOffsets=auto(q4=true,q5=false,q6=false) q4ShortPairwiseSupported=true q4UnsignedPairwiseSupported=true toggles=[(defaults — no -Dvectors.* overrides)]
+18.984 ops/us
+# Warmup Iteration   2: 19.931 ops/us
+# Warmup Iteration   3: 20.191 ops/us
+Iteration   1: 19.931 ops/us
+Iteration   2: 19.936 ops/us
+Iteration   3: 20.154 ops/us
+Iteration   4: 20.016 ops/us
+Iteration   5: 19.712 ops/us
+
+# Run progress: 55.00% complete, ETA 00:04:25
+# Fork: 4 of 5
+WARNING: Using incubator modules: jdk.incubator.vector
+WARNING: A terminally deprecated method in sun.misc.Unsafe has been called
+WARNING: sun.misc.Unsafe::objectFieldOffset has been called by org.openjdk.jmh.util.Utils (file:/tmp/tmp.FwdpzbVunB/main/vectors-bench/build/libs/vectors-bench-0.1.52-jmh.jar)
+WARNING: Please consider reporting this to the maintainers of class org.openjdk.jmh.util.Utils
+WARNING: sun.misc.Unsafe::objectFieldOffset will be removed in a future release
+# Warmup Iteration   1: Jan 01, 2027 7:19:41 AM com.integrallis.vectors.core.PanamaVectorUtilSupportProvider create
+INFO: vectors-core: Using Panama Vector API SIMD provider (vector bits: 256)
+Jan 01, 2027 7:19:41 AM com.integrallis.vectors.core.VectorizationProvider logActiveToggles
+INFO: vectors-core: provider=PanamaVectorUtilSupport panama=true maxBits=256 preferredBits=256 fastVectorFMA=true fastScalarFMA=true sve=false ggufParallel=true ggufParallelThreshold=1048576 ggufExecutor=countdown ggufThreads=4 ggufChunksPerThread=2 mappedKQuantLongOffsets=auto(q4=true,q5=false,q6=false) q4ShortPairwiseSupported=true q4UnsignedPairwiseSupported=true toggles=[(defaults — no -Dvectors.* overrides)]
+18.958 ops/us
+# Warmup Iteration   2: 20.018 ops/us
+# Warmup Iteration   3: 20.191 ops/us
+Iteration   1: 20.174 ops/us
+Iteration   2: 20.139 ops/us
+Iteration   3: 20.122 ops/us
+Iteration   4: 20.066 ops/us
+Iteration   5: 20.055 ops/us
+
+# Run progress: 56.67% complete, ETA 00:04:15
+# Fork: 5 of 5
+WARNING: Using incubator modules: jdk.incubator.vector
+WARNING: A terminally deprecated method in sun.misc.Unsafe has been called
+WARNING: sun.misc.Unsafe::objectFieldOffset has been called by org.openjdk.jmh.util.Utils (file:/tmp/tmp.FwdpzbVunB/main/vectors-bench/build/libs/vectors-bench-0.1.52-jmh.jar)
+WARNING: Please consider reporting this to the maintainers of class org.openjdk.jmh.util.Utils
+WARNING: sun.misc.Unsafe::objectFieldOffset will be removed in a future release
+# Warmup Iteration   1: Jan 01, 2027 7:19:51 AM com.integrallis.vectors.core.PanamaVectorUtilSupportProvider create
+INFO: vectors-core: Using Panama Vector API SIMD provider (vector bits: 256)
+Jan 01, 2027 7:19:51 AM com.integrallis.vectors.core.VectorizationProvider logActiveToggles
+INFO: vectors-core: provider=PanamaVectorUtilSupport panama=true maxBits=256 preferredBits=256 fastVectorFMA=true fastScalarFMA=true sve=false ggufParallel=true ggufParallelThreshold=1048576 ggufExecutor=countdown ggufThreads=4 ggufChunksPerThread=2 mappedKQuantLongOffsets=auto(q4=true,q5=false,q6=false) q4ShortPairwiseSupported=true q4UnsignedPairwiseSupported=true toggles=[(defaults — no -Dvectors.* overrides)]
+19.233 ops/us
+# Warmup Iteration   2: 19.828 ops/us
+# Warmup Iteration   3: 20.019 ops/us
+Iteration   1: 20.021 ops/us
+Iteration   2: 20.283 ops/us
+Iteration   3: 20.276 ops/us
+Iteration   4: 19.822 ops/us
+Iteration   5: 19.737 ops/us
+
+
+Result "com.integrallis.vectors.bench.DistanceKernelBenchmark.simdDotProduct":
+  20.064 ±(99.9%) 0.122 ops/us [Average]
+  (min, avg, max) = (19.712, 20.064, 20.283), stdev = 0.162
+  CI (99.9%): [19.942, 20.185] (assumes normal distribution)
+
+
+# JMH version: 1.37
+# VM version: JDK 25.0.5.1, OpenJDK 64-Bit Server VM, 25.0.5.1+2-1-24.04.1-Ubuntu
+# VM invoker: /usr/lib/jvm/java-25-openjdk-amd64/bin/java
+# VM options: --add-modules jdk.incubator.vector --add-modules jdk.incubator.vector -Xmx8g -Xms8g -XX:+AlwaysPreTouch -XX:+UseG1GC -XX:MaxGCPauseMillis=100
+# Blackhole mode: compiler (auto-detected, use -Djmh.blackhole.autoDetect=false to disable)
+# Warmup: 3 iterations, 1 s each
+# Measurement: 5 iterations, 1 s each
+# Timeout: 10 min per iteration
+# Threads: 1 thread, will synchronize iterations
+# Benchmark mode: Throughput, ops/time
+# Benchmark: com.integrallis.vectors.bench.DistanceKernelBenchmark.simdDotProduct
+# Parameters: (dim = 1536)
+
+# Run progress: 58.33% complete, ETA 00:04:05
+# Fork: 1 of 5
+WARNING: Using incubator modules: jdk.incubator.vector
+WARNING: A terminally deprecated method in sun.misc.Unsafe has been called
+WARNING: sun.misc.Unsafe::objectFieldOffset has been called by org.openjdk.jmh.util.Utils (file:/tmp/tmp.FwdpzbVunB/main/vectors-bench/build/libs/vectors-bench-0.1.52-jmh.jar)
+WARNING: Please consider reporting this to the maintainers of class org.openjdk.jmh.util.Utils
+WARNING: sun.misc.Unsafe::objectFieldOffset will be removed in a future release
+# Warmup Iteration   1: Jan 01, 2027 7:20:01 AM com.integrallis.vectors.core.PanamaVectorUtilSupportProvider create
+INFO: vectors-core: Using Panama Vector API SIMD provider (vector bits: 256)
+Jan 01, 2027 7:20:01 AM com.integrallis.vectors.core.VectorizationProvider logActiveToggles
+INFO: vectors-core: provider=PanamaVectorUtilSupport panama=true maxBits=256 preferredBits=256 fastVectorFMA=true fastScalarFMA=true sve=false ggufParallel=true ggufParallelThreshold=1048576 ggufExecutor=countdown ggufThreads=4 ggufChunksPerThread=2 mappedKQuantLongOffsets=auto(q4=true,q5=false,q6=false) q4ShortPairwiseSupported=true q4UnsignedPairwiseSupported=true toggles=[(defaults — no -Dvectors.* overrides)]
+9.717 ops/us
+# Warmup Iteration   2: 10.203 ops/us
+# Warmup Iteration   3: 10.359 ops/us
+Iteration   1: 10.363 ops/us
+Iteration   2: 10.330 ops/us
+Iteration   3: 10.360 ops/us
+Iteration   4: 10.433 ops/us
+Iteration   5: 10.365 ops/us
+
+# Run progress: 60.00% complete, ETA 00:03:56
+# Fork: 2 of 5
+WARNING: Using incubator modules: jdk.incubator.vector
+WARNING: A terminally deprecated method in sun.misc.Unsafe has been called
+WARNING: sun.misc.Unsafe::objectFieldOffset has been called by org.openjdk.jmh.util.Utils (file:/tmp/tmp.FwdpzbVunB/main/vectors-bench/build/libs/vectors-bench-0.1.52-jmh.jar)
+WARNING: Please consider reporting this to the maintainers of class org.openjdk.jmh.util.Utils
+WARNING: sun.misc.Unsafe::objectFieldOffset will be removed in a future release
+# Warmup Iteration   1: Jan 01, 2027 7:20:10 AM com.integrallis.vectors.core.PanamaVectorUtilSupportProvider create
+INFO: vectors-core: Using Panama Vector API SIMD provider (vector bits: 256)
+Jan 01, 2027 7:20:10 AM com.integrallis.vectors.core.VectorizationProvider logActiveToggles
+INFO: vectors-core: provider=PanamaVectorUtilSupport panama=true maxBits=256 preferredBits=256 fastVectorFMA=true fastScalarFMA=true sve=false ggufParallel=true ggufParallelThreshold=1048576 ggufExecutor=countdown ggufThreads=4 ggufChunksPerThread=2 mappedKQuantLongOffsets=auto(q4=true,q5=false,q6=false) q4ShortPairwiseSupported=true q4UnsignedPairwiseSupported=true toggles=[(defaults — no -Dvectors.* overrides)]
+9.947 ops/us
+# Warmup Iteration   2: 10.391 ops/us
+# Warmup Iteration   3: 10.328 ops/us
+Iteration   1: 10.380 ops/us
+Iteration   2: 10.338 ops/us
+Iteration   3: 10.387 ops/us
+Iteration   4: 10.377 ops/us
+Iteration   5: 10.412 ops/us
+
+# Run progress: 61.67% complete, ETA 00:03:46
+# Fork: 3 of 5
+WARNING: Using incubator modules: jdk.incubator.vector
+WARNING: A terminally deprecated method in sun.misc.Unsafe has been called
+WARNING: sun.misc.Unsafe::objectFieldOffset has been called by org.openjdk.jmh.util.Utils (file:/tmp/tmp.FwdpzbVunB/main/vectors-bench/build/libs/vectors-bench-0.1.52-jmh.jar)
+WARNING: Please consider reporting this to the maintainers of class org.openjdk.jmh.util.Utils
+WARNING: sun.misc.Unsafe::objectFieldOffset will be removed in a future release
+# Warmup Iteration   1: Jan 01, 2027 7:20:20 AM com.integrallis.vectors.core.PanamaVectorUtilSupportProvider create
+INFO: vectors-core: Using Panama Vector API SIMD provider (vector bits: 256)
+Jan 01, 2027 7:20:20 AM com.integrallis.vectors.core.VectorizationProvider logActiveToggles
+INFO: vectors-core: provider=PanamaVectorUtilSupport panama=true maxBits=256 preferredBits=256 fastVectorFMA=true fastScalarFMA=true sve=false ggufParallel=true ggufParallelThreshold=1048576 ggufExecutor=countdown ggufThreads=4 ggufChunksPerThread=2 mappedKQuantLongOffsets=auto(q4=true,q5=false,q6=false) q4ShortPairwiseSupported=true q4UnsignedPairwiseSupported=true toggles=[(defaults — no -Dvectors.* overrides)]
+9.893 ops/us
+# Warmup Iteration   2: 10.362 ops/us
+# Warmup Iteration   3: 10.363 ops/us
+Iteration   1: 10.390 ops/us
+Iteration   2: 10.395 ops/us
+Iteration   3: 10.456 ops/us
+Iteration   4: 10.418 ops/us
+Iteration   5: 10.350 ops/us
+
+# Run progress: 63.33% complete, ETA 00:03:36
+# Fork: 4 of 5
+WARNING: Using incubator modules: jdk.incubator.vector
+WARNING: A terminally deprecated method in sun.misc.Unsafe has been called
+WARNING: sun.misc.Unsafe::objectFieldOffset has been called by org.openjdk.jmh.util.Utils (file:/tmp/tmp.FwdpzbVunB/main/vectors-bench/build/libs/vectors-bench-0.1.52-jmh.jar)
+WARNING: Please consider reporting this to the maintainers of class org.openjdk.jmh.util.Utils
+WARNING: sun.misc.Unsafe::objectFieldOffset will be removed in a future release
+# Warmup Iteration   1: Jan 01, 2027 7:20:30 AM com.integrallis.vectors.core.PanamaVectorUtilSupportProvider create
+INFO: vectors-core: Using Panama Vector API SIMD provider (vector bits: 256)
+Jan 01, 2027 7:20:30 AM com.integrallis.vectors.core.VectorizationProvider logActiveToggles
+INFO: vectors-core: provider=PanamaVectorUtilSupport panama=true maxBits=256 preferredBits=256 fastVectorFMA=true fastScalarFMA=true sve=false ggufParallel=true ggufParallelThreshold=1048576 ggufExecutor=countdown ggufThreads=4 ggufChunksPerThread=2 mappedKQuantLongOffsets=auto(q4=true,q5=false,q6=false) q4ShortPairwiseSupported=true q4UnsignedPairwiseSupported=true toggles=[(defaults — no -Dvectors.* overrides)]
+9.910 ops/us
+# Warmup Iteration   2: 10.358 ops/us
+# Warmup Iteration   3: 10.519 ops/us
+Iteration   1: 10.475 ops/us
+Iteration   2: 10.386 ops/us
+Iteration   3: 10.418 ops/us
+Iteration   4: 10.633 ops/us
+Iteration   5: 10.475 ops/us
+
+# Run progress: 65.00% complete, ETA 00:03:26
+# Fork: 5 of 5
+WARNING: Using incubator modules: jdk.incubator.vector
+WARNING: A terminally deprecated method in sun.misc.Unsafe has been called
+WARNING: sun.misc.Unsafe::objectFieldOffset has been called by org.openjdk.jmh.util.Utils (file:/tmp/tmp.FwdpzbVunB/main/vectors-bench/build/libs/vectors-bench-0.1.52-jmh.jar)
+WARNING: Please consider reporting this to the maintainers of class org.openjdk.jmh.util.Utils
+WARNING: sun.misc.Unsafe::objectFieldOffset will be removed in a future release
+# Warmup Iteration   1: Jan 01, 2027 7:20:40 AM com.integrallis.vectors.core.PanamaVectorUtilSupportProvider create
+INFO: vectors-core: Using Panama Vector API SIMD provider (vector bits: 256)
+Jan 01, 2027 7:20:40 AM com.integrallis.vectors.core.VectorizationProvider logActiveToggles
+INFO: vectors-core: provider=PanamaVectorUtilSupport panama=true maxBits=256 preferredBits=256 fastVectorFMA=true fastScalarFMA=true sve=false ggufParallel=true ggufParallelThreshold=1048576 ggufExecutor=countdown ggufThreads=4 ggufChunksPerThread=2 mappedKQuantLongOffsets=auto(q4=true,q5=false,q6=false) q4ShortPairwiseSupported=true q4UnsignedPairwiseSupported=true toggles=[(defaults — no -Dvectors.* overrides)]
+9.955 ops/us
+# Warmup Iteration   2: 10.318 ops/us
+# Warmup Iteration   3: 10.358 ops/us
+Iteration   1: 10.349 ops/us
+Iteration   2: 10.436 ops/us
+Iteration   3: 10.331 ops/us
+Iteration   4: 10.363 ops/us
+Iteration   5: 10.501 ops/us
+
+
+Result "com.integrallis.vectors.bench.DistanceKernelBenchmark.simdDotProduct":
+  10.405 ±(99.9%) 0.050 ops/us [Average]
+  (min, avg, max) = (10.330, 10.405, 10.633), stdev = 0.067
+  CI (99.9%): [10.355, 10.455] (assumes normal distribution)
+
+
+# JMH version: 1.37
+# VM version: JDK 25.0.5.1, OpenJDK 64-Bit Server VM, 25.0.5.1+2-1-24.04.1-Ubuntu
+# VM invoker: /usr/lib/jvm/java-25-openjdk-amd64/bin/java
+# VM options: --add-modules jdk.incubator.vector --add-modules jdk.incubator.vector -Xmx8g -Xms8g -XX:+AlwaysPreTouch -XX:+UseG1GC -XX:MaxGCPauseMillis=100
+# Blackhole mode: compiler (auto-detected, use -Djmh.blackhole.autoDetect=false to disable)
+# Warmup: 3 iterations, 1 s each
+# Measurement: 5 iterations, 1 s each
+# Timeout: 10 min per iteration
+# Threads: 1 thread, will synchronize iterations
+# Benchmark mode: Throughput, ops/time
+# Benchmark: com.integrallis.vectors.bench.DistanceKernelBenchmark.simdL2Distance
+# Parameters: (dim = 100)
+
+# Run progress: 66.67% complete, ETA 00:03:16
+# Fork: 1 of 5
+WARNING: Using incubator modules: jdk.incubator.vector
+WARNING: A terminally deprecated method in sun.misc.Unsafe has been called
+WARNING: sun.misc.Unsafe::objectFieldOffset has been called by org.openjdk.jmh.util.Utils (file:/tmp/tmp.FwdpzbVunB/main/vectors-bench/build/libs/vectors-bench-0.1.52-jmh.jar)
+WARNING: Please consider reporting this to the maintainers of class org.openjdk.jmh.util.Utils
+WARNING: sun.misc.Unsafe::objectFieldOffset will be removed in a future release
+# Warmup Iteration   1: Jan 01, 2027 7:20:50 AM com.integrallis.vectors.core.PanamaVectorUtilSupportProvider create
+INFO: vectors-core: Using Panama Vector API SIMD provider (vector bits: 256)
+Jan 01, 2027 7:20:50 AM com.integrallis.vectors.core.VectorizationProvider logActiveToggles
+INFO: vectors-core: provider=PanamaVectorUtilSupport panama=true maxBits=256 preferredBits=256 fastVectorFMA=true fastScalarFMA=true sve=false ggufParallel=true ggufParallelThreshold=1048576 ggufExecutor=countdown ggufThreads=4 ggufChunksPerThread=2 mappedKQuantLongOffsets=auto(q4=true,q5=false,q6=false) q4ShortPairwiseSupported=true q4UnsignedPairwiseSupported=true toggles=[(defaults — no -Dvectors.* overrides)]
+70.133 ops/us
+# Warmup Iteration   2: 75.100 ops/us
+# Warmup Iteration   3: 72.890 ops/us
+Iteration   1: 73.440 ops/us
+Iteration   2: 73.449 ops/us
+Iteration   3: 73.173 ops/us
+Iteration   4: 72.325 ops/us
+Iteration   5: 71.439 ops/us
+
+# Run progress: 68.33% complete, ETA 00:03:06
+# Fork: 2 of 5
+WARNING: Using incubator modules: jdk.incubator.vector
+WARNING: A terminally deprecated method in sun.misc.Unsafe has been called
+WARNING: sun.misc.Unsafe::objectFieldOffset has been called by org.openjdk.jmh.util.Utils (file:/tmp/tmp.FwdpzbVunB/main/vectors-bench/build/libs/vectors-bench-0.1.52-jmh.jar)
+WARNING: Please consider reporting this to the maintainers of class org.openjdk.jmh.util.Utils
+WARNING: sun.misc.Unsafe::objectFieldOffset will be removed in a future release
+# Warmup Iteration   1: Jan 01, 2027 7:21:00 AM com.integrallis.vectors.core.PanamaVectorUtilSupportProvider create
+INFO: vectors-core: Using Panama Vector API SIMD provider (vector bits: 256)
+Jan 01, 2027 7:21:00 AM com.integrallis.vectors.core.VectorizationProvider logActiveToggles
+INFO: vectors-core: provider=PanamaVectorUtilSupport panama=true maxBits=256 preferredBits=256 fastVectorFMA=true fastScalarFMA=true sve=false ggufParallel=true ggufParallelThreshold=1048576 ggufExecutor=countdown ggufThreads=4 ggufChunksPerThread=2 mappedKQuantLongOffsets=auto(q4=true,q5=false,q6=false) q4ShortPairwiseSupported=true q4UnsignedPairwiseSupported=true toggles=[(defaults — no -Dvectors.* overrides)]
+69.899 ops/us
+# Warmup Iteration   2: 72.851 ops/us
+# Warmup Iteration   3: 73.414 ops/us
+Iteration   1: 73.637 ops/us
+Iteration   2: 71.566 ops/us
+Iteration   3: 73.122 ops/us
+Iteration   4: 73.664 ops/us
+Iteration   5: 73.265 ops/us
+
+# Run progress: 70.00% complete, ETA 00:02:57
+# Fork: 3 of 5
+WARNING: Using incubator modules: jdk.incubator.vector
+WARNING: A terminally deprecated method in sun.misc.Unsafe has been called
+WARNING: sun.misc.Unsafe::objectFieldOffset has been called by org.openjdk.jmh.util.Utils (file:/tmp/tmp.FwdpzbVunB/main/vectors-bench/build/libs/vectors-bench-0.1.52-jmh.jar)
+WARNING: Please consider reporting this to the maintainers of class org.openjdk.jmh.util.Utils
+WARNING: sun.misc.Unsafe::objectFieldOffset will be removed in a future release
+# Warmup Iteration   1: Jan 01, 2027 7:21:09 AM com.integrallis.vectors.core.PanamaVectorUtilSupportProvider create
+INFO: vectors-core: Using Panama Vector API SIMD provider (vector bits: 256)
+Jan 01, 2027 7:21:09 AM com.integrallis.vectors.core.VectorizationProvider logActiveToggles
+INFO: vectors-core: provider=PanamaVectorUtilSupport panama=true maxBits=256 preferredBits=256 fastVectorFMA=true fastScalarFMA=true sve=false ggufParallel=true ggufParallelThreshold=1048576 ggufExecutor=countdown ggufThreads=4 ggufChunksPerThread=2 mappedKQuantLongOffsets=auto(q4=true,q5=false,q6=false) q4ShortPairwiseSupported=true q4UnsignedPairwiseSupported=true toggles=[(defaults — no -Dvectors.* overrides)]
+70.441 ops/us
+# Warmup Iteration   2: 74.797 ops/us
+# Warmup Iteration   3: 72.337 ops/us
+Iteration   1: 72.234 ops/us
+Iteration   2: 73.385 ops/us
+Iteration   3: 71.512 ops/us
+Iteration   4: 70.391 ops/us
+Iteration   5: 72.817 ops/us
+
+# Run progress: 71.67% complete, ETA 00:02:47
+# Fork: 4 of 5
+WARNING: Using incubator modules: jdk.incubator.vector
+WARNING: A terminally deprecated method in sun.misc.Unsafe has been called
+WARNING: sun.misc.Unsafe::objectFieldOffset has been called by org.openjdk.jmh.util.Utils (file:/tmp/tmp.FwdpzbVunB/main/vectors-bench/build/libs/vectors-bench-0.1.52-jmh.jar)
+WARNING: Please consider reporting this to the maintainers of class org.openjdk.jmh.util.Utils
+WARNING: sun.misc.Unsafe::objectFieldOffset will be removed in a future release
+# Warmup Iteration   1: Jan 01, 2027 7:21:19 AM com.integrallis.vectors.core.PanamaVectorUtilSupportProvider create
+INFO: vectors-core: Using Panama Vector API SIMD provider (vector bits: 256)
+Jan 01, 2027 7:21:19 AM com.integrallis.vectors.core.VectorizationProvider logActiveToggles
+INFO: vectors-core: provider=PanamaVectorUtilSupport panama=true maxBits=256 preferredBits=256 fastVectorFMA=true fastScalarFMA=true sve=false ggufParallel=true ggufParallelThreshold=1048576 ggufExecutor=countdown ggufThreads=4 ggufChunksPerThread=2 mappedKQuantLongOffsets=auto(q4=true,q5=false,q6=false) q4ShortPairwiseSupported=true q4UnsignedPairwiseSupported=true toggles=[(defaults — no -Dvectors.* overrides)]
+67.941 ops/us
+# Warmup Iteration   2: 74.755 ops/us
+# Warmup Iteration   3: 72.393 ops/us
+Iteration   1: 69.584 ops/us
+Iteration   2: 70.827 ops/us
+Iteration   3: 72.506 ops/us
+Iteration   4: 72.366 ops/us
+Iteration   5: 70.876 ops/us
+
+# Run progress: 73.33% complete, ETA 00:02:37
+# Fork: 5 of 5
+WARNING: Using incubator modules: jdk.incubator.vector
+WARNING: A terminally deprecated method in sun.misc.Unsafe has been called
+WARNING: sun.misc.Unsafe::objectFieldOffset has been called by org.openjdk.jmh.util.Utils (file:/tmp/tmp.FwdpzbVunB/main/vectors-bench/build/libs/vectors-bench-0.1.52-jmh.jar)
+WARNING: Please consider reporting this to the maintainers of class org.openjdk.jmh.util.Utils
+WARNING: sun.misc.Unsafe::objectFieldOffset will be removed in a future release
+# Warmup Iteration   1: Jan 01, 2027 7:21:29 AM com.integrallis.vectors.core.PanamaVectorUtilSupportProvider create
+INFO: vectors-core: Using Panama Vector API SIMD provider (vector bits: 256)
+Jan 01, 2027 7:21:29 AM com.integrallis.vectors.core.VectorizationProvider logActiveToggles
+INFO: vectors-core: provider=PanamaVectorUtilSupport panama=true maxBits=256 preferredBits=256 fastVectorFMA=true fastScalarFMA=true sve=false ggufParallel=true ggufParallelThreshold=1048576 ggufExecutor=countdown ggufThreads=4 ggufChunksPerThread=2 mappedKQuantLongOffsets=auto(q4=true,q5=false,q6=false) q4ShortPairwiseSupported=true q4UnsignedPairwiseSupported=true toggles=[(defaults — no -Dvectors.* overrides)]
+69.792 ops/us
+# Warmup Iteration   2: 73.098 ops/us
+# Warmup Iteration   3: 72.304 ops/us
+Iteration   1: 73.876 ops/us
+Iteration   2: 73.106 ops/us
+Iteration   3: 72.150 ops/us
+Iteration   4: 71.774 ops/us
+Iteration   5: 72.596 ops/us
+
+
+Result "com.integrallis.vectors.bench.DistanceKernelBenchmark.simdL2Distance":
+  72.363 ±(99.9%) 0.847 ops/us [Average]
+  (min, avg, max) = (69.584, 72.363, 73.876), stdev = 1.130
+  CI (99.9%): [71.516, 73.210] (assumes normal distribution)
+
+
+# JMH version: 1.37
+# VM version: JDK 25.0.5.1, OpenJDK 64-Bit Server VM, 25.0.5.1+2-1-24.04.1-Ubuntu
+# VM invoker: /usr/lib/jvm/java-25-openjdk-amd64/bin/java
+# VM options: --add-modules jdk.incubator.vector --add-modules jdk.incubator.vector -Xmx8g -Xms8g -XX:+AlwaysPreTouch -XX:+UseG1GC -XX:MaxGCPauseMillis=100
+# Blackhole mode: compiler (auto-detected, use -Djmh.blackhole.autoDetect=false to disable)
+# Warmup: 3 iterations, 1 s each
+# Measurement: 5 iterations, 1 s each
+# Timeout: 10 min per iteration
+# Threads: 1 thread, will synchronize iterations
+# Benchmark mode: Throughput, ops/time
+# Benchmark: com.integrallis.vectors.bench.DistanceKernelBenchmark.simdL2Distance
+# Parameters: (dim = 384)
+
+# Run progress: 75.00% complete, ETA 00:02:27
+# Fork: 1 of 5
+WARNING: Using incubator modules: jdk.incubator.vector
+WARNING: A terminally deprecated method in sun.misc.Unsafe has been called
+WARNING: sun.misc.Unsafe::objectFieldOffset has been called by org.openjdk.jmh.util.Utils (file:/tmp/tmp.FwdpzbVunB/main/vectors-bench/build/libs/vectors-bench-0.1.52-jmh.jar)
+WARNING: Please consider reporting this to the maintainers of class org.openjdk.jmh.util.Utils
+WARNING: sun.misc.Unsafe::objectFieldOffset will be removed in a future release
+# Warmup Iteration   1: Jan 01, 2027 7:21:39 AM com.integrallis.vectors.core.PanamaVectorUtilSupportProvider create
+INFO: vectors-core: Using Panama Vector API SIMD provider (vector bits: 256)
+Jan 01, 2027 7:21:39 AM com.integrallis.vectors.core.VectorizationProvider logActiveToggles
+INFO: vectors-core: provider=PanamaVectorUtilSupport panama=true maxBits=256 preferredBits=256 fastVectorFMA=true fastScalarFMA=true sve=false ggufParallel=true ggufParallelThreshold=1048576 ggufExecutor=countdown ggufThreads=4 ggufChunksPerThread=2 mappedKQuantLongOffsets=auto(q4=true,q5=false,q6=false) q4ShortPairwiseSupported=true q4UnsignedPairwiseSupported=true toggles=[(defaults — no -Dvectors.* overrides)]
+36.500 ops/us
+# Warmup Iteration   2: 38.525 ops/us
+# Warmup Iteration   3: 37.140 ops/us
+Iteration   1: 37.406 ops/us
+Iteration   2: 37.798 ops/us
+Iteration   3: 37.584 ops/us
+Iteration   4: 37.237 ops/us
+Iteration   5: 37.528 ops/us
+
+# Run progress: 76.67% complete, ETA 00:02:17
+# Fork: 2 of 5
+WARNING: Using incubator modules: jdk.incubator.vector
+WARNING: A terminally deprecated method in sun.misc.Unsafe has been called
+WARNING: sun.misc.Unsafe::objectFieldOffset has been called by org.openjdk.jmh.util.Utils (file:/tmp/tmp.FwdpzbVunB/main/vectors-bench/build/libs/vectors-bench-0.1.52-jmh.jar)
+WARNING: Please consider reporting this to the maintainers of class org.openjdk.jmh.util.Utils
+WARNING: sun.misc.Unsafe::objectFieldOffset will be removed in a future release
+# Warmup Iteration   1: Jan 01, 2027 7:21:49 AM com.integrallis.vectors.core.PanamaVectorUtilSupportProvider create
+INFO: vectors-core: Using Panama Vector API SIMD provider (vector bits: 256)
+Jan 01, 2027 7:21:49 AM com.integrallis.vectors.core.VectorizationProvider logActiveToggles
+INFO: vectors-core: provider=PanamaVectorUtilSupport panama=true maxBits=256 preferredBits=256 fastVectorFMA=true fastScalarFMA=true sve=false ggufParallel=true ggufParallelThreshold=1048576 ggufExecutor=countdown ggufThreads=4 ggufChunksPerThread=2 mappedKQuantLongOffsets=auto(q4=true,q5=false,q6=false) q4ShortPairwiseSupported=true q4UnsignedPairwiseSupported=true toggles=[(defaults — no -Dvectors.* overrides)]
+35.186 ops/us
+# Warmup Iteration   2: 37.949 ops/us
+# Warmup Iteration   3: 37.566 ops/us
+Iteration   1: 37.610 ops/us
+Iteration   2: 37.114 ops/us
+Iteration   3: 37.765 ops/us
+Iteration   4: 37.804 ops/us
+Iteration   5: 37.047 ops/us
+
+# Run progress: 78.33% complete, ETA 00:02:07
+# Fork: 3 of 5
+WARNING: Using incubator modules: jdk.incubator.vector
+WARNING: A terminally deprecated method in sun.misc.Unsafe has been called
+WARNING: sun.misc.Unsafe::objectFieldOffset has been called by org.openjdk.jmh.util.Utils (file:/tmp/tmp.FwdpzbVunB/main/vectors-bench/build/libs/vectors-bench-0.1.52-jmh.jar)
+WARNING: Please consider reporting this to the maintainers of class org.openjdk.jmh.util.Utils
+WARNING: sun.misc.Unsafe::objectFieldOffset will be removed in a future release
+# Warmup Iteration   1: Jan 01, 2027 7:21:59 AM com.integrallis.vectors.core.PanamaVectorUtilSupportProvider create
+INFO: vectors-core: Using Panama Vector API SIMD provider (vector bits: 256)
+Jan 01, 2027 7:21:59 AM com.integrallis.vectors.core.VectorizationProvider logActiveToggles
+INFO: vectors-core: provider=PanamaVectorUtilSupport panama=true maxBits=256 preferredBits=256 fastVectorFMA=true fastScalarFMA=true sve=false ggufParallel=true ggufParallelThreshold=1048576 ggufExecutor=countdown ggufThreads=4 ggufChunksPerThread=2 mappedKQuantLongOffsets=auto(q4=true,q5=false,q6=false) q4ShortPairwiseSupported=true q4UnsignedPairwiseSupported=true toggles=[(defaults — no -Dvectors.* overrides)]
+36.203 ops/us
+# Warmup Iteration   2: 37.101 ops/us
+# Warmup Iteration   3: 36.947 ops/us
+Iteration   1: 37.649 ops/us
+Iteration   2: 37.867 ops/us
+Iteration   3: 37.483 ops/us
+Iteration   4: 37.765 ops/us
+Iteration   5: 38.103 ops/us
+
+# Run progress: 80.00% complete, ETA 00:01:58
+# Fork: 4 of 5
+WARNING: Using incubator modules: jdk.incubator.vector
+WARNING: A terminally deprecated method in sun.misc.Unsafe has been called
+WARNING: sun.misc.Unsafe::objectFieldOffset has been called by org.openjdk.jmh.util.Utils (file:/tmp/tmp.FwdpzbVunB/main/vectors-bench/build/libs/vectors-bench-0.1.52-jmh.jar)
+WARNING: Please consider reporting this to the maintainers of class org.openjdk.jmh.util.Utils
+WARNING: sun.misc.Unsafe::objectFieldOffset will be removed in a future release
+# Warmup Iteration   1: Jan 01, 2027 7:22:08 AM com.integrallis.vectors.core.PanamaVectorUtilSupportProvider create
+INFO: vectors-core: Using Panama Vector API SIMD provider (vector bits: 256)
+Jan 01, 2027 7:22:08 AM com.integrallis.vectors.core.VectorizationProvider logActiveToggles
+INFO: vectors-core: provider=PanamaVectorUtilSupport panama=true maxBits=256 preferredBits=256 fastVectorFMA=true fastScalarFMA=true sve=false ggufParallel=true ggufParallelThreshold=1048576 ggufExecutor=countdown ggufThreads=4 ggufChunksPerThread=2 mappedKQuantLongOffsets=auto(q4=true,q5=false,q6=false) q4ShortPairwiseSupported=true q4UnsignedPairwiseSupported=true toggles=[(defaults — no -Dvectors.* overrides)]
+35.986 ops/us
+# Warmup Iteration   2: 38.301 ops/us
+# Warmup Iteration   3: 37.247 ops/us
+Iteration   1: 37.324 ops/us
+Iteration   2: 38.077 ops/us
+Iteration   3: 37.859 ops/us
+Iteration   4: 36.660 ops/us
+Iteration   5: 37.180 ops/us
+
+# Run progress: 81.67% complete, ETA 00:01:48
+# Fork: 5 of 5
+WARNING: Using incubator modules: jdk.incubator.vector
+WARNING: A terminally deprecated method in sun.misc.Unsafe has been called
+WARNING: sun.misc.Unsafe::objectFieldOffset has been called by org.openjdk.jmh.util.Utils (file:/tmp/tmp.FwdpzbVunB/main/vectors-bench/build/libs/vectors-bench-0.1.52-jmh.jar)
+WARNING: Please consider reporting this to the maintainers of class org.openjdk.jmh.util.Utils
+WARNING: sun.misc.Unsafe::objectFieldOffset will be removed in a future release
+# Warmup Iteration   1: Jan 01, 2027 7:22:18 AM com.integrallis.vectors.core.PanamaVectorUtilSupportProvider create
+INFO: vectors-core: Using Panama Vector API SIMD provider (vector bits: 256)
+Jan 01, 2027 7:22:18 AM com.integrallis.vectors.core.VectorizationProvider logActiveToggles
+INFO: vectors-core: provider=PanamaVectorUtilSupport panama=true maxBits=256 preferredBits=256 fastVectorFMA=true fastScalarFMA=true sve=false ggufParallel=true ggufParallelThreshold=1048576 ggufExecutor=countdown ggufThreads=4 ggufChunksPerThread=2 mappedKQuantLongOffsets=auto(q4=true,q5=false,q6=false) q4ShortPairwiseSupported=true q4UnsignedPairwiseSupported=true toggles=[(defaults — no -Dvectors.* overrides)]
+34.301 ops/us
+# Warmup Iteration   2: 37.946 ops/us
+# Warmup Iteration   3: 37.845 ops/us
+Iteration   1: 37.526 ops/us
+Iteration   2: 36.918 ops/us
+Iteration   3: 37.621 ops/us
+Iteration   4: 37.813 ops/us
+Iteration   5: 37.221 ops/us
+
+
+Result "com.integrallis.vectors.bench.DistanceKernelBenchmark.simdL2Distance":
+  37.518 ±(99.9%) 0.270 ops/us [Average]
+  (min, avg, max) = (36.660, 37.518, 38.103), stdev = 0.360
+  CI (99.9%): [37.248, 37.788] (assumes normal distribution)
+
+
+# JMH version: 1.37
+# VM version: JDK 25.0.5.1, OpenJDK 64-Bit Server VM, 25.0.5.1+2-1-24.04.1-Ubuntu
+# VM invoker: /usr/lib/jvm/java-25-openjdk-amd64/bin/java
+# VM options: --add-modules jdk.incubator.vector --add-modules jdk.incubator.vector -Xmx8g -Xms8g -XX:+AlwaysPreTouch -XX:+UseG1GC -XX:MaxGCPauseMillis=100
+# Blackhole mode: compiler (auto-detected, use -Djmh.blackhole.autoDetect=false to disable)
+# Warmup: 3 iterations, 1 s each
+# Measurement: 5 iterations, 1 s each
+# Timeout: 10 min per iteration
+# Threads: 1 thread, will synchronize iterations
+# Benchmark mode: Throughput, ops/time
+# Benchmark: com.integrallis.vectors.bench.DistanceKernelBenchmark.simdL2Distance
+# Parameters: (dim = 768)
+
+# Run progress: 83.33% complete, ETA 00:01:38
+# Fork: 1 of 5
+WARNING: Using incubator modules: jdk.incubator.vector
+WARNING: A terminally deprecated method in sun.misc.Unsafe has been called
+WARNING: sun.misc.Unsafe::objectFieldOffset has been called by org.openjdk.jmh.util.Utils (file:/tmp/tmp.FwdpzbVunB/main/vectors-bench/build/libs/vectors-bench-0.1.52-jmh.jar)
+WARNING: Please consider reporting this to the maintainers of class org.openjdk.jmh.util.Utils
+WARNING: sun.misc.Unsafe::objectFieldOffset will be removed in a future release
+# Warmup Iteration   1: Jan 01, 2027 7:22:28 AM com.integrallis.vectors.core.PanamaVectorUtilSupportProvider create
+INFO: vectors-core: Using Panama Vector API SIMD provider (vector bits: 256)
+Jan 01, 2027 7:22:28 AM com.integrallis.vectors.core.VectorizationProvider logActiveToggles
+INFO: vectors-core: provider=PanamaVectorUtilSupport panama=true maxBits=256 preferredBits=256 fastVectorFMA=true fastScalarFMA=true sve=false ggufParallel=true ggufParallelThreshold=1048576 ggufExecutor=countdown ggufThreads=4 ggufChunksPerThread=2 mappedKQuantLongOffsets=auto(q4=true,q5=false,q6=false) q4ShortPairwiseSupported=true q4UnsignedPairwiseSupported=true toggles=[(defaults — no -Dvectors.* overrides)]
+19.317 ops/us
+# Warmup Iteration   2: 20.345 ops/us
+# Warmup Iteration   3: 19.965 ops/us
+Iteration   1: 20.163 ops/us
+Iteration   2: 20.272 ops/us
+Iteration   3: 19.911 ops/us
+Iteration   4: 20.066 ops/us
+Iteration   5: 20.164 ops/us
+
+# Run progress: 85.00% complete, ETA 00:01:28
+# Fork: 2 of 5
+WARNING: Using incubator modules: jdk.incubator.vector
+WARNING: A terminally deprecated method in sun.misc.Unsafe has been called
+WARNING: sun.misc.Unsafe::objectFieldOffset has been called by org.openjdk.jmh.util.Utils (file:/tmp/tmp.FwdpzbVunB/main/vectors-bench/build/libs/vectors-bench-0.1.52-jmh.jar)
+WARNING: Please consider reporting this to the maintainers of class org.openjdk.jmh.util.Utils
+WARNING: sun.misc.Unsafe::objectFieldOffset will be removed in a future release
+# Warmup Iteration   1: Jan 01, 2027 7:22:38 AM com.integrallis.vectors.core.PanamaVectorUtilSupportProvider create
+INFO: vectors-core: Using Panama Vector API SIMD provider (vector bits: 256)
+Jan 01, 2027 7:22:38 AM com.integrallis.vectors.core.VectorizationProvider logActiveToggles
+INFO: vectors-core: provider=PanamaVectorUtilSupport panama=true maxBits=256 preferredBits=256 fastVectorFMA=true fastScalarFMA=true sve=false ggufParallel=true ggufParallelThreshold=1048576 ggufExecutor=countdown ggufThreads=4 ggufChunksPerThread=2 mappedKQuantLongOffsets=auto(q4=true,q5=false,q6=false) q4ShortPairwiseSupported=true q4UnsignedPairwiseSupported=true toggles=[(defaults — no -Dvectors.* overrides)]
+18.905 ops/us
+# Warmup Iteration   2: 20.068 ops/us
+# Warmup Iteration   3: 20.045 ops/us
+Iteration   1: 19.844 ops/us
+Iteration   2: 20.170 ops/us
+Iteration   3: 20.285 ops/us
+Iteration   4: 19.893 ops/us
+Iteration   5: 19.718 ops/us
+
+# Run progress: 86.67% complete, ETA 00:01:18
+# Fork: 3 of 5
+WARNING: Using incubator modules: jdk.incubator.vector
+WARNING: A terminally deprecated method in sun.misc.Unsafe has been called
+WARNING: sun.misc.Unsafe::objectFieldOffset has been called by org.openjdk.jmh.util.Utils (file:/tmp/tmp.FwdpzbVunB/main/vectors-bench/build/libs/vectors-bench-0.1.52-jmh.jar)
+WARNING: Please consider reporting this to the maintainers of class org.openjdk.jmh.util.Utils
+WARNING: sun.misc.Unsafe::objectFieldOffset will be removed in a future release
+# Warmup Iteration   1: Jan 01, 2027 7:22:48 AM com.integrallis.vectors.core.PanamaVectorUtilSupportProvider create
+INFO: vectors-core: Using Panama Vector API SIMD provider (vector bits: 256)
+Jan 01, 2027 7:22:48 AM com.integrallis.vectors.core.VectorizationProvider logActiveToggles
+INFO: vectors-core: provider=PanamaVectorUtilSupport panama=true maxBits=256 preferredBits=256 fastVectorFMA=true fastScalarFMA=true sve=false ggufParallel=true ggufParallelThreshold=1048576 ggufExecutor=countdown ggufThreads=4 ggufChunksPerThread=2 mappedKQuantLongOffsets=auto(q4=true,q5=false,q6=false) q4ShortPairwiseSupported=true q4UnsignedPairwiseSupported=true toggles=[(defaults — no -Dvectors.* overrides)]
+19.028 ops/us
+# Warmup Iteration   2: 20.133 ops/us
+# Warmup Iteration   3: 20.284 ops/us
+Iteration   1: 19.980 ops/us
+Iteration   2: 19.753 ops/us
+Iteration   3: 20.006 ops/us
+Iteration   4: 20.182 ops/us
+Iteration   5: 20.181 ops/us
+
+# Run progress: 88.33% complete, ETA 00:01:08
+# Fork: 4 of 5
+WARNING: Using incubator modules: jdk.incubator.vector
+WARNING: A terminally deprecated method in sun.misc.Unsafe has been called
+WARNING: sun.misc.Unsafe::objectFieldOffset has been called by org.openjdk.jmh.util.Utils (file:/tmp/tmp.FwdpzbVunB/main/vectors-bench/build/libs/vectors-bench-0.1.52-jmh.jar)
+WARNING: Please consider reporting this to the maintainers of class org.openjdk.jmh.util.Utils
+WARNING: sun.misc.Unsafe::objectFieldOffset will be removed in a future release
+# Warmup Iteration   1: Jan 01, 2027 7:22:58 AM com.integrallis.vectors.core.PanamaVectorUtilSupportProvider create
+INFO: vectors-core: Using Panama Vector API SIMD provider (vector bits: 256)
+Jan 01, 2027 7:22:58 AM com.integrallis.vectors.core.VectorizationProvider logActiveToggles
+INFO: vectors-core: provider=PanamaVectorUtilSupport panama=true maxBits=256 preferredBits=256 fastVectorFMA=true fastScalarFMA=true sve=false ggufParallel=true ggufParallelThreshold=1048576 ggufExecutor=countdown ggufThreads=4 ggufChunksPerThread=2 mappedKQuantLongOffsets=auto(q4=true,q5=false,q6=false) q4ShortPairwiseSupported=true q4UnsignedPairwiseSupported=true toggles=[(defaults — no -Dvectors.* overrides)]
+19.336 ops/us
+# Warmup Iteration   2: 20.312 ops/us
+# Warmup Iteration   3: 20.155 ops/us
+Iteration   1: 20.191 ops/us
+Iteration   2: 20.262 ops/us
+Iteration   3: 20.107 ops/us
+Iteration   4: 19.915 ops/us
+Iteration   5: 20.025 ops/us
+
+# Run progress: 90.00% complete, ETA 00:00:59
+# Fork: 5 of 5
+WARNING: Using incubator modules: jdk.incubator.vector
+WARNING: A terminally deprecated method in sun.misc.Unsafe has been called
+WARNING: sun.misc.Unsafe::objectFieldOffset has been called by org.openjdk.jmh.util.Utils (file:/tmp/tmp.FwdpzbVunB/main/vectors-bench/build/libs/vectors-bench-0.1.52-jmh.jar)
+WARNING: Please consider reporting this to the maintainers of class org.openjdk.jmh.util.Utils
+WARNING: sun.misc.Unsafe::objectFieldOffset will be removed in a future release
+# Warmup Iteration   1: Jan 01, 2027 7:23:08 AM com.integrallis.vectors.core.PanamaVectorUtilSupportProvider create
+INFO: vectors-core: Using Panama Vector API SIMD provider (vector bits: 256)
+Jan 01, 2027 7:23:08 AM com.integrallis.vectors.core.VectorizationProvider logActiveToggles
+INFO: vectors-core: provider=PanamaVectorUtilSupport panama=true maxBits=256 preferredBits=256 fastVectorFMA=true fastScalarFMA=true sve=false ggufParallel=true ggufParallelThreshold=1048576 ggufExecutor=countdown ggufThreads=4 ggufChunksPerThread=2 mappedKQuantLongOffsets=auto(q4=true,q5=false,q6=false) q4ShortPairwiseSupported=true q4UnsignedPairwiseSupported=true toggles=[(defaults — no -Dvectors.* overrides)]
+18.819 ops/us
+# Warmup Iteration   2: 20.294 ops/us
+# Warmup Iteration   3: 20.147 ops/us
+Iteration   1: 19.937 ops/us
+Iteration   2: 20.017 ops/us
+Iteration   3: 20.163 ops/us
+Iteration   4: 20.162 ops/us
+Iteration   5: 20.002 ops/us
+
+
+Result "com.integrallis.vectors.bench.DistanceKernelBenchmark.simdL2Distance":
+  20.055 ±(99.9%) 0.118 ops/us [Average]
+  (min, avg, max) = (19.718, 20.055, 20.285), stdev = 0.158
+  CI (99.9%): [19.936, 20.173] (assumes normal distribution)
+
+
+# JMH version: 1.37
+# VM version: JDK 25.0.5.1, OpenJDK 64-Bit Server VM, 25.0.5.1+2-1-24.04.1-Ubuntu
+# VM invoker: /usr/lib/jvm/java-25-openjdk-amd64/bin/java
+# VM options: --add-modules jdk.incubator.vector --add-modules jdk.incubator.vector -Xmx8g -Xms8g -XX:+AlwaysPreTouch -XX:+UseG1GC -XX:MaxGCPauseMillis=100
+# Blackhole mode: compiler (auto-detected, use -Djmh.blackhole.autoDetect=false to disable)
+# Warmup: 3 iterations, 1 s each
+# Measurement: 5 iterations, 1 s each
+# Timeout: 10 min per iteration
+# Threads: 1 thread, will synchronize iterations
+# Benchmark mode: Throughput, ops/time
+# Benchmark: com.integrallis.vectors.bench.DistanceKernelBenchmark.simdL2Distance
+# Parameters: (dim = 1536)
+
+# Run progress: 91.67% complete, ETA 00:00:49
+# Fork: 1 of 5
+WARNING: Using incubator modules: jdk.incubator.vector
+WARNING: A terminally deprecated method in sun.misc.Unsafe has been called
+WARNING: sun.misc.Unsafe::objectFieldOffset has been called by org.openjdk.jmh.util.Utils (file:/tmp/tmp.FwdpzbVunB/main/vectors-bench/build/libs/vectors-bench-0.1.52-jmh.jar)
+WARNING: Please consider reporting this to the maintainers of class org.openjdk.jmh.util.Utils
+WARNING: sun.misc.Unsafe::objectFieldOffset will be removed in a future release
+# Warmup Iteration   1: Jan 01, 2027 7:23:17 AM com.integrallis.vectors.core.PanamaVectorUtilSupportProvider create
+INFO: vectors-core: Using Panama Vector API SIMD provider (vector bits: 256)
+Jan 01, 2027 7:23:17 AM com.integrallis.vectors.core.VectorizationProvider logActiveToggles
+INFO: vectors-core: provider=PanamaVectorUtilSupport panama=true maxBits=256 preferredBits=256 fastVectorFMA=true fastScalarFMA=true sve=false ggufParallel=true ggufParallelThreshold=1048576 ggufExecutor=countdown ggufThreads=4 ggufChunksPerThread=2 mappedKQuantLongOffsets=auto(q4=true,q5=false,q6=false) q4ShortPairwiseSupported=true q4UnsignedPairwiseSupported=true toggles=[(defaults — no -Dvectors.* overrides)]
+9.730 ops/us
+# Warmup Iteration   2: 10.202 ops/us
+# Warmup Iteration   3: 10.228 ops/us
+Iteration   1: 10.248 ops/us
+Iteration   2: 10.078 ops/us
+Iteration   3: 10.136 ops/us
+Iteration   4: 10.300 ops/us
+Iteration   5: 10.244 ops/us
+
+# Run progress: 93.33% complete, ETA 00:00:39
+# Fork: 2 of 5
+WARNING: Using incubator modules: jdk.incubator.vector
+WARNING: A terminally deprecated method in sun.misc.Unsafe has been called
+WARNING: sun.misc.Unsafe::objectFieldOffset has been called by org.openjdk.jmh.util.Utils (file:/tmp/tmp.FwdpzbVunB/main/vectors-bench/build/libs/vectors-bench-0.1.52-jmh.jar)
+WARNING: Please consider reporting this to the maintainers of class org.openjdk.jmh.util.Utils
+WARNING: sun.misc.Unsafe::objectFieldOffset will be removed in a future release
+# Warmup Iteration   1: Jan 01, 2027 7:23:27 AM com.integrallis.vectors.core.PanamaVectorUtilSupportProvider create
+INFO: vectors-core: Using Panama Vector API SIMD provider (vector bits: 256)
+Jan 01, 2027 7:23:27 AM com.integrallis.vectors.core.VectorizationProvider logActiveToggles
+INFO: vectors-core: provider=PanamaVectorUtilSupport panama=true maxBits=256 preferredBits=256 fastVectorFMA=true fastScalarFMA=true sve=false ggufParallel=true ggufParallelThreshold=1048576 ggufExecutor=countdown ggufThreads=4 ggufChunksPerThread=2 mappedKQuantLongOffsets=auto(q4=true,q5=false,q6=false) q4ShortPairwiseSupported=true q4UnsignedPairwiseSupported=true toggles=[(defaults — no -Dvectors.* overrides)]
+9.807 ops/us
+# Warmup Iteration   2: 10.276 ops/us
+# Warmup Iteration   3: 10.146 ops/us
+Iteration   1: 10.243 ops/us
+Iteration   2: 10.326 ops/us
+Iteration   3: 10.272 ops/us
+Iteration   4: 10.238 ops/us
+Iteration   5: 10.284 ops/us
+
+# Run progress: 95.00% complete, ETA 00:00:29
+# Fork: 3 of 5
+WARNING: Using incubator modules: jdk.incubator.vector
+WARNING: A terminally deprecated method in sun.misc.Unsafe has been called
+WARNING: sun.misc.Unsafe::objectFieldOffset has been called by org.openjdk.jmh.util.Utils (file:/tmp/tmp.FwdpzbVunB/main/vectors-bench/build/libs/vectors-bench-0.1.52-jmh.jar)
+WARNING: Please consider reporting this to the maintainers of class org.openjdk.jmh.util.Utils
+WARNING: sun.misc.Unsafe::objectFieldOffset will be removed in a future release
+# Warmup Iteration   1: Jan 01, 2027 7:23:37 AM com.integrallis.vectors.core.PanamaVectorUtilSupportProvider create
+INFO: vectors-core: Using Panama Vector API SIMD provider (vector bits: 256)
+Jan 01, 2027 7:23:37 AM com.integrallis.vectors.core.VectorizationProvider logActiveToggles
+INFO: vectors-core: provider=PanamaVectorUtilSupport panama=true maxBits=256 preferredBits=256 fastVectorFMA=true fastScalarFMA=true sve=false ggufParallel=true ggufParallelThreshold=1048576 ggufExecutor=countdown ggufThreads=4 ggufChunksPerThread=2 mappedKQuantLongOffsets=auto(q4=true,q5=false,q6=false) q4ShortPairwiseSupported=true q4UnsignedPairwiseSupported=true toggles=[(defaults — no -Dvectors.* overrides)]
+9.590 ops/us
+# Warmup Iteration   2: 10.263 ops/us
+# Warmup Iteration   3: 10.283 ops/us
+Iteration   1: 10.264 ops/us
+Iteration   2: 10.238 ops/us
+Iteration   3: 10.244 ops/us
+Iteration   4: 10.295 ops/us
+Iteration   5: 10.162 ops/us
+
+# Run progress: 96.67% complete, ETA 00:00:19
+# Fork: 4 of 5
+WARNING: Using incubator modules: jdk.incubator.vector
+WARNING: A terminally deprecated method in sun.misc.Unsafe has been called
+WARNING: sun.misc.Unsafe::objectFieldOffset has been called by org.openjdk.jmh.util.Utils (file:/tmp/tmp.FwdpzbVunB/main/vectors-bench/build/libs/vectors-bench-0.1.52-jmh.jar)
+WARNING: Please consider reporting this to the maintainers of class org.openjdk.jmh.util.Utils
+WARNING: sun.misc.Unsafe::objectFieldOffset will be removed in a future release
+# Warmup Iteration   1: Jan 01, 2027 7:23:47 AM com.integrallis.vectors.core.PanamaVectorUtilSupportProvider create
+INFO: vectors-core: Using Panama Vector API SIMD provider (vector bits: 256)
+Jan 01, 2027 7:23:47 AM com.integrallis.vectors.core.VectorizationProvider logActiveToggles
+INFO: vectors-core: provider=PanamaVectorUtilSupport panama=true maxBits=256 preferredBits=256 fastVectorFMA=true fastScalarFMA=true sve=false ggufParallel=true ggufParallelThreshold=1048576 ggufExecutor=countdown ggufThreads=4 ggufChunksPerThread=2 mappedKQuantLongOffsets=auto(q4=true,q5=false,q6=false) q4ShortPairwiseSupported=true q4UnsignedPairwiseSupported=true toggles=[(defaults — no -Dvectors.* overrides)]
+9.812 ops/us
+# Warmup Iteration   2: 10.358 ops/us
+# Warmup Iteration   3: 10.204 ops/us
+Iteration   1: 10.312 ops/us
+Iteration   2: 10.316 ops/us
+Iteration   3: 10.245 ops/us
+Iteration   4: 10.181 ops/us
+Iteration   5: 10.325 ops/us
+
+# Run progress: 98.33% complete, ETA 00:00:09
+# Fork: 5 of 5
+WARNING: Using incubator modules: jdk.incubator.vector
+WARNING: A terminally deprecated method in sun.misc.Unsafe has been called
+WARNING: sun.misc.Unsafe::objectFieldOffset has been called by org.openjdk.jmh.util.Utils (file:/tmp/tmp.FwdpzbVunB/main/vectors-bench/build/libs/vectors-bench-0.1.52-jmh.jar)
+WARNING: Please consider reporting this to the maintainers of class org.openjdk.jmh.util.Utils
+WARNING: sun.misc.Unsafe::objectFieldOffset will be removed in a future release
+# Warmup Iteration   1: Jan 01, 2027 7:23:57 AM com.integrallis.vectors.core.PanamaVectorUtilSupportProvider create
+INFO: vectors-core: Using Panama Vector API SIMD provider (vector bits: 256)
+Jan 01, 2027 7:23:57 AM com.integrallis.vectors.core.VectorizationProvider logActiveToggles
+INFO: vectors-core: provider=PanamaVectorUtilSupport panama=true maxBits=256 preferredBits=256 fastVectorFMA=true fastScalarFMA=true sve=false ggufParallel=true ggufParallelThreshold=1048576 ggufExecutor=countdown ggufThreads=4 ggufChunksPerThread=2 mappedKQuantLongOffsets=auto(q4=true,q5=false,q6=false) q4ShortPairwiseSupported=true q4UnsignedPairwiseSupported=true toggles=[(defaults — no -Dvectors.* overrides)]
+9.685 ops/us
+# Warmup Iteration   2: 10.191 ops/us
+# Warmup Iteration   3: 10.208 ops/us
+Iteration   1: 10.167 ops/us
+Iteration   2: 10.177 ops/us
+Iteration   3: 10.306 ops/us
+Iteration   4: 10.248 ops/us
+Iteration   5: 10.250 ops/us
+
+
+Result "com.integrallis.vectors.bench.DistanceKernelBenchmark.simdL2Distance":
+  10.244 ±(99.9%) 0.047 ops/us [Average]
+  (min, avg, max) = (10.078, 10.244, 10.326), stdev = 0.063
+  CI (99.9%): [10.197, 10.291] (assumes normal distribution)
+
+
+# Run complete. Total time: 00:09:50
+
+REMEMBER: The numbers below are just data. To gain reusable insights, you need to follow up on
+why the numbers are the way they are. Use profilers (see -prof, -lprof), design factorial
+experiments, perform baseline and negative tests that provide experimental control, make sure
+the benchmarking environment is safe on JVM/OS/HW level, ask for reviews from the domain experts.
+Do not assume the numbers tell you what you want them to tell.
+
+NOTE: Current JVM experimentally supports Compiler Blackholes, and they are in use. Please exercise
+extra caution when trusting the results, look into the generated code to check the benchmark still
+works, and factor in a small probability of new VM bugs. Additionally, while comparisons between
+different JVMs are already problematic, the performance difference caused by different Blackhole
+modes can be very significant. Please make sure you use the consistent Blackhole mode for comparisons.
+
+Benchmark                               (dim)   Mode  Cnt   Score   Error   Units
+DistanceKernelBenchmark.simdCosine        100  thrpt   25  56.569 ± 0.495  ops/us
+DistanceKernelBenchmark.simdCosine        384  thrpt   25  23.893 ± 0.179  ops/us
+DistanceKernelBenchmark.simdCosine        768  thrpt   25  13.183 ± 0.129  ops/us
+DistanceKernelBenchmark.simdCosine       1536  thrpt   25   6.012 ± 0.043  ops/us
+DistanceKernelBenchmark.simdDotProduct    100  thrpt   25  70.218 ± 0.569  ops/us
+DistanceKernelBenchmark.simdDotProduct    384  thrpt   25  36.865 ± 0.271  ops/us
+DistanceKernelBenchmark.simdDotProduct    768  thrpt   25  20.064 ± 0.122  ops/us
+DistanceKernelBenchmark.simdDotProduct   1536  thrpt   25  10.405 ± 0.050  ops/us
+DistanceKernelBenchmark.simdL2Distance    100  thrpt   25  72.363 ± 0.847  ops/us
+DistanceKernelBenchmark.simdL2Distance    384  thrpt   25  37.518 ± 0.270  ops/us
+DistanceKernelBenchmark.simdL2Distance    768  thrpt   25  20.055 ± 0.118  ops/us
+DistanceKernelBenchmark.simdL2Distance   1536  thrpt   25  10.244 ± 0.047  ops/us
+
+Benchmark result is saved to /root/work/outA/main-distance-r1.json

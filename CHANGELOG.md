@@ -11,7 +11,8 @@ All notable changes to java-vectors are documented here.
   return the same bits on a method's first, interpreted calls as after JIT compilation. The default
   kernels can differ by one ULP between those tiers, because `reduceLanes(ADD)` leaves the lane order
   to the compiler. The opt-in provider sums lanes in a fixed split-half order instead. It costs
-  speed: on a dedicated ccx33 the fused `batchDotProduct` at dim=128 took 1.21x the default's time.
+  speed: on a dedicated ccx33 the fused `batchDotProduct` at dim=128 took 1.24x the default's time,
+  and short-row cosine and L2 lost 4–10%.
   The default kernels are unchanged and are pinned to the previous release's code by a test. Integer,
   packed int4, binary and GGUF kernels are unaffected (#237).
 

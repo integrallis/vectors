@@ -206,3 +206,46 @@ nothing.
     beyond the A/A ratio. Det vs main is the documented opt-in cost.
 - Both parts: 3 rounds × 5 forks, same benchmarks and JVM options, one dedicated ccx33, run
   sequentially.
+
+## Round 8 result (`vps-ccx33-round8/`, `table.py`): cause found, harness fixed
+
+**Part A confirms the hypothesis.**
+- Setup: old harness, and all three arms are the *same commit* (main 3dd5b659), built three times.
+- Against the arm named `main`, the arms named `det` and `default` show dot and L2 at dim 384–1536
+  **4.8–16.9% faster** (P 1.00). The arm named `default` also shows cosine dim=100 at **0.867**
+  (P 0.00).
+- That is exactly the round-5/6 "default vs main" pattern, with no code difference at all.
+
+**Cause:** harness measurement bias.
+- `run-arms.sh` named each arm's worktree after the arm, so the JMH fork command lines (classpath)
+  differed in length between arms.
+- That alone moved these kernels by up to 17% on the ccx33.
+- The #272 default path was never the cause. The evidence: the byte-identical-jar disagreement in
+  round 7, and this A/A.
+
+**Fix:** the harness, not the product. `run-arms.sh` now builds and runs every arm from an
+equal-length directory (`arm01`…). No product change was needed. The default jar's classes already
+matched main's, and the deterministic class is never loaded on the default path (`-Xlog:class+load`
+shows no `DeterministicPanamaVectorUtilSupport`).
+
+**Part B: final table with the fixed harness.**
+- A/A noise, mainB/mainA: 0.951–1.012. Non-null only at L2 dim=768 (0.964, P 0.06) and matVec
+  dim=128 (1.012, P 0.07).
+- **Default vs main: never worse than both main builds in any cell.** The only non-null cell is
+  cosine dim=768 against mainA (0.979, P 0.09), which is null against mainB and inside the A/A
+  spread. **The default path costs nothing measurable.**
+- **Det (opt-in) vs main**, cells worse than *both* main builds:
+
+  | cell | det / mainA | det / mainB |
+  |---|---|---|
+  | matVecDot dim=128 (time) | 1.250x | 1.235x |
+  | matVecDot dim=768 (time) | 1.045x | 1.036x |
+  | cosine dim=384 / 768 | 0.959 / 0.932 | 0.961 / 0.938 |
+  | dot dim=100 / 384 / 768 | 0.947 / 0.934 / 0.947 | 0.956 / 0.952 / 0.965 |
+  | L2 dim=100 | 0.903 | 0.949 |
+
+  The other cells are null or worse against one main build only.
+- The det arm's fork command line is longer by its `-Dvectors.deterministicScores=true` option.
+  After part A, that alone may account for some of the ~5% cells. This applies most to dot, which
+  det delegates to the default kernel unchanged. The 1.24x at matVec dim=128 is well outside that
+  range.

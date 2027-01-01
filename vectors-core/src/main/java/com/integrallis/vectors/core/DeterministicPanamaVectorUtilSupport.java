@@ -38,9 +38,10 @@ import jdk.incubator.vector.VectorShuffle;
  * delegated to the default provider unchanged.
  *
  * <p>It costs speed. Measured on a dedicated Hetzner ccx33 (AMD EPYC-Milan) with 15 JMH forks per
- * arm, the fused {@code batchDotProduct} at dim=128 took 1.21x main's time; see {@code
- * benchmark-results/2026-12-30-score-reduction-order/}. Use it where cold and warm calls must
- * return the same bits, such as score-parity qualification and reproducible ranking tests.
+ * arm, the fused {@code batchDotProduct} at dim=128 took 1.24x main's time and short-row cosine and
+ * L2 lost 4-10%; see {@code benchmark-results/2026-12-30-score-reduction-order/}. Use it where cold
+ * and warm calls must return the same bits, such as score-parity qualification and reproducible
+ * ranking tests.
  *
  * <p>{@code FloatReductionOrderStructureTest} refuses any path from this class's public surface to
  * a float {@code reduceLanes}, and {@code ScoreTierStabilityTest} checks the cold and hot bits.

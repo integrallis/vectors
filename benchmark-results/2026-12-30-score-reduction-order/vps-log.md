@@ -181,3 +181,8 @@ Part A: run-arms.sh@bc72cda8, ARMS main=M det=M default=M (M = 3dd5b659), ROUNDS
 Part B: run-arms.sh@<head> (fixed-width dirs), ARMS mainA=M mainB=M default=<head> det=<head>@-Dvectors.deterministicScores=true.
 Box:    one ccx33, EUR 0.2612/h, expected ~4h30m, delete-by +7 h.
 ```
+- 2027-01-01T07:11:07Z inventory before creation: 0 servers, 0 firewalls. Dedicated slot claimed.
+- 2027-01-01T07:11:17Z server vectors-237-r8 created: id 184162866, ccx33, fsn1, IPv4 138.199.149.116, firewall 12554384 (TCP/22 from the operator /32), delete-by=2027-01-01-1800Z. Identity guard: delete only 184162866 and 12554384.
+- 2027-01-01T07:12:06Z OpenJDK 25 installed, public clone at 7eb8b82d; driver started (part A old harness main/det/default all=M; part B fixed harness mainA/mainB/default/det).
+- 2027-01-01T11:36:33Z artifacts (outA/, outB/, host/, run.console, driver.sh) copied back to vps-ccx33-round8/; server 184162866 deleted in the same command.
+- 2027-01-01T11:36:37Z firewall 12554384 deleted. Re-audit: neither remains. Dedicated slot released.
