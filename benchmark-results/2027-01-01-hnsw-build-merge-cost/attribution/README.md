@@ -5,7 +5,7 @@ This is the PROTOCOL.md attribution step. It ran one extra fork per arm (A = 3dd
 ## Files
 
 - `raw/out/`: the probe output of the profiled forks.
-- `raw/jfr.sha256`: hashes of the two recordings. The `.jfr` files are not committed, because `scripts/check_tracked_ignored.py` forbids `*.jfr` in the tree. They are kept outside git; their location is to be decided.
+- `raw/jfr.sha256`: hashes of the two recordings. The `.jfr` files are not committed, because `scripts/check_tracked_ignored.py` forbids `*.jfr` in the tree. Local archive (not public, on the operator's machine only): `/Users/briansam-bodden/Code/java-ai/projects/audit-artifacts/vectors-282-jfr/`; the copies there were verified against `raw/jfr.sha256` on 2027-01-01.
   - `hotspot-pid-3005-…jfr` is arm01 = A. `hotspot-pid-3751-…jfr` is arm02 = B. The arm was identified from `java.class.path` in `jdk.InitialSystemProperty`.
 - `Attribute.java`: `java Attribute.java <recording> 6` produces `A-arm01.attribution.txt` and `B-arm02.attribution.txt`. It classifies each `jdk.ExecutionSample` by builder frame and assigns it to the probe's fixed cell order (merge input, sequential, lockBased, deterministic, merge, per dataset). A change of cell must be confirmed by 3 consecutive samples; 2 stray samples per recording were dropped, and no stacks were truncated. For each cell it prints the inclusive `HnswReachabilityTree` methods, the same restricted to the `main` thread, and the leaf methods.
 
