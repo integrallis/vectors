@@ -99,7 +99,8 @@ lines.append('')
 report['append_probe'] = {}
 for probe_dir in sorted(p for p in raw.glob('append-*') if p.is_dir()):
     forks = sorted(p for p in probe_dir.glob('append-fork*') if p.is_dir())
-    assert len(forks) == 2, f'{probe_dir}: expected two forks'
+    # Two forks; the host protocol adds a third when ranges overlap and medians differ by >5%.
+    assert len(forks) == (2 if probe_dir.name == 'append-laptop' else len(forks)) and len(forks) >= 2, probe_dir
     probe = []
     for fork in forks:
         assert (fork / 'COMPLETE').is_file(), f'{fork} incomplete'
@@ -137,9 +138,16 @@ for probe_dir in sorted(p for p in raw.glob('append-*') if p.is_dir()):
             cells_out.append({'size': size, 'append': append, 'forks': ratios,
                               'reject': all(r['B_over_A'] >= 2 for r in ratios)})
     laptop = probe_dir.name == 'append-laptop'
-    decision = ('reject' if any(c['reject'] for c in cells_out) else
-                ('not rejected locally; dedicated-host qualification still required' if laptop
-                 else 'see README host protocol for the qualification rule'))
+    if laptop:
+        decision = ('reject' if any(c['reject'] for c in cells_out)
+                    else 'not rejected locally; dedicated-host qualification still required')
+    else:
+        # README host protocol: per cell, median B/A <= 1.10 in every fork, or A and B ranges overlap.
+        for c in cells_out:
+            c['qualifies'] = all(r['B_over_A'] <= 1.10 or
+                                 max(r['A_range_ms'][0], r['B_range_ms'][0]) <= min(r['A_range_ms'][1], r['B_range_ms'][1])
+                                 for r in c['forks'])
+        decision = 'qualifies' if all(c['qualifies'] for c in cells_out) else 'does not qualify'
     report['append_probe'][probe_dir.name] = {
         'classification': 'shared-workstation diagnostic; can reject, cannot qualify' if laptop
                           else 'dedicated host',
