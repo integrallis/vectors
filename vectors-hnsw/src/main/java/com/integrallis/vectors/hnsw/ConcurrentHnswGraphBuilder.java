@@ -414,13 +414,6 @@ public final class ConcurrentHnswGraphBuilder {
         }
       }
     }
-    // The carried edges are unchanged, so the old graph's reachability tree still holds for them;
-    // copying it avoids re-deriving it by traversal.
-    HnswReachabilityTree carriedTree = old.reachability();
-    if (carriedTree != null && carriedTree.root() == entryNode) {
-      carriedTree.copyFor(graph, firstNewOrdinal);
-    }
-
     return insertAppended(graph, firstNewOrdinal, n, entryNode, maxLevel, parallelism, null, null);
   }
 
@@ -513,9 +506,9 @@ public final class ConcurrentHnswGraphBuilder {
     // build() does, safely, on an empty graph — would leave the entry point with no edges at all
     // and strand every search that starts there.
     graph.setEntryNode(entryNode, maxLevel);
-    // Derived by one traversal only if this graph has no tree yet (read from storage, or built
-    // before #224), and before the appended nodes exist, so it covers exactly the carried ones. A
-    // graph this builder extended before keeps its tree and pays nothing here.
+    // Derived by one traversal before the appended nodes exist, so it covers exactly the carried
+    // ones. Always derived, so the append does not depend on whether the graph was read from
+    // storage or kept in memory (#294).
     HnswReachabilityTree tree = HnswReachabilityTree.of(graph, vectors, similarityFunction);
 
     int appended = n - firstNewOrdinal;

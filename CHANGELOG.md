@@ -11,6 +11,16 @@ All notable changes to java-vectors are documented here.
   its candidates and is checked again only once one of them is settled, in the same pass order as
   before, so every graph is bit-identical to the previous release's. A one-thread lock-based build
   of 4096 identical vectors made 4,062 parent checks for 4,062 orphans, against 8,251,953 before.
+- **An append to a reopened HNSW collection builds the same graph as the same append to one that
+  never closed (#294).** Each record's parent in the reachability tree (#224) decides which prunes
+  orphan it and so which repairs add an edge. An in-memory graph reused the tree its build had made,
+  while a graph read from storage derived one by traversal, so the first append after a reopen
+  repaired different records. Under the forced scalar provider, 7 of 8 configurations in
+  `ReopenedAppendParityTest` wrote a different `graph.bin`. Every append now starts from a tree
+  derived from the graph it extends. That costs one traversal of every layer-0 list per append, and
+  no distance computation unless a record is unreachable. An in-place append used to skip the
+  traversal; its cost is not measured yet. Graphs built by two or more commits in one process can
+  differ from earlier builds' for the same inputs, because their later appends now derive the tree.
 - The float-reduction guard for `-Dvectors.deterministicScores=true`
   (`FloatReductionOrderStructureTest`) now also follows method references and lambdas captured in a
   constructor or static initializer and invoked later through a JDK functional interface. Before,

@@ -50,11 +50,12 @@ import java.util.Arrays;
  * with room.
  *
  * <p>Entry-point changes re-root the tree: the new entry gains a parent edge to the old root, which
- * reaches everything. A graph read from storage (or built by a release without this class) has no
- * tree; the first append derives one with a single traversal and reconnects any record that
- * traversal does not reach. That cost is paid once per graph object, not per append. {@link
- * HnswGraph#setEntryNode} discards a tree whose root is no longer the entry, so a caller that moves
- * the entry directly gets a fresh derivation rather than a stale tree.
+ * reaches everything. Every append starts from a tree derived by a single traversal of the graph it
+ * extends, which reconnects any record the traversal does not reach (#294). A tree carried from the
+ * build that made the graph is not reused: a graph read from storage has none, and starting every
+ * append from the derived tree is what makes an append to a reopened graph build the same graph as
+ * the same append to one that never left memory. The traversal reads every layer-0 list once per
+ * append and computes no distances unless a record is unreachable.
  *
  * <p>Threading: during a concurrent pass a parent pointer changes only from unattached to {@code
  * p}, while {@code p}'s lock is held, and pruning {@code p}'s list happens under the same lock, so
@@ -97,29 +98,23 @@ final class HnswReachabilityTree {
   }
 
   /**
-   * The graph's tree, deriving it when the graph has none or the entry moved. Derivation traverses
+   * A tree derived from the graph as it stands, replacing any tree it carries. Derivation traverses
    * the graph once and reconnects every record the traversal misses; the caller must own the graph
    * exclusively.
+   *
+   * <p>Always derived, never reused (#294). The tree decides which prunes orphan a record and so
+   * which repairs add edges. A carried tree records the build's history, which a graph read from
+   * storage does not have, so reusing it made an append after a reopen build a different graph from
+   * the same append on a graph that was never closed. A derived tree depends only on the graph.
    */
   static HnswReachabilityTree of(
       HnswGraph graph, RandomAccessVectors vectors, SimilarityFunction metric) {
-    HnswReachabilityTree tree = graph.reachability();
-    if (tree != null && tree.root == graph.entryNode()) {
-      return tree;
-    }
-    tree = new HnswReachabilityTree(graph.capacity(), graph.entryNode());
+    HnswReachabilityTree tree = new HnswReachabilityTree(graph.capacity(), graph.entryNode());
     graph.reachability(tree);
     if (graph.entryNode() >= 0) {
       tree.derive(graph, vectors, metric);
     }
     return tree;
-  }
-
-  /** Installs a copy on a successor graph holding the same carried records and edges. */
-  void copyFor(HnswGraph successor, int carried) {
-    var copy = new HnswReachabilityTree(successor.capacity(), root);
-    System.arraycopy(parent, 0, copy.parent, 0, carried);
-    successor.reachability(copy);
   }
 
   int root() {

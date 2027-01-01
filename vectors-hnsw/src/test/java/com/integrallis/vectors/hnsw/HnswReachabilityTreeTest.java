@@ -105,18 +105,40 @@ class HnswReachabilityTreeTest {
     assertReachable(graph);
   }
 
+  /**
+   * An append builds the same graph whether the graph it extends carries the tree its build made or
+   * none, as a graph read from storage does (#294). Both start from a tree derived from the graph.
+   */
   @Test
-  void warmAppendsReuseTheTreeInsteadOfTraversingTheGraph() {
+  void anAppendDoesNotDependOnTheTreeTheGraphCarries() {
     float[][] rows = HnswReachabilityTest.tiedRows(96);
-    HnswGraph graph =
-        HnswReachabilityTest.copyWithCapacity(builder(Arrays.copyOf(rows, 32)).build(2), 96);
-    builder(Arrays.copyOf(rows, 64)).appendInPlace(graph, 32, 2);
-    HnswReachabilityTree tree = graph.reachability();
-    assertThat(tree).isNotNull();
+    HnswGraph carried =
+        HnswReachabilityTest.copyWithCapacity(builder(Arrays.copyOf(rows, 32)).build(1), 96);
+    builder(Arrays.copyOf(rows, 64)).appendInPlace(carried, 32, 1);
+    assertThat(carried.reachability()).as("the in-memory graph carries a tree").isNotNull();
+    HnswGraph reread = HnswReachabilityTest.copyWithCapacity(carried, 96);
+    assertThat(reread.reachability()).as("a copied graph carries none").isNull();
 
-    builder(rows).appendInPlace(graph, 64, 2);
-    assertThat(graph.reachability()).isSameAs(tree);
-    assertReachable(graph);
+    builder(rows).appendInPlace(carried, 64, 1);
+    builder(rows).appendInPlace(reread, 64, 1);
+
+    for (int node = 0; node < carried.size(); node++) {
+      assertThat(reread.nodeLevel(node)).isEqualTo(carried.nodeLevel(node));
+      for (int level = 0; level <= carried.nodeLevel(node); level++) {
+        assertThat(nodes(reread.getNeighbors(node, level)))
+            .as("node %d level %d", node, level)
+            .containsExactly(nodes(carried.getNeighbors(node, level)));
+      }
+    }
+    assertReachable(carried);
+  }
+
+  private static int[] nodes(NeighborArray list) {
+    int[] out = new int[list.size()];
+    for (int i = 0; i < out.length; i++) {
+      out[i] = list.node(i);
+    }
+    return out;
   }
 
   @Test
