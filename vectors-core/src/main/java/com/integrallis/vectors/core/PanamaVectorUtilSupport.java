@@ -43,7 +43,7 @@ import jdk.incubator.vector.VectorSpecies;
  *   <li>Byte operations use widening conversions (B2S, S2I) and fixed-width tiers to avoid overflow
  * </ul>
  */
-class PanamaVectorUtilSupport implements VectorUtilSupport {
+final class PanamaVectorUtilSupport implements VectorUtilSupport {
 
   private static final int Q4_SHORT_PAIRWISE_MIN_BLOCKS = 32;
   private static final ThreadLocal<float[]> Q8_FLOAT_LANE_SCRATCH =

@@ -104,3 +104,19 @@ rule and the rejection of candidate A before measurement are in `vps-log.md`. Th
     0.944–0.980) were therefore neither confirmed nor refuted.
 - **Shipped state is unchanged:** candB, 0923363a. Under the pre-registered rule it is not "free"
   against main: it still loses at `matVecDot_fused` dim=128 (1.21x).
+
+## Round 5: opt-in design, subclass version (superseded)
+
+In 1ff25aa9 the opt-in provider extended `PanamaVectorUtilSupport`, and `final` was dropped to allow
+that. The pin test showed the default methods' code identical to main. Even so, on the ccx33
+(`vps-ccx33-round5/`) the **default arm was not null against main**:
+
+- cosine dim=100: 0.851 (P = 0.00)
+- dot dim=768/1536: 1.14 / 1.21 (P = 1.00)
+- L2 dim=384/768/1536: 1.16–1.18 (P >= 0.97)
+
+So the same kernel source ran at a different speed once the class was non-final and had a subclass in
+the build. As the pre-registered rule requires, this is reported as a defect of that design, not a
+kernel effect. The design was changed to composition: the opt-in provider *wraps* the default class,
+which is now main's class file byte for byte (`cmp` against main's compiled class gives
+`PanamaVectorUtilSupport.class` identical). Round 6 re-measures it.
