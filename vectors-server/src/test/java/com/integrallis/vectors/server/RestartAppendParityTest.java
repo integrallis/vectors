@@ -62,6 +62,17 @@ class RestartAppendParityTest {
         "\"hnswBuildThreads\":1 | 3000 | 500",
         "\"hnswBuildThreads\":1 | 1000 | 3000",
         "\"hnswM\":8,\"hnswEfConstruction\":40,\"hnswBuildThreads\":1,\"quantizer\":\"SQ8\" | 1500 | 300",
+        "\"hnswM\":8,\"hnswEfConstruction\":40,\"hnswSeed\":42,\"hnswBuildThreads\":1 | 3000 | 500",
+        "\"hnswM\":8,\"hnswEfConstruction\":40,\"hnswSeed\":42,\"hnswDeterministicParallelBuild\":true,"
+            + "\"hnswBuildThreads\":4 | 3000 | 500",
+        "\"hnswM\":8,\"hnswEfConstruction\":40,\"hnswSeed\":42,\"hnswDeterministicParallelBuild\":true,"
+            + "\"hnswBuildThreads\":4 | 1500 | 300",
+        "\"hnswM\":8,\"hnswEfConstruction\":40,\"hnswSeed\":7,\"hnswDeterministicParallelBuild\":true,"
+            + "\"hnswBuildThreads\":4 | 3000 | 500",
+        "\"hnswM\":8,\"hnswEfConstruction\":40,\"hnswSeed\":42,\"hnswDeterministicParallelBuild\":true,"
+            + "\"hnswBuildThreads\":1 | 3000 | 500",
+        "\"hnswSeed\":42,\"hnswDeterministicParallelBuild\":true,\"hnswBuildThreads\":4 | 3000 | 500",
+        "\"hnswSeed\":7,\"hnswDeterministicParallelBuild\":true,\"hnswBuildThreads\":2 | 2000 | 2000",
       })
   void restartedAppendMatchesOneThatNeverRestarted(
       String knobs, int first, int second, @TempDir Path restartedDir, @TempDir Path twinDir)
