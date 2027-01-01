@@ -120,3 +120,32 @@ the build. As the pre-registered rule requires, this is reported as a defect of 
 kernel effect. The design was changed to composition: the opt-in provider *wraps* the default class,
 which is now main's class file byte for byte (`cmp` against main's compiled class gives
 `PanamaVectorUtilSupport.class` identical). Round 6 re-measures it.
+
+## Round 6: final table, composition design (`vps-ccx33-round6/`)
+
+The host was a dedicated ccx33 (EPYC-Milan, OpenJDK 25.0.5.1) with 15 interleaved forks per arm. The arms
+were main 99ea9718, default (957a8e8c, no property) and det (957a8e8c with
+`-Dvectors.deterministicScores=true`, checked in every det fork log). The full tables are in
+`vps-ccx33-round6/summary.md`.
+
+**Default vs main is not null, although the default kernel class is byte-identical to main's.** This
+is the same pattern as round 5, now on a different box:
+
+- `simdCosine` dim=100: 0.874 (slower). dim=768: 0.981 (slower).
+- dot dim=384/768/1536: 1.05 / 1.12 / 1.16 (faster).
+- L2 dim=384/768/1536: 1.07 / 1.13 / 1.16 (faster).
+- L2 dim=100: 0.986 (P = 0.03).
+- matVecDot: null in all three cells.
+
+`PanamaVectorUtilSupport.class` is identical to main's (`cmp`), so these differences cannot come
+from the kernel bytecode. They come from the build as a whole: the new provider class and the other
+classes on the same classpath change how C2 compiles the same kernel. I have not yet located the
+cause. Under the pre-registered rule they are reported, not claimed as kernel effects.
+
+**Det vs main (the opt-in cost):**
+
+- slower: matVecDot dim=128 1.211x (P = 0.00), matVecDot dim=768 1.038x (P = 0.00), L2 dim=100
+  0.963 (P = 0.00).
+- faster, by the same build effect as default (det delegates dot): dot dim=384/768/1536, L2
+  dim=384/768, cosine dim=768/1536.
+- null: the rest.
