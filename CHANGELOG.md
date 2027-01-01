@@ -18,9 +18,11 @@ All notable changes to java-vectors are documented here.
   uses, now also reconnects survivors that deletions cut off.
 
   Graphs are no longer identical to 0.1.52's for the same seed, data, `M`, `efConstruction` and
-  metric wherever an entry point moved, or a prune removed a record's parent edge and none of its
-  out-neighbours held an edge back to take over. In that case an edge is added even if the record
-  was still reachable by some other path, and later insertions see a different graph. The #224
+  metric in four cases. An entry point moved. A record lost its parent edge to a prune, and none of
+  its out-neighbours held an edge back. A new record got no backlink, and none of its out-neighbours
+  held an edge back. Or an append or merge reconnected records of a graph without a tree; that also
+  trims any layer-0 list filled to the overflow slot. In each case an edge is added even if the
+  record was still reachable by some other path, and later insertions see a different graph. The #224
   review measured 3,496 differing edges with 0 stranded records on a deterministic GloVe-60k
   build. Seeded builds remain
   reproducible within this release. A graph without this bookkeeping, one read from storage or
