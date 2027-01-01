@@ -35,6 +35,9 @@ public final class HnswGraph {
   private int entryNode;
   private int maxLevel;
   private int size;
+  // Layer-0 parent pointers that keep every record reachable (#224); null until a builder derives
+  // them. Owned by the builders; see HnswReachabilityTree.
+  private HnswReachabilityTree reachability;
 
   /**
    * Creates an empty graph.
@@ -155,7 +158,19 @@ public final class HnswGraph {
    * com.integrallis.vectors.db.storage.HnswGraphCodec}) can reconstruct a graph from bytes.
    */
   public void setEntryNode(int nodeId, int level) {
+    if (reachability != null && reachability.root() != nodeId) {
+      // The tree no longer describes paths from the entry; the next append derives a new one.
+      reachability = null;
+    }
     this.entryNode = nodeId;
     this.maxLevel = Math.max(this.maxLevel, level);
+  }
+
+  HnswReachabilityTree reachability() {
+    return reachability;
+  }
+
+  void reachability(HnswReachabilityTree tree) {
+    this.reachability = tree;
   }
 }

@@ -224,9 +224,13 @@ class DeterministicParallelBuildTest {
     assertThat(digest).isEqualTo(GOLDEN_DIGEST);
   }
 
-  /** SHA-256 of {@link #dump} for {@link #goldenGraphPinsTheReverseEdgeOrder}, scalar provider. */
+  /**
+   * SHA-256 of {@link #dump} for {@link #goldenGraphPinsTheReverseEdgeOrder}, scalar provider.
+   * Re-derived for #224: pruning now keeps each record's parent edge and a promoted entry gains an
+   * edge to the previous one when it lacks one, which changes which edges a prune drops.
+   */
   private static final String GOLDEN_DIGEST =
-      "51f9d9db16e49b4234c6a5d90ddd322d533c3f4b1ff7478b85680150cf172e2f";
+      "ad5a4b64f271356f6288efded425464224dba1ba8b63f8b555e3881bbd8add6a";
 
   @Test
   void entryPointIsTheFirstNodeOfTheGreatestLevel() {

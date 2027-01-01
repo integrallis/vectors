@@ -104,8 +104,10 @@ public final class HnswGraphBuilder {
     // First node becomes entry point
     if (graph.size() == 1) {
       graph.setEntryNode(nodeId, level);
+      HnswReachabilityTree.rootedAt(graph, nodeId);
       return;
     }
+    HnswReachabilityTree tree = graph.reachability();
 
     float[] queryVec = vectors.getVector(nodeId);
     if (queryScratch != null) {
@@ -150,12 +152,28 @@ public final class HnswGraphBuilder {
         NeighborArray nList = graph.getNeighbors(neighborId, layer);
         nList.insert(nodeId, score);
 
-        // Prune if over limit. Result consumed immediately via copyFrom — reuse scratch.
+        // Prune if over limit. Result consumed immediately via copyFrom — reuse scratch. Layer 0
+        // never drops a parent edge, so no record loses its last path from the entry (#224).
         if (nList.size() > maxConn) {
-          NeighborArray pruned =
-              NeighborSelector.selectDiverseWithScratch(
-                  nList, maxConn, vectors, similarityFunction, scoreCache, pruneResult, null, null);
-          nList.copyFrom(pruned);
+          if (layer == 0) {
+            tree.prune(
+                neighborId, nList, maxConn, vectors, similarityFunction, scoreCache, pruneResult);
+          } else {
+            NeighborArray pruned =
+                NeighborSelector.selectDiverseWithScratch(
+                    nList,
+                    maxConn,
+                    vectors,
+                    similarityFunction,
+                    scoreCache,
+                    pruneResult,
+                    null,
+                    null);
+            nList.copyFrom(pruned);
+          }
+        }
+        if (layer == 0) {
+          tree.tryAdopt(neighborId, nList, nodeId);
         }
       }
 
@@ -163,8 +181,12 @@ public final class HnswGraphBuilder {
       entryPoints = topNodes(searchResults, Math.min(efConstruction, searchResults.size()));
     }
 
-    // Update entry point if this node has a higher level
+    // No neighbour kept the backlink: re-add it to the nearest one with room.
+    tree.attachRemaining(graph, nodeId, nodeId + 1, vectors, similarityFunction);
+
+    // Update entry point if this node has a higher level; the old entry stays reachable from it.
     if (level > epLevel) {
+      tree.reroot(graph, nodeId, vectors, similarityFunction);
       graph.setEntryNode(nodeId, level);
     }
   }
