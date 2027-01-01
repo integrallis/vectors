@@ -156,3 +156,8 @@ Pass rule:   Same per-cell rule. Default vs main must be null in every cell. Any
              A/A cell question rather than claim it. Det vs main is the documented cost of the opt-in.
 Box:         one ccx33, fsn1, EUR 0.2612/h, ~1h45m, delete-by +4 h.
 ```
+- 2027-01-01T01:08:41Z inventory before creation: 0 servers, 0 firewalls, 0 volumes. Dedicated slot claimed. Runner: rebased head 957a8e8c (pushed as bench/237-round6).
+- 2027-01-01T01:08:51Z server vectors-237-r6 created: id 184111377, ccx33, fsn1, IPv4 138.199.149.116, firewall 12552626 (TCP/22 from the operator /32), delete-by=2027-01-01-1100Z. Identity guard: delete only 184111377 and 12552626.
+- 2027-01-01T01:09:35Z OpenJDK 25 installed, public clone at 957a8e8c, run-arms.sh started (main/default/det, ROUNDS=3 FORKS=5).
+- 2027-01-01T03:00:24Z artifacts copied back to vps-ccx33-round6/; server 184111377 deleted in the same command.
+- 2027-01-01T03:00:27Z firewall 12552626 deleted. Re-audit: neither remains. Dedicated slot released.
