@@ -3775,7 +3775,7 @@ public final class VectorUtil {
    */
   private static boolean routeBand(GgufBatchedMatmulKernel kernel, int format, int batch) {
     Objects.requireNonNull(kernel, "kernel");
-    if (kernel != GgufBatchedMatmulKernel.INTEGER && !(IMPL instanceof PanamaVectorUtilSupport)) {
+    if (kernel != GgufBatchedMatmulKernel.INTEGER && !VectorizationProvider.isVectorApi(IMPL)) {
       throw new IllegalStateException(
           "GGUF "
               + kernel

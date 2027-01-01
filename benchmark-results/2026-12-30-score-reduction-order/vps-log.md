@@ -138,3 +138,8 @@ Pass rule:   Per cell, as before: a difference only if the fork ranges are disjo
 Box:         one ccx33, fsn1, EUR 0.2612/h, expected ~1h45m, delete-by +4 h. Delete only the ids
              recorded below.
 ```
+- 2026-12-31T22:25:11Z inventory before creation: 0 servers, 0 firewalls, 0 volumes, 0 floating IPs, 0 snapshots. Dedicated slot claimed 22:24:22Z.
+- 2026-12-31T22:25:20Z server vectors-237-r5 created: id 184088596, ccx33, fsn1, IPv4 138.199.149.116, firewall 12551638 (TCP/22 from the operator /32), delete-by=2027-01-01-0230Z. Identity guard: delete only 184088596 and 12551638.
+- 2026-12-31T22:26:22Z OpenJDK 25 installed, public clone at 1ff25aa9, run-arms.sh started (main/default/det, ROUNDS=3 FORKS=5).
+- 2027-01-01T00:20:47Z artifacts copied back to vps-ccx33-round5/; server 184088596 deleted in the same command.
+- 2027-01-01T00:21:44Z firewall 12551638 deleted. Re-audit: neither remains. Dedicated slot released.

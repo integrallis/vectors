@@ -15,6 +15,9 @@
  */
 package com.integrallis.vectors.core;
 
+import static com.integrallis.vectors.core.PanamaVectorUtilSupport.FLOAT_SPECIES;
+import static com.integrallis.vectors.core.PanamaVectorUtilSupport.fma;
+
 import java.lang.foreign.MemorySegment;
 import java.lang.foreign.ValueLayout;
 import java.nio.ByteOrder;
@@ -28,11 +31,11 @@ import jdk.incubator.vector.VectorShuffle;
  * <p>The default {@link PanamaVectorUtilSupport} reduces float accumulators with {@code
  * reduceLanes(ADD)}, whose lane order is the JIT tier's choice: the interpreter and C1 sum lanes in
  * sequence, C2 uses a tree, so one unchanged vector pair can score one ULP apart on its first and
- * later calls. This provider overrides every default method that reaches such a reduction and sums
+ * later calls. This provider replaces every default method that reaches such a reduction and sums
  * lanes in a fixed split-half order instead (lane {@code i} with lane {@code i + length/2},
  * recursively), written as whole-vector rotate-and-add steps down to four lanes and then constant
  * lane reads. Everything else, including the integer, packed int4, binary and GGUF kernels, is
- * inherited unchanged.
+ * delegated to the default provider unchanged.
  *
  * <p>It costs speed. Measured on a dedicated Hetzner ccx33 (AMD EPYC-Milan) with 15 JMH forks per
  * arm, the fused {@code batchDotProduct} at dim=128 took 1.21x main's time; see {@code
@@ -42,9 +45,22 @@ import jdk.incubator.vector.VectorShuffle;
  * <p>{@code FloatReductionOrderStructureTest} refuses any path from this class's public surface to
  * a float {@code reduceLanes}, and {@code ScoreTierStabilityTest} checks the cold and hot bits.
  */
-final class DeterministicPanamaVectorUtilSupport extends PanamaVectorUtilSupport {
+final class DeterministicPanamaVectorUtilSupport implements VectorUtilSupport {
+
+  /**
+   * The default kernels, used unchanged for every method this class does not replace. Composition
+   * rather than inheritance keeps {@link PanamaVectorUtilSupport} final and byte-for-byte main's
+   * class, so the default path compiles exactly as before.
+   */
+  private final PanamaVectorUtilSupport defaults = new PanamaVectorUtilSupport();
 
   DeterministicPanamaVectorUtilSupport() {}
+
+  // Not delegated: the default's two-array form calls its own unordered offset kernel.
+  @Override
+  public float squareDistance(float[] a, float[] b) {
+    return squareDistance(a, 0, b, 0, a.length);
+  }
 
   @Override
   public float squareDistance(float[] a, int aOffset, float[] b, int bOffset, int length) {
@@ -1269,5 +1285,1182 @@ final class DeterministicPanamaVectorUtilSupport extends PanamaVectorUtilSupport
     vector = vector.add(vector.rearrange(SUM_512_ROTATE_8));
     vector = vector.add(vector.rearrange(SUM_512_ROTATE_4));
     return (vector.lane(0) + vector.lane(2)) + (vector.lane(1) + vector.lane(3));
+  }
+
+  // --- delegated unchanged to the default kernels ---
+
+  @Override
+  public void addInPlace(float[] v1, float[] v2) {
+    defaults.addInPlace(v1, v2);
+  }
+
+  @Override
+  public void addScaledInPlace(
+      float[] out, int outOffset, float[] vector, int vectorOffset, int length, float scale) {
+    defaults.addScaledInPlace(out, outOffset, vector, vectorOffset, length, scale);
+  }
+
+  @Override
+  public void addWeightedRowsInPlace(
+      float[] target, float[] a, float scaleA, float[] b, float scaleB) {
+    defaults.addWeightedRowsInPlace(target, a, scaleA, b, scaleB);
+  }
+
+  @Override
+  public void addWeightedRowsInPlace(
+      float[] out,
+      int outOffset,
+      float[] matrix,
+      int matrixOffset,
+      int rowStride,
+      float[] weights,
+      int weightsOffset,
+      int rows,
+      int columns) {
+    defaults.addWeightedRowsInPlace(
+        out, outOffset, matrix, matrixOffset, rowStride, weights, weightsOffset, rows, columns);
+  }
+
+  @Override
+  public float assembleAndSum(float[][] table, byte[] codes, int codesOffset, int numSubspaces) {
+    return defaults.assembleAndSum(table, codes, codesOffset, numSubspaces);
+  }
+
+  @Override
+  public void batchAssembleAndSum(
+      float[][] table,
+      byte[] packedCodes,
+      int codesOffset,
+      float[] out,
+      int count,
+      int numSubspaces) {
+    defaults.batchAssembleAndSum(table, packedCodes, codesOffset, out, count, numSubspaces);
+  }
+
+  @Override
+  public float batchCosineQueryNorm(float[] query) {
+    return defaults.batchCosineQueryNorm(query);
+  }
+
+  @Override
+  public void bfloat16BatchedMatmul(
+      float[] query,
+      int queryOffset,
+      MemorySegment weight,
+      int batchSize,
+      int rows,
+      int cols,
+      float[] out,
+      int outOffset) {
+    defaults.bfloat16BatchedMatmul(
+        query, queryOffset, weight, batchSize, rows, cols, out, outOffset);
+  }
+
+  @Override
+  public void bfloat16MatVecDot(
+      float[] query, MemorySegment weight, int rows, int cols, float[] out) {
+    defaults.bfloat16MatVecDot(query, weight, rows, cols, out);
+  }
+
+  @Override
+  public void bfloat16MatVecDot(
+      float[] query,
+      int queryOffset,
+      MemorySegment weight,
+      int rows,
+      int cols,
+      float[] out,
+      int outOffset) {
+    defaults.bfloat16MatVecDot(query, queryOffset, weight, rows, cols, out, outOffset);
+  }
+
+  @Override
+  public void causalDepthwiseConv1dSilu(
+      float[] out, float[] input, float[] kernel, int width, int groups) {
+    defaults.causalDepthwiseConv1dSilu(out, input, kernel, width, groups);
+  }
+
+  @Override
+  public void causalDepthwiseConv1dSilu(
+      float[] values,
+      int valuesOffset,
+      float[] history,
+      int historyOffset,
+      float[] weights,
+      int weightsOffset,
+      int channels,
+      int kernelSize) {
+    defaults.causalDepthwiseConv1dSilu(
+        values, valuesOffset, history, historyOffset, weights, weightsOffset, channels, kernelSize);
+  }
+
+  @Override
+  public float cosine(byte[] a, byte[] b) {
+    return defaults.cosine(a, b);
+  }
+
+  @Override
+  public int dotProduct(byte[] a, byte[] b) {
+    return defaults.dotProduct(a, b);
+  }
+
+  @Override
+  public float dotProduct(float[] a, float[] b) {
+    return defaults.dotProduct(a, b);
+  }
+
+  @Override
+  public float dotProduct(float[] a, int aOffset, float[] b, int bOffset, int length) {
+    return defaults.dotProduct(a, aOffset, b, bOffset, length);
+  }
+
+  @Override
+  public void ggufF32MatVecDot(
+      float[] query, MemorySegment weight, int rows, int cols, float[] out) {
+    defaults.ggufF32MatVecDot(query, weight, rows, cols, out);
+  }
+
+  @Override
+  public float ggufQ4_0DotProduct(
+      float[] query, MemorySegment qWeight, long byteOffset, int dimensions) {
+    return defaults.ggufQ4_0DotProduct(query, qWeight, byteOffset, dimensions);
+  }
+
+  @Override
+  public void ggufQ4_0MatVecDot(
+      float[] query, MemorySegment qWeight, int rows, int cols, float[] out) {
+    defaults.ggufQ4_0MatVecDot(query, qWeight, rows, cols, out);
+  }
+
+  @Override
+  public void ggufQ4_0Q8_0BatchedMatmul(
+      float[] queries,
+      MemorySegment qWeight,
+      int batchSize,
+      int rows,
+      int cols,
+      float[] out,
+      byte[] q8Quants,
+      float[] q8Scales,
+      int[] q8ZeroPointCorrections,
+      float[] laneScratch,
+      GgufQ4Kernel kernel) {
+    defaults.ggufQ4_0Q8_0BatchedMatmul(
+        queries,
+        qWeight,
+        batchSize,
+        rows,
+        cols,
+        out,
+        q8Quants,
+        q8Scales,
+        q8ZeroPointCorrections,
+        laneScratch,
+        kernel);
+  }
+
+  @Override
+  public void ggufQ4_0Q8_0BatchedMatmulRows(
+      MemorySegment qWeight,
+      int batchSize,
+      int rows,
+      int cols,
+      int fromRow,
+      int toRow,
+      float[] out,
+      GgufQ8_0Batch activation,
+      float[] laneScratch,
+      GgufQ4Kernel kernel) {
+    defaults.ggufQ4_0Q8_0BatchedMatmulRows(
+        qWeight, batchSize, rows, cols, fromRow, toRow, out, activation, laneScratch, kernel);
+  }
+
+  @Override
+  public void ggufQ4_0Q8_0DualBatchedMatmul(
+      float[] queries,
+      MemorySegment firstWeight,
+      int firstRows,
+      float[] firstOut,
+      MemorySegment secondWeight,
+      int secondRows,
+      float[] secondOut,
+      int batchSize,
+      int cols,
+      byte[] q8Quants,
+      float[] q8Scales,
+      int[] q8ZeroPointCorrections,
+      float[] laneScratch,
+      GgufQ4Kernel kernel) {
+    defaults.ggufQ4_0Q8_0DualBatchedMatmul(
+        queries,
+        firstWeight,
+        firstRows,
+        firstOut,
+        secondWeight,
+        secondRows,
+        secondOut,
+        batchSize,
+        cols,
+        q8Quants,
+        q8Scales,
+        q8ZeroPointCorrections,
+        laneScratch,
+        kernel);
+  }
+
+  @Override
+  public void ggufQ4_0Q8_0DualMatVecDot(
+      float[] query,
+      MemorySegment firstWeight,
+      int firstRows,
+      float[] firstOut,
+      MemorySegment secondWeight,
+      int secondRows,
+      float[] secondOut,
+      int cols,
+      byte[] q8Quants,
+      float[] q8Scales,
+      int[] q8ZeroPointCorrections,
+      GgufQ4Kernel kernel) {
+    defaults.ggufQ4_0Q8_0DualMatVecDot(
+        query,
+        firstWeight,
+        firstRows,
+        firstOut,
+        secondWeight,
+        secondRows,
+        secondOut,
+        cols,
+        q8Quants,
+        q8Scales,
+        q8ZeroPointCorrections,
+        kernel);
+  }
+
+  @Override
+  public void ggufQ4_0Q8_0MatVecDot(
+      float[] query,
+      MemorySegment qWeight,
+      int rows,
+      int cols,
+      float[] out,
+      byte[] q8Quants,
+      float[] q8Scales,
+      int[] q8ZeroPointCorrections,
+      GgufQ4Kernel kernel) {
+    defaults.ggufQ4_0Q8_0MatVecDot(
+        query, qWeight, rows, cols, out, q8Quants, q8Scales, q8ZeroPointCorrections, kernel);
+  }
+
+  @Override
+  public void ggufQ4_0Q8_0TripleBatchedMatmul(
+      float[] queries,
+      MemorySegment firstWeight,
+      int firstRows,
+      float[] firstOut,
+      MemorySegment secondWeight,
+      int secondRows,
+      float[] secondOut,
+      MemorySegment thirdWeight,
+      int thirdRows,
+      float[] thirdOut,
+      int batchSize,
+      int cols,
+      byte[] q8Quants,
+      float[] q8Scales,
+      int[] q8ZeroPointCorrections,
+      float[] laneScratch,
+      GgufQ4Kernel kernel) {
+    defaults.ggufQ4_0Q8_0TripleBatchedMatmul(
+        queries,
+        firstWeight,
+        firstRows,
+        firstOut,
+        secondWeight,
+        secondRows,
+        secondOut,
+        thirdWeight,
+        thirdRows,
+        thirdOut,
+        batchSize,
+        cols,
+        q8Quants,
+        q8Scales,
+        q8ZeroPointCorrections,
+        laneScratch,
+        kernel);
+  }
+
+  @Override
+  public void ggufQ4_0Q8_0TripleMatVecDot(
+      float[] query,
+      MemorySegment firstWeight,
+      int firstRows,
+      float[] firstOut,
+      MemorySegment secondWeight,
+      int secondRows,
+      float[] secondOut,
+      MemorySegment thirdWeight,
+      int thirdRows,
+      float[] thirdOut,
+      int cols,
+      byte[] q8Quants,
+      float[] q8Scales,
+      int[] q8ZeroPointCorrections,
+      GgufQ4Kernel kernel) {
+    defaults.ggufQ4_0Q8_0TripleMatVecDot(
+        query,
+        firstWeight,
+        firstRows,
+        firstOut,
+        secondWeight,
+        secondRows,
+        secondOut,
+        thirdWeight,
+        thirdRows,
+        thirdOut,
+        cols,
+        q8Quants,
+        q8Scales,
+        q8ZeroPointCorrections,
+        kernel);
+  }
+
+  @Override
+  public void ggufQ4_KDequantize(
+      MemorySegment qWeight, long byteOffset, float[] out, int outOffset, int dimensions) {
+    defaults.ggufQ4_KDequantize(qWeight, byteOffset, out, outOffset, dimensions);
+  }
+
+  @Override
+  public float ggufQ4_KDotProduct(
+      float[] query, MemorySegment qWeight, long byteOffset, int dimensions) {
+    return defaults.ggufQ4_KDotProduct(query, qWeight, byteOffset, dimensions);
+  }
+
+  @Override
+  public void ggufQ4_KMatVecDot(
+      float[] query, MemorySegment qWeight, int rows, int cols, float[] out) {
+    defaults.ggufQ4_KMatVecDot(query, qWeight, rows, cols, out);
+  }
+
+  @Override
+  public void ggufQ4_KQ4_KQ6_KQ8_KTripleBatchedMatmul(
+      float[] queries,
+      MemorySegment firstWeight,
+      int firstRows,
+      float[] firstOut,
+      MemorySegment secondWeight,
+      int secondRows,
+      float[] secondOut,
+      MemorySegment thirdWeight,
+      int thirdRows,
+      float[] thirdOut,
+      int batchSize,
+      int cols,
+      byte[] q8Quants,
+      float[] q8Scales,
+      short[] q8Sums) {
+    defaults.ggufQ4_KQ4_KQ6_KQ8_KTripleBatchedMatmul(
+        queries,
+        firstWeight,
+        firstRows,
+        firstOut,
+        secondWeight,
+        secondRows,
+        secondOut,
+        thirdWeight,
+        thirdRows,
+        thirdOut,
+        batchSize,
+        cols,
+        q8Quants,
+        q8Scales,
+        q8Sums);
+  }
+
+  @Override
+  public void ggufQ4_KQ4_KQ6_KQ8_KTripleBatchedMatmul(
+      float[] queries,
+      MemorySegment firstWeight,
+      int firstRows,
+      float[] firstOut,
+      MemorySegment secondWeight,
+      int secondRows,
+      float[] secondOut,
+      MemorySegment thirdWeight,
+      int thirdRows,
+      float[] thirdOut,
+      int batchSize,
+      int cols,
+      byte[] q8Quants,
+      float[] q8Scales,
+      short[] q8Sums,
+      GgufQ6BatchedKernel q6Kernel) {
+    defaults.ggufQ4_KQ4_KQ6_KQ8_KTripleBatchedMatmul(
+        queries,
+        firstWeight,
+        firstRows,
+        firstOut,
+        secondWeight,
+        secondRows,
+        secondOut,
+        thirdWeight,
+        thirdRows,
+        thirdOut,
+        batchSize,
+        cols,
+        q8Quants,
+        q8Scales,
+        q8Sums,
+        q6Kernel);
+  }
+
+  @Override
+  public void ggufQ4_KQ4_KQ6_KQ8_KTripleMatVecDot(
+      float[] query,
+      MemorySegment firstWeight,
+      int firstRows,
+      float[] firstOut,
+      MemorySegment secondWeight,
+      int secondRows,
+      float[] secondOut,
+      MemorySegment thirdWeight,
+      int thirdRows,
+      float[] thirdOut,
+      int cols,
+      byte[] q8Quants,
+      float[] q8Scales,
+      short[] q8Sums) {
+    defaults.ggufQ4_KQ4_KQ6_KQ8_KTripleMatVecDot(
+        query,
+        firstWeight,
+        firstRows,
+        firstOut,
+        secondWeight,
+        secondRows,
+        secondOut,
+        thirdWeight,
+        thirdRows,
+        thirdOut,
+        cols,
+        q8Quants,
+        q8Scales,
+        q8Sums);
+  }
+
+  @Override
+  public void ggufQ4_KQ8_KBatchedMatmul(
+      float[] queries,
+      MemorySegment qWeight,
+      int batchSize,
+      int rows,
+      int cols,
+      float[] out,
+      byte[] q8Quants,
+      float[] q8Scales,
+      short[] q8Sums) {
+    defaults.ggufQ4_KQ8_KBatchedMatmul(
+        queries, qWeight, batchSize, rows, cols, out, q8Quants, q8Scales, q8Sums);
+  }
+
+  @Override
+  public void ggufQ4_KQ8_KDualBatchedMatmul(
+      float[] queries,
+      MemorySegment firstWeight,
+      int firstRows,
+      float[] firstOut,
+      MemorySegment secondWeight,
+      int secondRows,
+      float[] secondOut,
+      int batchSize,
+      int cols,
+      byte[] q8Quants,
+      float[] q8Scales,
+      short[] q8Sums) {
+    defaults.ggufQ4_KQ8_KDualBatchedMatmul(
+        queries,
+        firstWeight,
+        firstRows,
+        firstOut,
+        secondWeight,
+        secondRows,
+        secondOut,
+        batchSize,
+        cols,
+        q8Quants,
+        q8Scales,
+        q8Sums);
+  }
+
+  @Override
+  public void ggufQ4_KQ8_KDualMatVecDot(
+      float[] query,
+      MemorySegment firstWeight,
+      int firstRows,
+      float[] firstOut,
+      MemorySegment secondWeight,
+      int secondRows,
+      float[] secondOut,
+      int cols,
+      byte[] q8Quants,
+      float[] q8Scales,
+      short[] q8Sums) {
+    defaults.ggufQ4_KQ8_KDualMatVecDot(
+        query,
+        firstWeight,
+        firstRows,
+        firstOut,
+        secondWeight,
+        secondRows,
+        secondOut,
+        cols,
+        q8Quants,
+        q8Scales,
+        q8Sums);
+  }
+
+  @Override
+  public void ggufQ4_KQ8_KMatVecDot(
+      float[] query,
+      MemorySegment qWeight,
+      int rows,
+      int cols,
+      float[] out,
+      byte[] q8Quants,
+      float[] q8Scales,
+      short[] q8Sums) {
+    defaults.ggufQ4_KQ8_KMatVecDot(query, qWeight, rows, cols, out, q8Quants, q8Scales, q8Sums);
+  }
+
+  @Override
+  public void ggufQ4_KQ8_KTripleMatVecDot(
+      float[] query,
+      MemorySegment firstWeight,
+      int firstRows,
+      float[] firstOut,
+      MemorySegment secondWeight,
+      int secondRows,
+      float[] secondOut,
+      MemorySegment thirdWeight,
+      int thirdRows,
+      float[] thirdOut,
+      int cols,
+      byte[] q8Quants,
+      float[] q8Scales,
+      short[] q8Sums) {
+    defaults.ggufQ4_KQ8_KTripleMatVecDot(
+        query,
+        firstWeight,
+        firstRows,
+        firstOut,
+        secondWeight,
+        secondRows,
+        secondOut,
+        thirdWeight,
+        thirdRows,
+        thirdOut,
+        cols,
+        q8Quants,
+        q8Scales,
+        q8Sums);
+  }
+
+  @Override
+  public void ggufQ5_0Dequantize(
+      MemorySegment qWeight, long byteOffset, float[] out, int outOffset, int dimensions) {
+    defaults.ggufQ5_0Dequantize(qWeight, byteOffset, out, outOffset, dimensions);
+  }
+
+  @Override
+  public float ggufQ5_0DotProduct(
+      float[] query, MemorySegment qWeight, long byteOffset, int dimensions) {
+    return defaults.ggufQ5_0DotProduct(query, qWeight, byteOffset, dimensions);
+  }
+
+  @Override
+  public void ggufQ5_0MatVecDot(
+      float[] query, MemorySegment qWeight, int rows, int cols, float[] out) {
+    defaults.ggufQ5_0MatVecDot(query, qWeight, rows, cols, out);
+  }
+
+  @Override
+  public void ggufQ5_0Q8_0BatchedMatmul(
+      float[] queries,
+      MemorySegment qWeight,
+      int batchSize,
+      int rows,
+      int cols,
+      float[] out,
+      byte[] q8Quants,
+      float[] q8Scales) {
+    defaults.ggufQ5_0Q8_0BatchedMatmul(
+        queries, qWeight, batchSize, rows, cols, out, q8Quants, q8Scales);
+  }
+
+  @Override
+  public void ggufQ5_0Q8_0MatVecDot(
+      float[] query,
+      MemorySegment qWeight,
+      int rows,
+      int cols,
+      float[] out,
+      byte[] q8Quants,
+      float[] q8Scales) {
+    defaults.ggufQ5_0Q8_0MatVecDot(query, qWeight, rows, cols, out, q8Quants, q8Scales);
+  }
+
+  @Override
+  public void ggufQ5_KDequantize(
+      MemorySegment qWeight, long byteOffset, float[] out, int outOffset, int dimensions) {
+    defaults.ggufQ5_KDequantize(qWeight, byteOffset, out, outOffset, dimensions);
+  }
+
+  @Override
+  public float ggufQ5_KDotProduct(
+      float[] query, MemorySegment qWeight, long byteOffset, int dimensions) {
+    return defaults.ggufQ5_KDotProduct(query, qWeight, byteOffset, dimensions);
+  }
+
+  @Override
+  public void ggufQ5_KMatVecDot(
+      float[] query, MemorySegment qWeight, int rows, int cols, float[] out) {
+    defaults.ggufQ5_KMatVecDot(query, qWeight, rows, cols, out);
+  }
+
+  @Override
+  public void ggufQ5_KQ8_KBatchedMatmul(
+      float[] queries,
+      MemorySegment qWeight,
+      int batchSize,
+      int rows,
+      int cols,
+      float[] out,
+      byte[] q8Quants,
+      float[] q8Scales,
+      short[] q8Sums) {
+    defaults.ggufQ5_KQ8_KBatchedMatmul(
+        queries, qWeight, batchSize, rows, cols, out, q8Quants, q8Scales, q8Sums);
+  }
+
+  @Override
+  public void ggufQ5_KQ8_KDualMatVecDot(
+      float[] query,
+      MemorySegment firstWeight,
+      int firstRows,
+      float[] firstOut,
+      MemorySegment secondWeight,
+      int secondRows,
+      float[] secondOut,
+      int cols,
+      byte[] q8Quants,
+      float[] q8Scales,
+      short[] q8Sums) {
+    defaults.ggufQ5_KQ8_KDualMatVecDot(
+        query,
+        firstWeight,
+        firstRows,
+        firstOut,
+        secondWeight,
+        secondRows,
+        secondOut,
+        cols,
+        q8Quants,
+        q8Scales,
+        q8Sums);
+  }
+
+  @Override
+  public void ggufQ5_KQ8_KMatVecDot(
+      float[] query,
+      MemorySegment qWeight,
+      int rows,
+      int cols,
+      float[] out,
+      byte[] q8Quants,
+      float[] q8Scales,
+      short[] q8Sums) {
+    defaults.ggufQ5_KQ8_KMatVecDot(query, qWeight, rows, cols, out, q8Quants, q8Scales, q8Sums);
+  }
+
+  @Override
+  public void ggufQ5_KQ8_KTripleMatVecDot(
+      float[] query,
+      MemorySegment firstWeight,
+      int firstRows,
+      float[] firstOut,
+      MemorySegment secondWeight,
+      int secondRows,
+      float[] secondOut,
+      MemorySegment thirdWeight,
+      int thirdRows,
+      float[] thirdOut,
+      int cols,
+      byte[] q8Quants,
+      float[] q8Scales,
+      short[] q8Sums) {
+    defaults.ggufQ5_KQ8_KTripleMatVecDot(
+        query,
+        firstWeight,
+        firstRows,
+        firstOut,
+        secondWeight,
+        secondRows,
+        secondOut,
+        thirdWeight,
+        thirdRows,
+        thirdOut,
+        cols,
+        q8Quants,
+        q8Scales,
+        q8Sums);
+  }
+
+  @Override
+  public void ggufQ6_KDequantize(
+      MemorySegment qWeight, long byteOffset, float[] out, int outOffset, int dimensions) {
+    defaults.ggufQ6_KDequantize(qWeight, byteOffset, out, outOffset, dimensions);
+  }
+
+  @Override
+  public float ggufQ6_KDotProduct(
+      float[] query, MemorySegment qWeight, long byteOffset, int dimensions) {
+    return defaults.ggufQ6_KDotProduct(query, qWeight, byteOffset, dimensions);
+  }
+
+  @Override
+  public void ggufQ6_KMatVecDot(
+      float[] query, MemorySegment qWeight, int rows, int cols, float[] out) {
+    defaults.ggufQ6_KMatVecDot(query, qWeight, rows, cols, out);
+  }
+
+  @Override
+  public void ggufQ6_KQ8_KBatchedMatmul(
+      float[] queries,
+      MemorySegment qWeight,
+      int batchSize,
+      int rows,
+      int cols,
+      float[] out,
+      byte[] q8Quants,
+      float[] q8Scales) {
+    defaults.ggufQ6_KQ8_KBatchedMatmul(
+        queries, qWeight, batchSize, rows, cols, out, q8Quants, q8Scales);
+  }
+
+  @Override
+  public void ggufQ6_KQ8_KBatchedMatmul(
+      float[] queries,
+      MemorySegment qWeight,
+      int batchSize,
+      int rows,
+      int cols,
+      float[] out,
+      byte[] q8Quants,
+      float[] q8Scales,
+      GgufQ6BatchedKernel kernel) {
+    defaults.ggufQ6_KQ8_KBatchedMatmul(
+        queries, qWeight, batchSize, rows, cols, out, q8Quants, q8Scales, kernel);
+  }
+
+  @Override
+  public void ggufQ6_KQ8_KMatVecDot(
+      float[] query,
+      MemorySegment qWeight,
+      int rows,
+      int cols,
+      float[] out,
+      byte[] q8Quants,
+      float[] q8Scales) {
+    defaults.ggufQ6_KQ8_KMatVecDot(query, qWeight, rows, cols, out, q8Quants, q8Scales);
+  }
+
+  @Override
+  public float ggufQ8_0DotProduct(
+      float[] query, MemorySegment qWeight, long byteOffset, int dimensions) {
+    return defaults.ggufQ8_0DotProduct(query, qWeight, byteOffset, dimensions);
+  }
+
+  @Override
+  public void ggufQ8_0MatVecDot(
+      float[] query, MemorySegment qWeight, int rows, int cols, float[] out) {
+    defaults.ggufQ8_0MatVecDot(query, qWeight, rows, cols, out);
+  }
+
+  @Override
+  public void ggufQ8_0Q8_0BatchedMatmul(
+      float[] queries,
+      MemorySegment qWeight,
+      int batchSize,
+      int rows,
+      int cols,
+      float[] out,
+      byte[] q8Quants,
+      float[] q8Scales) {
+    defaults.ggufQ8_0Q8_0BatchedMatmul(
+        queries, qWeight, batchSize, rows, cols, out, q8Quants, q8Scales);
+  }
+
+  @Override
+  public void ggufQ8_0Q8_0BatchedMatmulRows(
+      MemorySegment qWeight,
+      int batchSize,
+      int rows,
+      int cols,
+      int fromRow,
+      int toRow,
+      float[] out,
+      GgufQ8_0Batch activation) {
+    defaults.ggufQ8_0Q8_0BatchedMatmulRows(
+        qWeight, batchSize, rows, cols, fromRow, toRow, out, activation);
+  }
+
+  @Override
+  public void ggufQ8_0Q8_0BlockMajorBatchedMatmulRows(
+      MemorySegment qWeight,
+      int batchSize,
+      int rows,
+      int cols,
+      int fromRow,
+      int toRow,
+      float[] out,
+      GgufQ8_0Batch activation) {
+    defaults.ggufQ8_0Q8_0BlockMajorBatchedMatmulRows(
+        qWeight, batchSize, rows, cols, fromRow, toRow, out, activation);
+  }
+
+  @Override
+  public void ggufQ8_0Q8_0BlockMajorBatchedMatmulRows(
+      MemorySegment qWeight,
+      int batchSize,
+      int rows,
+      int cols,
+      int fromRow,
+      int toRow,
+      float[] out,
+      GgufQ8_0Batch activation,
+      GgufQ8BlockMajorKernel kernel) {
+    defaults.ggufQ8_0Q8_0BlockMajorBatchedMatmulRows(
+        qWeight, batchSize, rows, cols, fromRow, toRow, out, activation, kernel);
+  }
+
+  @Override
+  public void ggufQ8_0Q8_0DualBatchedMatmul(
+      float[] queries,
+      MemorySegment firstWeight,
+      int firstRows,
+      float[] firstOut,
+      MemorySegment secondWeight,
+      int secondRows,
+      float[] secondOut,
+      int batchSize,
+      int cols,
+      byte[] q8Quants,
+      float[] q8Scales) {
+    defaults.ggufQ8_0Q8_0DualBatchedMatmul(
+        queries,
+        firstWeight,
+        firstRows,
+        firstOut,
+        secondWeight,
+        secondRows,
+        secondOut,
+        batchSize,
+        cols,
+        q8Quants,
+        q8Scales);
+  }
+
+  @Override
+  public void ggufQ8_0Q8_0DualMatVecDot(
+      float[] query,
+      MemorySegment firstWeight,
+      int firstRows,
+      float[] firstOut,
+      MemorySegment secondWeight,
+      int secondRows,
+      float[] secondOut,
+      int cols,
+      byte[] q8Quants,
+      float[] q8Scales) {
+    defaults.ggufQ8_0Q8_0DualMatVecDot(
+        query,
+        firstWeight,
+        firstRows,
+        firstOut,
+        secondWeight,
+        secondRows,
+        secondOut,
+        cols,
+        q8Quants,
+        q8Scales);
+  }
+
+  @Override
+  public void ggufQ8_0Q8_0MatVecDot(
+      float[] query,
+      MemorySegment qWeight,
+      int rows,
+      int cols,
+      float[] out,
+      byte[] q8Quants,
+      float[] q8Scales) {
+    defaults.ggufQ8_0Q8_0MatVecDot(query, qWeight, rows, cols, out, q8Quants, q8Scales);
+  }
+
+  @Override
+  public void ggufQ8_0Q8_0TripleBatchedMatmul(
+      float[] queries,
+      MemorySegment firstWeight,
+      int firstRows,
+      float[] firstOut,
+      MemorySegment secondWeight,
+      int secondRows,
+      float[] secondOut,
+      MemorySegment thirdWeight,
+      int thirdRows,
+      float[] thirdOut,
+      int batchSize,
+      int cols,
+      byte[] q8Quants,
+      float[] q8Scales) {
+    defaults.ggufQ8_0Q8_0TripleBatchedMatmul(
+        queries,
+        firstWeight,
+        firstRows,
+        firstOut,
+        secondWeight,
+        secondRows,
+        secondOut,
+        thirdWeight,
+        thirdRows,
+        thirdOut,
+        batchSize,
+        cols,
+        q8Quants,
+        q8Scales);
+  }
+
+  @Override
+  public void ggufQ8_0Q8_0TripleMatVecDot(
+      float[] query,
+      MemorySegment firstWeight,
+      int firstRows,
+      float[] firstOut,
+      MemorySegment secondWeight,
+      int secondRows,
+      float[] secondOut,
+      MemorySegment thirdWeight,
+      int thirdRows,
+      float[] thirdOut,
+      int cols,
+      byte[] q8Quants,
+      float[] q8Scales) {
+    defaults.ggufQ8_0Q8_0TripleMatVecDot(
+        query,
+        firstWeight,
+        firstRows,
+        firstOut,
+        secondWeight,
+        secondRows,
+        secondOut,
+        thirdWeight,
+        thirdRows,
+        thirdOut,
+        cols,
+        q8Quants,
+        q8Scales);
+  }
+
+  @Override
+  public int hammingDistance(long[] a, long[] b) {
+    return defaults.hammingDistance(a, b);
+  }
+
+  @Override
+  public float[] l2normalize(float[] v, boolean throwOnZero) {
+    return defaults.l2normalize(v, throwOnZero);
+  }
+
+  @Override
+  public void matVecDotExact(
+      float[] query,
+      int queryOffset,
+      float[] matrix,
+      int matrixOffset,
+      int rowStride,
+      int rows,
+      int columns,
+      float[] out,
+      int outOffset) {
+    defaults.matVecDotExact(
+        query, queryOffset, matrix, matrixOffset, rowStride, rows, columns, out, outOffset);
+  }
+
+  @Override
+  public void matVecSquaredL2(
+      float[] query, MemorySegment[] rows, int dim, float[] out, int count) {
+    defaults.matVecSquaredL2(query, rows, dim, out, count);
+  }
+
+  @Override
+  public void matVecSquaredL2(float[] query, float[][] matrix, float[] out, int numRows) {
+    defaults.matVecSquaredL2(query, matrix, out, numRows);
+  }
+
+  @Override
+  public void packedInt4GroupMatVec(
+      float[] input,
+      MemorySegment packed,
+      MemorySegment scales,
+      int rows,
+      int columns,
+      int groupSize,
+      float[] output) {
+    defaults.packedInt4GroupMatVec(input, packed, scales, rows, columns, groupSize, output);
+  }
+
+  @Override
+  public void packedInt4GroupMatVecBatch(
+      float[] input,
+      int batchSize,
+      MemorySegment packed,
+      MemorySegment scales,
+      int rows,
+      int columns,
+      int groupSize,
+      float[] output) {
+    defaults.packedInt4GroupMatVecBatch(
+        input, batchSize, packed, scales, rows, columns, groupSize, output);
+  }
+
+  @Override
+  public void packedInt4GroupMatVecBatchPreparedInt8(
+      byte[] quantizedInput,
+      float[] inputScales,
+      int batchSize,
+      MemorySegment packed,
+      MemorySegment weightScales,
+      int rows,
+      int columns,
+      int groupSize,
+      float[] output) {
+    defaults.packedInt4GroupMatVecBatchPreparedInt8(
+        quantizedInput,
+        inputScales,
+        batchSize,
+        packed,
+        weightScales,
+        rows,
+        columns,
+        groupSize,
+        output);
+  }
+
+  @Override
+  public void packedInt4GroupRightMatVec(
+      float[] input,
+      MemorySegment packed,
+      MemorySegment scales,
+      int inputs,
+      int outputs,
+      int groupSize,
+      float[] output) {
+    defaults.packedInt4GroupRightMatVec(input, packed, scales, inputs, outputs, groupSize, output);
+  }
+
+  @Override
+  public void packedInt4GroupRightMatVecBatch(
+      float[] input,
+      int batchSize,
+      MemorySegment packed,
+      MemorySegment scales,
+      int inputs,
+      int outputs,
+      int groupSize,
+      float[] output) {
+    defaults.packedInt4GroupRightMatVecBatch(
+        input, batchSize, packed, scales, inputs, outputs, groupSize, output);
+  }
+
+  @Override
+  public void quantizeSignedInt8GroupsForPackedInt4(
+      float[] input,
+      int batchSize,
+      int columns,
+      int groupSize,
+      byte[] quantized,
+      float[] inputScales) {
+    defaults.quantizeSignedInt8GroupsForPackedInt4(
+        input, batchSize, columns, groupSize, quantized, inputScales);
+  }
+
+  @Override
+  public void scale(float[] vector, float multiplier) {
+    defaults.scale(vector, multiplier);
+  }
+
+  @Override
+  public void sigmoidAndScaledSoftplus(float[] out, float[] x, float[] y, float scale) {
+    defaults.sigmoidAndScaledSoftplus(out, x, y, scale);
+  }
+
+  @Override
+  public void sigmoidAndScaledSoftplus(
+      float[] sigmoidValues,
+      int sigmoidOffset,
+      float[] softplusValues,
+      int softplusOffset,
+      float[] bias,
+      int biasOffset,
+      float[] scale,
+      int scaleOffset,
+      float[] scaledSoftplus,
+      int scaledSoftplusOffset,
+      int length) {
+    defaults.sigmoidAndScaledSoftplus(
+        sigmoidValues,
+        sigmoidOffset,
+        softplusValues,
+        softplusOffset,
+        bias,
+        biasOffset,
+        scale,
+        scaleOffset,
+        scaledSoftplus,
+        scaledSoftplusOffset,
+        length);
+  }
+
+  @Override
+  public int squareDistance(byte[] a, byte[] b) {
+    return defaults.squareDistance(a, b);
+  }
+
+  @Override
+  public void subInPlace(float[] v1, float[] v2) {
+    defaults.subInPlace(v1, v2);
+  }
+
+  @Override
+  public boolean supportsCosineNormReuse(int dimensions) {
+    return defaults.supportsCosineNormReuse(dimensions);
+  }
+
+  @Override
+  public void swiGlu(float[] silu, float[] gate) {
+    defaults.swiGlu(silu, gate);
+  }
+
+  @Override
+  public void swiGlu(
+      float[] out,
+      int outOffset,
+      float[] gate,
+      int gateOffset,
+      float[] up,
+      int upOffset,
+      int length) {
+    defaults.swiGlu(out, outOffset, gate, gateOffset, up, upOffset, length);
   }
 }
