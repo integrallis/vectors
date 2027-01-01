@@ -179,3 +179,30 @@ nothing.
     large-dim dot/L2 faster) names the cause.
 - **After a fix:** rerun `main` vs fixed `default` vs `det` (the opt-in) on the same protocol, with the
   A/A arm again.
+
+## Round 7 result (`vps-ccx33-round7/`)
+
+- **A/A noise floor (mainB/mainA, two builds of main):**
+  - the ratio is within 0.979–1.006 in all 15 cells;
+  - it is non-null only at cosine dim=1536 (0.979, P 0.07);
+  - cosine dim=100 is 0.986 (P 0.24).
+- **prov** (the PR's full main-code delta) against both main builds: **null in every cell**. It differs from mainA only at cosine dim=768 (0.986, P 0.10, inside A/A), and from mainB in no cell. **tests** (main's jar bytes): null except cosine dim=384 against mainA (0.989, P 0.08, within A/A).
+- **det** (main plus one never-referenced class) against both: **dot and L2 at dim 384–1536 are 5–17% faster** (P 1.00, disjoint from both main builds). This is the round-5/6 "default" pattern. Cosine dim=100 is null.
+- **The jars prove the layout is not the cause.** Rebuilt locally, round 6's `default` jar and round 7's `prov` jar have identical entries, CRCs, sizes and order (`jar-manifests/`). Yet round 6 measured that jar 12–16% faster than main at large dims, and round 7 measured it null. The same bytes gave different results, so the shift is not in the jar.
+- **Hypothesis:** the arms differ in the **length of their worktree path**. `run-arms.sh` used the arm name as the directory, so the path appears in every fork's classpath. The fast arms were named `det` and `default`; the slow or null ones `main`, `mainA`, `mainB`, `prov` and `tests`. Changing the size of a process's command line or environment is a known source of measurement bias, because it moves stack and heap alignment (Mytkowicz et al., "Producing wrong data without doing anything obviously wrong", ASPLOS 2009; read, not measured here). The hypothesis is consistent with every round so far, but is untested.
+
+## Round 8 protocol (written before data)
+
+- **Part A: test the hypothesis** with the *old* harness (`run-arms.sh` at bc72cda8, arm name = directory).
+  - Arms: `main`, `det` and `default`, **all three = M** (the same commit, built three times).
+  - Prediction if the hypothesis holds: `det` and `default` differ from `main` at large-dim dot/L2,
+    as in rounds 5–7, despite identical code.
+  - If they are null, the hypothesis is rejected, and the round-7 `det` effect stands unexplained.
+- **Part B: final table** with the *fixed* harness (`run-arms.sh` now uses equal-length
+  directories `arm01`… for every arm).
+  - Arms: `mainA` = M, `mainB` = M, `default` = #272 head, `det` = #272 head with
+    `-Dvectors.deterministicScores=true`.
+  - Rule: default "costs nothing" if, in every cell, it is not worse than **both** main builds
+    beyond the A/A ratio. Det vs main is the documented opt-in cost.
+- Both parts: 3 rounds × 5 forks, same benchmarks and JVM options, one dedicated ccx33, run
+  sequentially.
