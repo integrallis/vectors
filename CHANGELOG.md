@@ -42,8 +42,10 @@ All notable changes to java-vectors are documented here.
   accepted create request to `create-request.json` in the collection directory before the first
   generation, and discovery builds from it. A collection without the file, created by an earlier
   server, reopens as before and is logged. A file that is unreadable, names an unknown field or
-  format version, or disagrees with the manifest keeps that collection closed. Studio's embedded
-  backend still reopens from the manifest only.
+  format version, or disagrees with the manifest keeps that collection closed. A create naming a
+  directory that already holds a `CURRENT` pointer or a generation is refused with `409`, naming
+  why the collection is closed, and never replaces that directory's request file. Studio's
+  embedded backend still reopens from the manifest only.
 - The float-reduction guard for `-Dvectors.deterministicScores=true`
   (`FloatReductionOrderStructureTest`) now also follows method references and lambdas captured in a
   constructor or static initializer and invoked later through a JDK functional interface. Before,
