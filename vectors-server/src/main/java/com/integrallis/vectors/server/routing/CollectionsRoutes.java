@@ -18,6 +18,7 @@ package com.integrallis.vectors.server.routing;
 
 import com.integrallis.vectors.db.VectorCollection;
 import com.integrallis.vectors.server.CollectionRegistry;
+import com.integrallis.vectors.server.CreateRequestFile;
 import com.integrallis.vectors.server.ObjectStoreSupport;
 import com.integrallis.vectors.server.ServerConfig;
 import com.integrallis.vectors.server.dto.CollectionInfo;
@@ -29,6 +30,7 @@ import io.helidon.webserver.http.HttpService;
 import io.helidon.webserver.http.ServerRequest;
 import io.helidon.webserver.http.ServerResponse;
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Instant;
@@ -105,13 +107,25 @@ public final class CollectionsRoutes implements HttpService {
       VectorCollection created =
           registry.create(
               body.name(),
-              name ->
-                  objectStore != null
+              name -> {
+                if (storageRoot == null) {
+                  return body.toCollection(null);
+                }
+                // Recorded before the first generation exists, so a restarted server always finds
+                // the request a collection was created with (#292).
+                writeCreateRequest(storageRoot, body);
+                try {
+                  return objectStore != null
                       ? body.toCollection(
                           storageRoot,
                           objectStore,
                           ObjectStoreSupport.keyPrefixFor(config.objectStore(), name))
-                      : body.toCollection(storageRoot));
+                      : body.toCollection(storageRoot);
+                } catch (RuntimeException e) {
+                  deleteCreateRequest(storageRoot, e);
+                  throw e;
+                }
+              });
       Instant ts =
           registry
               .createdAt(body.name())
@@ -180,6 +194,22 @@ public final class CollectionsRoutes implements HttpService {
       }
     }
     res.status(Status.NO_CONTENT_204).send();
+  }
+
+  private static void writeCreateRequest(Path storageRoot, CreateCollectionRequest body) {
+    try {
+      CreateRequestFile.write(storageRoot, body);
+    } catch (IOException e) {
+      throw new UncheckedIOException("failed to record the create request for " + storageRoot, e);
+    }
+  }
+
+  private static void deleteCreateRequest(Path storageRoot, RuntimeException cause) {
+    try {
+      CreateRequestFile.deleteIfExists(storageRoot);
+    } catch (IOException e) {
+      cause.addSuppressed(e);
+    }
   }
 
   private Path storageRootFor(String name) {

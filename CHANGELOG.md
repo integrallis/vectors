@@ -33,6 +33,17 @@ All notable changes to java-vectors are documented here.
   its candidates and is checked again only once one of them is settled, in the same pass order as
   before, so every graph is bit-identical to the previous release's. A one-thread lock-based build
   of 4096 identical vectors made 4,062 parent checks for 4,062 orphans, against 8,251,953 before.
+- **A restarted `vectors-server` reopens each collection with the request it was created with
+  (#292).** Discovery used to rebuild a collection from its manifest, which records only the
+  dimension, metric, index type, quantizer and HNSW seed, so `hnswM`, `hnswEfConstruction`,
+  `hnswBuildThreads`, the `vamana*` and `ivf*` fields and `autoCommitThreshold` came back as
+  builder defaults. An HNSW collection created with `"hnswM":8` refused appends after a restart
+  with `old graph was built with M=8 but this builder uses M=16`. The server now writes the
+  accepted create request to `create-request.json` in the collection directory before the first
+  generation, and discovery builds from it. A collection without the file, created by an earlier
+  server, reopens as before and is logged. A file that is unreadable, names an unknown field or
+  format version, or disagrees with the manifest keeps that collection closed. Studio's embedded
+  backend still reopens from the manifest only.
 - The float-reduction guard for `-Dvectors.deterministicScores=true`
   (`FloatReductionOrderStructureTest`) now also follows method references and lambdas captured in a
   constructor or static initializer and invoked later through a JDK functional interface. Before,
