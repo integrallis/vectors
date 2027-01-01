@@ -10,8 +10,11 @@ All notable changes to java-vectors are documented here.
   (`FloatReductionOrderStructureTest`) now also follows method references and lambdas captured in a
   constructor or static initializer and invoked later through a JDK functional interface. Before,
   a provider holding `defaults::sum` in a `Function` field passed the guard while calling the
-  unordered default kernel. Test-only; no runtime change (#283).
-
+  unordered default kernel. Calls through a JDK interface or superclass (`Function.apply` on a
+  named implementation, `Number.floatValue`) now resolve to every vectors-core class that
+  implements or extends it, and constructing a class makes its JDK-supertype overrides reachable.
+  Reflection and string-named `MethodHandles` lookups remain outside what the guard can prove.
+  Test-only; no runtime change (#283).
 - The CI tracked-output check (`scripts/check_tracked_ignored.py`) now also refuses `.envrc` files
   and `*.dylib` libraries, and fails when a pull request's base commit is given but missing from the
   clone, where it used to fall back to checking only the final tree.
