@@ -21,6 +21,7 @@ import com.integrallis.vectors.core.SimilarityFunction;
 import com.integrallis.vectors.db.IndexType;
 import com.integrallis.vectors.db.QuantizerKind;
 import com.integrallis.vectors.db.VectorCollection;
+import com.integrallis.vectors.db.VectorCollectionBuilder;
 import com.integrallis.vectors.spring.ai.JavaVectorsVectorStore;
 import io.micrometer.core.instrument.observation.DefaultMeterObservationHandler;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
@@ -216,6 +217,40 @@ class JavaVectorsAutoConfigurationTest {
                 VectorCollection col = ctx.getBean(VectorCollection.class);
                 assertThat(col.config().indexType()).isEqualTo(IndexType.HNSW);
                 assertThat(col.config().hnswParams().m()).isEqualTo(8);
+              });
+    }
+
+    @Test
+    void hnswSeedAndDeterministicBuild_areWired_fromProperties() {
+      runner
+          .withPropertyValues(
+              "java-vectors.dimension=4",
+              "java-vectors.metric=EUCLIDEAN",
+              "java-vectors.index-type=HNSW",
+              "java-vectors.hnsw.seed=42",
+              "java-vectors.hnsw.deterministic-parallel-build=true")
+          .run(
+              ctx -> {
+                var hnsw = ctx.getBean(VectorCollection.class).config().hnswParams();
+                assertThat(hnsw.seed()).isEqualTo(42L);
+                assertThat(hnsw.seedExplicit()).isTrue();
+                assertThat(hnsw.deterministicParallel()).isTrue();
+              });
+    }
+
+    @Test
+    void hnswSeedAndDeterministicBuild_areOffByDefault() {
+      runner
+          .withPropertyValues(
+              "java-vectors.dimension=4",
+              "java-vectors.metric=EUCLIDEAN",
+              "java-vectors.index-type=HNSW")
+          .run(
+              ctx -> {
+                var hnsw = ctx.getBean(VectorCollection.class).config().hnswParams();
+                assertThat(hnsw.seedExplicit()).isFalse();
+                assertThat(hnsw.seed()).isEqualTo(VectorCollectionBuilder.DEFAULT_HNSW_SEED);
+                assertThat(hnsw.deterministicParallel()).isFalse();
               });
     }
 

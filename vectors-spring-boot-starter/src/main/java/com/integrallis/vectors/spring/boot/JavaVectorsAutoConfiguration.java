@@ -118,6 +118,10 @@ public class JavaVectorsAutoConfiguration {
     JavaVectorsProperties.HnswProperties hnsw = props.getHnsw();
     if (hnsw != null) {
       builder.hnswM(hnsw.getM()).hnswEfConstruction(hnsw.getEfConstruction());
+      if (hnsw.getSeed() != null) {
+        builder.hnswSeed(hnsw.getSeed());
+      }
+      builder.hnswDeterministicParallelBuild(hnsw.isDeterministicParallelBuild());
     }
 
     // Vamana parameters.

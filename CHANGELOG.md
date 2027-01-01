@@ -131,6 +131,11 @@ All notable changes to java-vectors are documented here.
   same snapshot neighbours join a node's candidates before diversity selection, default 0 = off).
   The defaults leave the graph unchanged (the golden digest is untouched); both settings are
   thread-count independent under the scalar provider. Not measured yet, and not public API.
+- The HNSW seed and the deterministic parallel build are reachable from vectors-server and the
+  Spring Boot starter: `CreateCollectionRequest` accepts `hnswSeed` (integer) and
+  `hnswDeterministicParallelBuild` (boolean), and the starter reads `java-vectors.hnsw.seed` and
+  `java-vectors.hnsw.deterministic-parallel-build`. Both are off (unset, `false`) by default. The
+  API reference, server and Spring AI pages document them and what each guarantees (#278).
 - Opt-in tier-deterministic float scores: `-Dvectors.deterministicScores=true` selects a Panama
   provider whose dot, squared-L2, cosine, prepared-norm cosine, segment, batch and `sum` kernels
   return the same bits on a method's first, interpreted calls as after JIT compilation. The default
