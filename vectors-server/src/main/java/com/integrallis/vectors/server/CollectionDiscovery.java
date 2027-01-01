@@ -21,6 +21,7 @@ import com.integrallis.vectors.db.VectorCollectionBuilder;
 import com.integrallis.vectors.db.storage.FileFormat;
 import com.integrallis.vectors.db.storage.GenerationDirectory;
 import com.integrallis.vectors.db.storage.Manifest;
+import com.integrallis.vectors.server.dto.CreateCollectionRequest;
 import com.integrallis.vectors.storage.backend.StorageBackend;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -28,6 +29,7 @@ import java.nio.file.Path;
 import java.nio.file.attribute.BasicFileAttributes;
 import java.time.Instant;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 import org.slf4j.Logger;
@@ -115,9 +117,22 @@ public final class CollectionDiscovery {
       Instant createdAt = readCreationInstant(storageRoot, manifest);
       String keyPrefix =
           objectStore == null ? null : ObjectStoreSupport.keyPrefixFor(config.objectStore(), name);
+      Optional<CreateCollectionRequest> recorded = CreateRequestFile.read(storageRoot);
+      if (recorded.isPresent()) {
+        CreateRequestFile.checkMatches(recorded.get(), name, manifest);
+      } else {
+        LOG.warn(
+            "collection '{}' has no {}: it predates recorded create requests and reopens with"
+                + " builder defaults for every setting the manifest does not record",
+            name,
+            CreateRequestFile.FILE_NAME);
+      }
       registry.reopen(
           name,
-          n -> buildFromManifest(manifest, storageRoot, objectStore, keyPrefix),
+          n ->
+              recorded.isPresent()
+                  ? recorded.get().toCollection(storageRoot, objectStore, keyPrefix)
+                  : buildFromManifest(manifest, storageRoot, objectStore, keyPrefix),
           createdAt,
           manifest.generationNumber());
       LOG.info(
@@ -134,6 +149,10 @@ public final class CollectionDiscovery {
     }
   }
 
+  /**
+   * Reopens a collection that has no {@link CreateRequestFile}: only what the manifest records is
+   * restored, and every other setting takes its builder default.
+   */
   private static VectorCollection buildFromManifest(
       Manifest manifest, Path storageRoot, StorageBackend objectStore, String keyPrefix) {
     VectorCollectionBuilder builder =
