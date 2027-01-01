@@ -4,6 +4,20 @@ All notable changes to java-vectors are documented here.
 
 ## [Unreleased]
 
+### Fixed
+
+- **HNSW builds and appends no longer leave records unreachable (#224).** Diversity pruning could
+  remove a record's last incoming layer-0 path. On 128 identical vectors, only 10–13 of 128 records
+  were reachable from the entry, at one worker as well as four. The lock-based and deterministic
+  parallel builders, copying and in-place appends, and the sequential builder now keep every
+  record reachable. This includes records carried over from a graph read back from storage, and
+  graphs whose entry point moves. Pruning itself is unchanged. A record whose last path was pruned
+  is re-parented through an existing edge after each insertion pass, and an edge is added only
+  when none exists. On the first 4,096 rows of GloVe-100 and Fashion-MNIST, recall@10 was identical
+  to the previous builder in all 30 paired comparisons. A graph without this bookkeeping (read from
+  storage, or built by an earlier release) is traversed once on its first append. Append-cost
+  qualification on a dedicated host is still open.
+
 ### Changed (on-disk format)
 
 - **`VERSION_MANIFEST` 6 → 7.** Version 7 adds an 8-byte HNSW build seed at offset 196, flagged by
