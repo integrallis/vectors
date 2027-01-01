@@ -161,3 +161,10 @@ Box:         one ccx33, fsn1, EUR 0.2612/h, ~1h45m, delete-by +4 h.
 - 2027-01-01T01:09:35Z OpenJDK 25 installed, public clone at 957a8e8c, run-arms.sh started (main/default/det, ROUNDS=3 FORKS=5).
 - 2027-01-01T03:00:24Z artifacts copied back to vps-ccx33-round6/; server 184111377 deleted in the same command.
 - 2027-01-01T03:00:27Z firewall 12552626 deleted. Re-audit: neither remains. Dedicated slot released.
+
+## Round 7: bisect on the dedicated ccx33 (protocol in README, round 7)
+
+```
+Arms:   mainA=3dd5b659 mainB=3dd5b659 det=fc1464f2 prov=1c98c8fb tests=a4cc79c5. ROUNDS=3 FORKS=5.
+Box:    one ccx33, fsn1, EUR 0.2612/h, expected ~2h45m, delete-by +5 h. Delete only the ids below.
+```
