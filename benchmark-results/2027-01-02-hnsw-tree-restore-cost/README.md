@@ -28,3 +28,11 @@ and these sizes, reading the lists in order is not measurably cheaper than jumpi
 record's parent list. The attribution located where the added time goes, and it still stands. What
 was wrong was the hypothesis that the access pattern, rather than the amount of work, was the cost.
 The change is bit-identical and no slower, but it does not earn its place on performance grounds.
+
+## What was kept
+
+Following the owner's decision, the PR that carries this record keeps the equivalence test
+(`HnswReachabilityTreeTest.restoreAgreesWithThePerRecordDefinitionOnCorruptedParents`) and this
+measurement. It reverts `HnswReachabilityTree.restore` to the per-record scan. The measured arm B
+is commit 3e2bfa1f, in the pre-rebase history of `perf/294-restore-sequential-check`. After the
+rebase, the same change is `3feeb858`, and the commit after it reverts it.
