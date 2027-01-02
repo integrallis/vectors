@@ -150,3 +150,22 @@ default off; retain the synthetic benefit and SIMD allocation variability as
 separate findings. Regenerate the column archive with `summarize_kernels.py` using
 `evidence/2026-12-28-harmony-columns/attempt-v1`; it identifies the experiment from
 its receipt. The measured source is on `measure/262-harmony-columns-frozen-v1`.
+
+## Home-path redaction (2027-01-01)
+
+On 2027-01-01 the operator's home directory was replaced with `~` in the retained evidence
+(`scripts/check_home_paths.py scrub`); nothing else in any file changed. The affected files'
+bytes therefore differ from what the runs originally wrote, and the committed hashes that cover
+them were updated to the redacted bytes:
+
+- `evidence/2026-12-27-harmony-payoff/ARCHIVE.json`: `archive_sha256` and `uncompressed_sha256`
+  of the five `tier-*.log.gz` logs (recompressed after the redaction).
+- `evidence/2026-12-28-harmony-kernels/ARCHIVE.json`: `sha256` and `bytes` of
+  `attempt-v1/run.json`, `smoke-v1/run.json`, `smoke-v2/run.json` and `smoke-scalar-v2/run.json`.
+
+The `source_runtime_inputs_sha256` maps inside each `run.json` were left as recorded. They hash
+files as they were on the run host, outside this repository, so the redacted copies committed here
+(`evidence/2026-12-27-harmony-payoff/manifest.json`,
+`evidence/2026-12-28-harmony-kernels/inputs-manifest.json`,
+`evidence/2026-12-28-harmony-columns/inputs-manifest.json`) no longer hash to the value recorded
+for their original. Every summary above still regenerates byte-for-byte.

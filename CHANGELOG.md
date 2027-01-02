@@ -6,6 +6,15 @@ All notable changes to java-vectors are documented here.
 
 ### Fixed
 
+- No tracked file names a local account any more. The operator's home directory in 144 committed
+  raw logs, JMH JSON and recorded commands (five of them gzip-compressed) is replaced with `~`, and
+  the three manifests whose hashes cover those files are updated, with a redaction note in each
+  record's README. `scripts/check_home_paths.py`, run by `complianceCheck` through the new
+  `verifyHomePaths` task, now fails on any tracked text or gzip-compressed text that holds a home
+  directory (`/Users/<name>`, `/home/<name>`), its flattened form, Spring's `started by <name>`,
+  or a known account name. GitHub's `runner` and `runneradmin`, `ubuntu`, `root`, Jupyter's
+  `jovyan`, the placeholder `user` and macOS's `Shared` are allowed. Ported from the memory
+  repository's guard; git history is not rewritten.
 - **Rescoring a graph read from storage keeps the order of tied neighbours (#301).** `graph.bin`
   stores no scores, so the first append after a reopen rescores every carried list. It used to
   re-insert each entry, and an insertion lands before the entries it ties with, so every run of
