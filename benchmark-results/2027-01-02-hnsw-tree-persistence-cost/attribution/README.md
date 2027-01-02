@@ -12,7 +12,7 @@ holds the verdict.
 - `raw/out/`, `raw/run.console`: the probe output of the profiled forks.
 - `raw/jfr.sha256`: hashes of the two recordings. The `.jfr` files are not committed, because
   `scripts/check_tracked_ignored.py` forbids `*.jfr`. Local archive, on the operator's machine only:
-  `/Users/briansam-bodden/Code/java-ai/projects/audit-artifacts/vectors-294-jfr/`, verified against
+  the operator's local `audit-artifacts/vectors-294-jfr/` archive (not public), verified against
   `raw/jfr.sha256` when copied.
 - `AttributeReopen.java`: `java AttributeReopen.java <recording>` produces `attribution.txt`. It
   names the arm from `java.class.path` (arm01 = A, arm02 = B). It counts the execution samples whose

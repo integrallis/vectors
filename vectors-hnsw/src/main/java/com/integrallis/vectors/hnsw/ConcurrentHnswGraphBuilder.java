@@ -387,6 +387,7 @@ public final class ConcurrentHnswGraphBuilder {
     // a caller that kept its own freshly built graph passes scoresAreReal and skips it.
     float[] carriedScratch =
         !scoresAreReal && vectors.sharesReturnBuffer() ? new float[dimension] : null;
+    float[] rescored = new float[Math.max(1, old.maxConnections0())];
     for (int j = 0; j < firstNewOrdinal; j++) {
       int level = graph.nodeLevel(j);
       float[] self = scoresAreReal ? null : vectors.getVector(j);
@@ -408,9 +409,18 @@ public final class ConcurrentHnswGraphBuilder {
           to.copyFrom(from);
           continue;
         }
+        if (rescored.length < from.size()) {
+          rescored = new float[from.size()];
+        }
         for (int i = 0; i < from.size(); i++) {
-          int neighbour = from.node(i);
-          to.insert(neighbour, similarityFunction.compare(self, vectors.getVector(neighbour)));
+          rescored[i] = similarityFunction.compare(self, vectors.getVector(from.node(i)));
+        }
+        // Keep the stored order (#301): it is the builder's, ties included. Sorted re-insertion is
+        // only the fallback for scores that no longer fit that order.
+        if (!to.copyNodesRescored(from, rescored)) {
+          for (int i = 0; i < from.size(); i++) {
+            to.insert(from.node(i), rescored[i]);
+          }
         }
       }
     }

@@ -280,6 +280,31 @@ public final class NeighborArray {
   }
 
   /**
+   * Replaces this array's content with {@code other}'s nodes in {@code other}'s order, scored by
+   * {@code scores}, if those scores keep the order non-increasing; otherwise changes nothing and
+   * returns {@code false}.
+   *
+   * <p>For rescoring a graph read back from storage (#301): its lists are already in the order the
+   * builder made, and re-inserting entries one at a time would reverse every run of equal scores,
+   * because an insertion lands before the entries it ties with.
+   */
+  boolean copyNodesRescored(NeighborArray other, float[] scores) {
+    int n = other.size;
+    if (n > nodes.length || scores.length < n) {
+      throw new IllegalArgumentException("cannot copy " + n + " entries into " + nodes.length);
+    }
+    for (int i = 1; i < n; i++) {
+      if (scores[i] > scores[i - 1]) {
+        return false;
+      }
+    }
+    System.arraycopy(other.nodes, 0, this.nodes, 0, n);
+    System.arraycopy(scores, 0, this.scores, 0, n);
+    this.size = n;
+    return true;
+  }
+
+  /**
    * Finds the insertion position for a score in descending order. Returns the index where the score
    * should be inserted.
    */
