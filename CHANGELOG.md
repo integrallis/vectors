@@ -193,6 +193,18 @@ All notable changes to java-vectors are documented here.
 
 ### Changed
 
+- **`POST /v1/collections` refuses coerced numbers and misplaced index fields (breaking for
+  lenient clients).** Every integer field (`dimension`, `autoCommitThreshold`, `hnsw*`, `vamana*`,
+  `ivf*`) now takes only a JSON integer, and `vamanaAlpha` only a JSON number. `1.5`, `4.0`,
+  `4e0` and `"16"` used to be converted (`1.5` stored as `1`) and now return `400`. An
+  index-family field is now accepted only for the index types that use it: `hnsw*` for `HNSW`,
+  `vamana*` for `VAMANA`, `ivfK`/`ivfNprobe`/`ivfMaxIter` for `IVF_FLAT` and `IVF_PQ`, and
+  `ivfPqSubspaces`/`ivfPqClusters`/`ivfRescoreFactor` for `IVF_PQ`. Before, the builder silently
+  ignored such a field (for example `hnswM` on `FLAT`); now it returns `400` naming the field and
+  its index types. A client that sends one request shape for every index type, or numbers as
+  strings, has to change. `null` still means unset. Collections that already exist, including
+  ones whose recorded create request holds a field their index type ignores, reopen unchanged.
+
 - No graph build is seeded from `System.nanoTime()` by default any more. `HnswIndex.Builder` and
   `HnswGraphBuilder.create` without a seed use `HnswIndex.DEFAULT_SEED`, and a collection without an
   explicit or recorded seed uses `DEFAULT_HNSW_SEED`; both are `0x5DEECE66D`, the constant appends
