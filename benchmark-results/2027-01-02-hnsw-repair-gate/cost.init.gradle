@@ -1,0 +1,23 @@
+// #282 build/merge-cost harness. Usage (from an arm's repository root):
+//   ./gradlew -I <this file> :vectors-bench:cost282Classpath -Pcost282Probe=<BuildCostProbe.java> -Pcost282Out=<file>
+// compiles BuildCostProbe against this checkout's classes and writes the full runtime classpath.
+allprojects {
+    afterEvaluate { project ->
+        if (project.path == ':vectors-bench') {
+            def compile = tasks.register('compileCost282', JavaCompile) {
+                dependsOn tasks.named('classes')
+                source = files(project.property('cost282Probe').toString())
+                classpath = sourceSets.main.runtimeClasspath
+                destinationDirectory = layout.buildDirectory.dir('cost-282/classes')
+                options.compilerArgs.addAll(['--add-modules', 'jdk.incubator.vector'])
+            }
+            tasks.register('cost282Classpath') {
+                dependsOn compile
+                doLast {
+                    def cp = files(compile.get().destinationDirectory) + sourceSets.main.runtimeClasspath
+                    new File(project.property('cost282Out').toString()).text = cp.asPath
+                }
+            }
+        }
+    }
+}
