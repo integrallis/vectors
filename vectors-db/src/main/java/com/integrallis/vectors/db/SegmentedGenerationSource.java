@@ -37,6 +37,7 @@ final class SegmentedGenerationSource implements GenerationDirectory.GenerationS
   private final byte[] ids;
   private final byte[] graph;
   private final byte[] tombstones;
+  private byte[] graphTree;
 
   SegmentedGenerationSource(
       Path predecessor,
@@ -131,6 +132,22 @@ final class SegmentedGenerationSource implements GenerationDirectory.GenerationS
   @Override
   public void writeGraph(Path path) throws IOException {
     MappedIdMapper.Writer.writeBytesAndFsync(path, graph);
+  }
+
+  /** Attaches the reachability tree of the graph this source writes (#294). */
+  SegmentedGenerationSource graphTree(byte[] bytes) {
+    this.graphTree = bytes;
+    return this;
+  }
+
+  @Override
+  public boolean hasGraphTree() {
+    return graphTree != null;
+  }
+
+  @Override
+  public void writeGraphTree(Path path) throws IOException {
+    MappedIdMapper.Writer.writeBytesAndFsync(path, graphTree);
   }
 
   @Override

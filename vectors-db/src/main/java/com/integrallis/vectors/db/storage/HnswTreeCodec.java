@@ -82,6 +82,27 @@ public final class HnswTreeCodec {
     return out;
   }
 
+  /** Size in bytes of a tree file for {@code nodes} records. */
+  public static long fileLength(int nodes) {
+    return HEADER_LENGTH + 4L * nodes + 4L;
+  }
+
+  /**
+   * Checks a tree file against a generation's manifest alone: header, self-CRC, node count and the
+   * graph.bin anchor. The root and the structural checks need the decoded graph; they run when the
+   * tree is installed (see {@link #decode}).
+   *
+   * @throws IOException naming the first check that failed
+   */
+  public static void decodeAnchored(
+      byte[] bytes, int expectedNodes, long graphLength, long graphCrc32) throws IOException {
+    if (bytes.length < HEADER_LENGTH + 4) {
+      throw new IOException("graph-tree.bin is " + bytes.length + " bytes, shorter than a header");
+    }
+    int root = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN).getInt(20);
+    decode(bytes, expectedNodes, root, graphLength, graphCrc32);
+  }
+
   /**
    * Decodes a tree file and checks it against the graph it claims to describe.
    *

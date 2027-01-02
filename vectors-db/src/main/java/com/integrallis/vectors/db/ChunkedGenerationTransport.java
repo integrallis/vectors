@@ -17,6 +17,7 @@ package com.integrallis.vectors.db;
 
 import com.integrallis.vectors.db.storage.Checksums;
 import com.integrallis.vectors.db.storage.FileFormat;
+import com.integrallis.vectors.db.storage.HnswTreeCodec;
 import com.integrallis.vectors.db.storage.Manifest;
 import com.integrallis.vectors.db.storage.SegmentedPayload;
 import com.integrallis.vectors.storage.backend.StorageBackend;
@@ -47,7 +48,21 @@ import java.util.zip.CRC32;
 /** Versioned immutable transport; local generation formats remain unchanged. */
 final class ChunkedGenerationTransport {
   private static final int MAGIC = 0x56474348;
+
+  /** The CURRENT pointer's format; unchanged by recipe version 2. */
   private static final int VERSION = 1;
+
+  /**
+   * Recipe format written by this build. Version 2 (#294) is version 1 plus, for an HNSW generation
+   * that has one, {@code graph-tree.bin}: the only file a recipe may list beyond those the manifest
+   * declares. Version 1 recipes, which never list it, are still read. A build that reads only
+   * version 1 refuses a version 2 recipe by its version number.
+   */
+  static final int RECIPE_VERSION = 2;
+
+  /** The oldest recipe format this build reads. */
+  static final int OLDEST_RECIPE_VERSION = 1;
+
   private static final int CHUNK_SIZE = 16 * 1024;
   private static final int MAX_RECIPE_BYTES = 16 * 1024 * 1024;
   private static final String OBJECTS = "replication-v1/objects/";
@@ -84,7 +99,16 @@ final class ChunkedGenerationTransport {
       }
     }
     var files = new LinkedHashMap<String, FileRecipe>();
-    for (var entry : expectedFiles(manifest, descriptors).entrySet()) {
+    var toShip = new LinkedHashMap<>(expectedFiles(manifest, descriptors));
+    Path tree = event.generationDir().resolve(FileFormat.GRAPH_TREE_FILE);
+    if (treeAllowed(manifest) && Files.isRegularFile(tree)) {
+      // Optional (#294): not in the manifest, so its length and CRC are taken from the file; the
+      // follower checks the content against graph.bin before keeping it.
+      toShip.put(
+          FileFormat.GRAPH_TREE_FILE,
+          new Expected(Files.size(tree), Checksums.ofBytes(Files.readAllBytes(tree))));
+    }
+    for (var entry : toShip.entrySet()) {
       files.put(
           entry.getKey(),
           uploadFile(
@@ -233,6 +257,19 @@ final class ChunkedGenerationTransport {
 
   private record Pointer(long generation, String hash) {}
 
+  /** Whether a recipe for this manifest may carry graph-tree.bin. */
+  private static boolean treeAllowed(Manifest manifest) {
+    return manifest.indexType() == IndexType.HNSW && manifest.graphBinLength() > 0;
+  }
+
+  private static int physicalNodes(Manifest manifest) throws IOException {
+    long nodes = manifest.liveCount() + manifest.tombstoneCount();
+    if (nodes < 0 || nodes > Integer.MAX_VALUE) {
+      throw new IOException("manifest node count out of range: " + nodes);
+    }
+    return (int) nodes;
+  }
+
   private static Map<String, Expected> expectedFiles(
       Manifest manifest, Map<String, byte[]> descriptors) throws IOException {
     var files = new LinkedHashMap<String, Expected>();
@@ -339,7 +376,7 @@ final class ChunkedGenerationTransport {
     var buffer = new ByteArrayOutputStream();
     try (var output = new DataOutputStream(buffer)) {
       output.writeInt(MAGIC);
-      output.writeInt(VERSION);
+      output.writeInt(RECIPE_VERSION);
       output.writeInt(recipe.manifestBytes().length);
       output.write(recipe.manifestBytes());
       if (recipe.manifest().segmentedPayloads()) {
@@ -379,8 +416,18 @@ final class ChunkedGenerationTransport {
       throw new IOException("generation recipe checksum mismatch");
     }
     try (var input = new DataInputStream(new ByteArrayInputStream(payload))) {
-      if (input.readInt() != MAGIC || input.readInt() != VERSION) {
+      if (input.readInt() != MAGIC) {
         throw new IOException("unsupported generation recipe");
+      }
+      int version = input.readInt();
+      if (version < OLDEST_RECIPE_VERSION || version > RECIPE_VERSION) {
+        throw new IOException(
+            "unsupported generation recipe version "
+                + version
+                + "; this build reads "
+                + OLDEST_RECIPE_VERSION
+                + " to "
+                + RECIPE_VERSION);
       }
       int manifestLength = input.readInt();
       if (manifestLength < 1 || manifestLength > input.available()) {
@@ -400,8 +447,15 @@ final class ChunkedGenerationTransport {
         }
       }
       var expected = expectedFiles(manifest, descriptors);
+      int required = expected.size();
+      if (version >= 2 && treeAllowed(manifest)) {
+        // Length only: the tree is not in the manifest, and its chunk hashes verify its bytes.
+        expected.put(
+            FileFormat.GRAPH_TREE_FILE,
+            new Expected(HnswTreeCodec.fileLength(physicalNodes(manifest)), -1));
+      }
       int count = input.readInt();
-      if (count != expected.size()) {
+      if (count != required && count != expected.size()) {
         throw new IOException("recipe files do not match manifest");
       }
       var files = new LinkedHashMap<String, FileRecipe>();

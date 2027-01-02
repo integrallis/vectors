@@ -235,7 +235,7 @@ public final class GenerationDirectory {
      * such as a generation pulled from elsewhere, publishes none and its first append derives the
      * tree.
      */
-    default boolean hasGraphTree() {
+    default boolean hasGraphTree() throws IOException {
       return false;
     }
 

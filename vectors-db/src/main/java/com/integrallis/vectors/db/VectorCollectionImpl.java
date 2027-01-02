@@ -1662,6 +1662,7 @@ final class VectorCollectionImpl implements VectorCollection {
         ids.add(document.id());
       }
       byte[] idmap = MappedIdMapper.Writer.toBytes(ids);
+      lastEncodedHnswGraph = null;
       byte[] graph =
           config.indexType() == IndexType.HNSW
               ? encodeGraphBytesAppending(
@@ -1670,9 +1671,11 @@ final class VectorCollectionImpl implements VectorCollection {
                   oldGen)
               : null;
       byte[] dead = TombstoneCodec.encode(tombstones, ids.size());
+      byte[] graphTree = graphTreeBytes(graph);
       var source =
           new SegmentedGenerationSource(
-              oldGen.directory, previous, staged, storeContentHashes, idmap, graph, dead);
+                  oldGen.directory, previous, staged, storeContentHashes, idmap, graph, dead)
+              .graphTree(graphTree);
       byte[] vectors = source.vectorDescriptor();
       byte[] metadata = source.metadataDescriptor();
       Manifest manifest =

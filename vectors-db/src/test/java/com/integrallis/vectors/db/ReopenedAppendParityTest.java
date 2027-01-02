@@ -64,6 +64,8 @@ class ReopenedAppendParityTest {
     "6, 30, 11, 1, false, 500, 32",
     "8, 40, 5, 2, true, 2500, 1024",
     "24, 100, 9, 1, false, 1200, 600",
+    "16, 40, 42, 1, false, 2000, 1",
+    "16, 40, 42, 1, false, 2000, 32",
   })
   void reopenedAppendMatchesAnAppendThatNeverClosed(
       int m, int ef, long seed, int threads, boolean det, int first, int second)
