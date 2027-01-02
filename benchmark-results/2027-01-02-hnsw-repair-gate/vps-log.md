@@ -9,3 +9,8 @@
 - Teardown: the command that pulls the artifacts deletes the server and the firewall in the same call, followed by a re-audit.
 
 ## Log
+- 2027-01-02T03:56:53Z inventory: 0 servers, 0 firewalls. Dedicated slot claimed.
+- 2027-01-02T03:57:02Z server vectors-282-gate created: id 184323254, ccx33, fsn1, IPv4 138.199.149.116, firewall 12563370 (TCP/22 from the operator /32), delete-by=2027-01-02-0856Z. Identity guard: delete only 184323254 and 12563370.
+- 2027-01-02T03:57:41Z OpenJDK 25 installed; public clone at 2689b734 (the freeze commit); datasets and harness SHA-256 verified on the box; Run P then Run M started (5 forks per arm each).
+- 2027-01-02T05:46:37Z artifacts (runP/, runM/, consoles) pulled with tar into raw/; server 184323254 deleted in the same command.
+- 2027-01-02T05:46:39Z firewall 12563370 deleted. Re-audit: neither remains. Dedicated slot released.
