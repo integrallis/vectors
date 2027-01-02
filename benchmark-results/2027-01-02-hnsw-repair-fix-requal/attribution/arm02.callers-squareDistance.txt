@@ -1,0 +1,474 @@
+recording: hotspot-pid-3894-id-1-2027_01_02_01_44_26.jfr
+stray samples (not attributed): 3
+attributed builder samples: 70127; truncated stacks (all samples): 0
+
+## tied-4096 mergeInput  samples=63  withReachabilityTree=41 (65.1%)
+  inclusive HnswReachabilityTree methods:
+        36   57.1%  hnsw.HnswReachabilityTree.prune
+         5    7.9%  hnsw.HnswReachabilityTree.repair
+         4    6.3%  hnsw.HnswReachabilityTree.withRoom
+         1    1.6%  hnsw.HnswReachabilityTree.children
+         1    1.6%  hnsw.HnswReachabilityTree.intactInNeighbour
+         1    1.6%  hnsw.HnswReachabilityTree.recordOrphan
+  on the main thread (serial between parallel phases): 7 samples
+         5    7.9%  hnsw.HnswReachabilityTree.repair
+         4    6.3%  hnsw.HnswReachabilityTree.withRoom
+         1    1.6%  hnsw.HnswReachabilityTree.children
+         1    1.6%  hnsw.HnswReachabilityTree.intactInNeighbour
+  self (leaf) methods:
+         8   12.7%  core.PanamaVectorUtilSupport.squareDistanceBody
+         7   11.1%  hnsw.NeighborArray.insertLinear
+         6    9.5%  jdk.incubator.vector.FloatVector.fromArray0Template
+         4    6.3%  hnsw.ConcurrentHnswGraphBuilder.searchLayerConcurrent
+         4    6.3%  hnsw.NeighborSelector.selectDiverseWithScratch
+         3    4.8%  hnsw.HnswReachabilityTree.withRoom
+  callers of leaf methods matching 'squareDistance':
+         7   11.1%  hnsw.NeighborSelector.selectDiverseWithScratch
+         1    1.6%  hnsw.NeighborSelector.selectDiverse
+
+## tied-4096 sequential  samples=91  withReachabilityTree=55 (60.4%)
+  inclusive HnswReachabilityTree methods:
+        48   52.7%  hnsw.HnswReachabilityTree.prune
+         7    7.7%  hnsw.HnswReachabilityTree.repair
+         3    3.3%  hnsw.HnswReachabilityTree.intactInNeighbour
+         3    3.3%  hnsw.HnswReachabilityTree.withRoom
+         1    1.1%  hnsw.HnswReachabilityTree.children
+  on the main thread (serial between parallel phases): 91 samples
+        48   52.7%  hnsw.HnswReachabilityTree.prune
+         7    7.7%  hnsw.HnswReachabilityTree.repair
+         3    3.3%  hnsw.HnswReachabilityTree.intactInNeighbour
+         3    3.3%  hnsw.HnswReachabilityTree.withRoom
+         1    1.1%  hnsw.HnswReachabilityTree.children
+  self (leaf) methods:
+        22   24.2%  hnsw.NeighborArray.insert
+        18   19.8%  hnsw.NeighborArray.insertLinear
+        10   11.0%  core.PanamaVectorUtilSupport.squareDistance
+         9    9.9%  core.PanamaVectorUtilSupport.squareDistanceBody
+         5    5.5%  hnsw.HnswGraphBuilder.searchLayer
+         5    5.5%  hnsw.NeighborSelector.selectDiverseWithScratch
+  callers of leaf methods matching 'squareDistance':
+        16   17.6%  hnsw.HnswGraphBuilder.searchLayer
+         2    2.2%  hnsw.NeighborSelector.selectDiverseWithScratch
+         1    1.1%  hnsw.NeighborSelector.selectDiverse
+
+## tied-4096 lockBased  samples=80  withReachabilityTree=61 (76.3%)
+  inclusive HnswReachabilityTree methods:
+        49   61.3%  hnsw.HnswReachabilityTree.prune
+        12   15.0%  hnsw.HnswReachabilityTree.repair
+         6    7.5%  hnsw.HnswReachabilityTree.link
+         4    5.0%  hnsw.HnswReachabilityTree.intactInNeighbour
+         3    3.8%  hnsw.HnswReachabilityTree.pruneKeeping
+         1    1.3%  hnsw.HnswReachabilityTree.children
+  on the main thread (serial between parallel phases): 12 samples
+        12   15.0%  hnsw.HnswReachabilityTree.repair
+         6    7.5%  hnsw.HnswReachabilityTree.link
+         4    5.0%  hnsw.HnswReachabilityTree.intactInNeighbour
+         3    3.8%  hnsw.HnswReachabilityTree.pruneKeeping
+         1    1.3%  hnsw.HnswReachabilityTree.children
+         1    1.3%  hnsw.HnswReachabilityTree.score
+  self (leaf) methods:
+        14   17.5%  hnsw.NeighborSelector.selectDiverseWithScratch
+        13   16.3%  core.PanamaVectorUtilSupport.squareDistanceBody
+        11   13.8%  hnsw.NeighborArray.insertLinear
+         7    8.8%  hnsw.NeighborArray.insert
+         6    7.5%  hnsw.HnswReachabilityTree.prune
+         5    6.3%  core.PanamaVectorUtilSupport.squareDistance
+  callers of leaf methods matching 'squareDistance':
+        15   18.8%  hnsw.NeighborSelector.selectDiverseWithScratch
+         2    2.5%  hnsw.ConcurrentHnswGraphBuilder.scoreNode
+         1    1.3%  hnsw.HnswReachabilityTree.score
+
+## tied-4096 deterministic  samples=171  withReachabilityTree=76 (44.4%)
+  inclusive HnswReachabilityTree methods:
+        63   36.8%  hnsw.HnswReachabilityTree.prune
+        12    7.0%  hnsw.HnswReachabilityTree.adoptOrLink
+        12    7.0%  hnsw.HnswReachabilityTree.attachRemaining
+         4    2.3%  hnsw.HnswReachabilityTree.link
+         4    2.3%  hnsw.HnswReachabilityTree.pruneKeeping
+         2    1.2%  hnsw.HnswReachabilityTree.withRoom
+  on the main thread (serial between parallel phases): 21 samples
+        12    7.0%  hnsw.HnswReachabilityTree.adoptOrLink
+        12    7.0%  hnsw.HnswReachabilityTree.attachRemaining
+         4    2.3%  hnsw.HnswReachabilityTree.link
+         4    2.3%  hnsw.HnswReachabilityTree.pruneKeeping
+         2    1.2%  hnsw.HnswReachabilityTree.withRoom
+         1    0.6%  hnsw.HnswReachabilityTree.tryAdopt
+  self (leaf) methods:
+        56   32.7%  hnsw.ConcurrentHnswGraphBuilder.searchLayerConcurrent
+        21   12.3%  core.PanamaVectorUtilSupport.squareDistanceBody
+        15    8.8%  hnsw.NeighborArray.insert
+        14    8.2%  hnsw.NeighborArray.insertLinear
+        13    7.6%  hnsw.NeighborSelector.selectDiverseWithScratch
+         7    4.1%  core.PanamaVectorUtilSupport.matVecSquaredL2
+  callers of leaf methods matching 'squareDistance':
+        20   11.7%  hnsw.NeighborSelector.selectDiverseWithScratch
+         3    1.8%  hnsw.NeighborSelector.selectDiverse
+         1    0.6%  hnsw.ConcurrentHnswGraphBuilder.scoreNode
+
+## tied-4096 merge  samples=6  withReachabilityTree=3 (50.0%)
+  inclusive HnswReachabilityTree methods:
+         3   50.0%  hnsw.HnswReachabilityTree.derive
+         3   50.0%  hnsw.HnswReachabilityTree.of
+         2   33.3%  hnsw.HnswReachabilityTree.adoptOrLink
+         1   16.7%  hnsw.HnswReachabilityTree.attachedOutNeighbour
+         1   16.7%  hnsw.HnswReachabilityTree.link
+  on the main thread (serial between parallel phases): 6 samples
+         3   50.0%  hnsw.HnswReachabilityTree.derive
+         3   50.0%  hnsw.HnswReachabilityTree.of
+         2   33.3%  hnsw.HnswReachabilityTree.adoptOrLink
+         1   16.7%  hnsw.HnswReachabilityTree.attachedOutNeighbour
+         1   16.7%  hnsw.HnswReachabilityTree.link
+  self (leaf) methods:
+         2   33.3%  hnsw.NeighborArray.insertLinear
+         1   16.7%  hnsw.HnswGraphMerger.merge
+         1   16.7%  hnsw.HnswReachabilityTree.adoptOrLink
+         1   16.7%  hnsw.NeighborArray.contains
+         1   16.7%  hnsw.NeighborArray.insert
+  callers of leaf methods matching 'squareDistance':
+
+## clustered-20000 mergeInput  samples=509  withReachabilityTree=365 (71.7%)
+  inclusive HnswReachabilityTree methods:
+       362   71.1%  hnsw.HnswReachabilityTree.prune
+         3    0.6%  hnsw.HnswReachabilityTree.intactInNeighbour
+         3    0.6%  hnsw.HnswReachabilityTree.repair
+         1    0.2%  hnsw.HnswReachabilityTree.recordOrphan
+  on the main thread (serial between parallel phases): 3 samples
+         3    0.6%  hnsw.HnswReachabilityTree.intactInNeighbour
+         3    0.6%  hnsw.HnswReachabilityTree.repair
+  self (leaf) methods:
+       141   27.7%  hnsw.NeighborSelector.selectDiverseWithScratch
+       138   27.1%  core.PanamaVectorUtilSupport.squareDistanceBody
+        41    8.1%  core.PanamaVectorUtilSupport.squareDistance
+        35    6.9%  hnsw.ConcurrentHnswGraphBuilder.searchLayerConcurrent
+        34    6.7%  hnsw.NeighborArray.insert
+        22    4.3%  hnsw.NeighborArray.insertLinear
+  callers of leaf methods matching 'squareDistance':
+       169   33.2%  hnsw.NeighborSelector.selectDiverseWithScratch
+         5    1.0%  hnsw.ConcurrentHnswGraphBuilder.scoreNode
+         5    1.0%  hnsw.NeighborSelector.selectDiverse
+
+## clustered-20000 sequential  samples=1921  withReachabilityTree=1329 (69.2%)
+  inclusive HnswReachabilityTree methods:
+      1320   68.7%  hnsw.HnswReachabilityTree.prune
+         8    0.4%  hnsw.HnswReachabilityTree.repair
+         5    0.3%  hnsw.HnswReachabilityTree.link
+         4    0.2%  hnsw.HnswReachabilityTree.intactInNeighbour
+         3    0.2%  hnsw.HnswReachabilityTree.pruneKeeping
+         1    0.1%  hnsw.HnswReachabilityTree.adoptOrLink
+  on the main thread (serial between parallel phases): 1921 samples
+      1320   68.7%  hnsw.HnswReachabilityTree.prune
+         8    0.4%  hnsw.HnswReachabilityTree.repair
+         5    0.3%  hnsw.HnswReachabilityTree.link
+         4    0.2%  hnsw.HnswReachabilityTree.intactInNeighbour
+         3    0.2%  hnsw.HnswReachabilityTree.pruneKeeping
+         1    0.1%  hnsw.HnswReachabilityTree.adoptOrLink
+  self (leaf) methods:
+       592   30.8%  core.PanamaVectorUtilSupport.squareDistanceBody
+       466   24.3%  core.PanamaVectorUtilSupport.squareDistance
+       350   18.2%  hnsw.NeighborSelector.selectDiverseWithScratch
+       125    6.5%  hnsw.HnswGraphBuilder.searchLayer
+       124    6.5%  hnsw.NeighborArray.insertLinear
+        66    3.4%  hnsw.NeighborArray.insert
+  callers of leaf methods matching 'squareDistance':
+       780   40.6%  hnsw.NeighborSelector.selectDiverseWithScratch
+       250   13.0%  hnsw.HnswGraphBuilder.searchLayer
+        20    1.0%  hnsw.NeighborSelector.selectDiverse
+         7    0.4%  hnsw.HnswGraphBuilder.greedySearch
+         1    0.1%  hnsw.HnswReachabilityTree.score
+
+## clustered-20000 lockBased  samples=1571  withReachabilityTree=1149 (73.1%)
+  inclusive HnswReachabilityTree methods:
+      1138   72.4%  hnsw.HnswReachabilityTree.prune
+        11    0.7%  hnsw.HnswReachabilityTree.intactInNeighbour
+        11    0.7%  hnsw.HnswReachabilityTree.repair
+         1    0.1%  hnsw.HnswReachabilityTree.recordOrphan
+  on the main thread (serial between parallel phases): 11 samples
+        11    0.7%  hnsw.HnswReachabilityTree.intactInNeighbour
+        11    0.7%  hnsw.HnswReachabilityTree.repair
+  self (leaf) methods:
+       514   32.7%  core.PanamaVectorUtilSupport.squareDistanceBody
+       350   22.3%  hnsw.NeighborSelector.selectDiverseWithScratch
+       149    9.5%  core.PanamaVectorUtilSupport.squareDistance
+        91    5.8%  hnsw.NeighborArray.insert
+        80    5.1%  hnsw.NeighborArray.insertLinear
+        63    4.0%  hnsw.ConcurrentHnswGraphBuilder.searchLayerConcurrent
+  callers of leaf methods matching 'squareDistance':
+       622   39.6%  hnsw.NeighborSelector.selectDiverseWithScratch
+        29    1.8%  hnsw.NeighborSelector.selectDiverse
+        12    0.8%  hnsw.ConcurrentHnswGraphBuilder.scoreNode
+
+## clustered-20000 deterministic  samples=1482  withReachabilityTree=1071 (72.3%)
+  inclusive HnswReachabilityTree methods:
+      1052   71.0%  hnsw.HnswReachabilityTree.prune
+        19    1.3%  hnsw.HnswReachabilityTree.repair
+        17    1.1%  hnsw.HnswReachabilityTree.intactInNeighbour
+         2    0.1%  hnsw.HnswReachabilityTree.firstUnresolvedOnChain
+  on the main thread (serial between parallel phases): 30 samples
+        19    1.3%  hnsw.HnswReachabilityTree.repair
+        17    1.1%  hnsw.HnswReachabilityTree.intactInNeighbour
+         2    0.1%  hnsw.HnswReachabilityTree.firstUnresolvedOnChain
+  self (leaf) methods:
+       477   32.2%  core.PanamaVectorUtilSupport.squareDistanceBody
+       344   23.2%  hnsw.NeighborSelector.selectDiverseWithScratch
+       139    9.4%  core.PanamaVectorUtilSupport.squareDistance
+        72    4.9%  hnsw.ConcurrentHnswGraphBuilder.searchLayerConcurrent
+        66    4.5%  hnsw.NeighborArray.insertLinear
+        56    3.8%  hnsw.ConcurrentHnswGraphBuilder.snapshotNeighbors
+  callers of leaf methods matching 'squareDistance':
+       577   38.9%  hnsw.NeighborSelector.selectDiverseWithScratch
+        29    2.0%  hnsw.NeighborSelector.selectDiverse
+        10    0.7%  hnsw.ConcurrentHnswGraphBuilder.scoreNode
+
+## clustered-20000 merge  samples=14  withReachabilityTree=3 (21.4%)
+  inclusive HnswReachabilityTree methods:
+         3   21.4%  hnsw.HnswReachabilityTree.derive
+         3   21.4%  hnsw.HnswReachabilityTree.of
+         1    7.1%  hnsw.HnswReachabilityTree.traverse
+  on the main thread (serial between parallel phases): 14 samples
+         3   21.4%  hnsw.HnswReachabilityTree.derive
+         3   21.4%  hnsw.HnswReachabilityTree.of
+         1    7.1%  hnsw.HnswReachabilityTree.traverse
+  self (leaf) methods:
+         4   28.6%  hnsw.HnswGraphMerger.merge
+         3   21.4%  core.PanamaVectorUtilSupport.squareDistanceBody
+         2   14.3%  core.PanamaVectorUtilSupport.squareDistance
+         2   14.3%  hnsw.HnswReachabilityTree.derive
+         1    7.1%  core.VectorUtil.checkBatchArguments
+         1    7.1%  hnsw.HnswReachabilityTree.traverse
+  callers of leaf methods matching 'squareDistance':
+         5   35.7%  hnsw.HnswGraphMerger.merge
+
+## fashion-20000 mergeInput  samples=2013  withReachabilityTree=1496 (74.3%)
+  inclusive HnswReachabilityTree methods:
+      1494   74.2%  hnsw.HnswReachabilityTree.prune
+         2    0.1%  hnsw.HnswReachabilityTree.intactInNeighbour
+         2    0.1%  hnsw.HnswReachabilityTree.repair
+  on the main thread (serial between parallel phases): 2 samples
+         2    0.1%  hnsw.HnswReachabilityTree.intactInNeighbour
+         2    0.1%  hnsw.HnswReachabilityTree.repair
+  self (leaf) methods:
+      1334   66.3%  core.PanamaVectorUtilSupport.squareDistanceBody
+       203   10.1%  core.PanamaVectorUtilSupport.matVecSquaredL2
+       142    7.1%  jdk.incubator.vector.FloatVector.lanewiseTemplate
+        70    3.5%  core.PanamaVectorUtilSupport.squareDistance
+        49    2.4%  hnsw.ConcurrentHnswGraphBuilder.snapshotNeighbors
+        47    2.3%  hnsw.NeighborSelector.selectDiverseWithScratch
+  callers of leaf methods matching 'squareDistance':
+      1270   63.1%  hnsw.NeighborSelector.selectDiverseWithScratch
+        93    4.6%  hnsw.NeighborSelector.selectDiverse
+        41    2.0%  hnsw.ConcurrentHnswGraphBuilder.scoreNode
+
+## fashion-20000 sequential  samples=6593  withReachabilityTree=3946 (59.9%)
+  inclusive HnswReachabilityTree methods:
+      3915   59.4%  hnsw.HnswReachabilityTree.prune
+        23    0.3%  hnsw.HnswReachabilityTree.link
+        21    0.3%  hnsw.HnswReachabilityTree.repair
+        14    0.2%  hnsw.HnswReachabilityTree.pruneKeeping
+         8    0.1%  hnsw.HnswReachabilityTree.adoptOrLink
+         8    0.1%  hnsw.HnswReachabilityTree.attachRemaining
+  on the main thread (serial between parallel phases): 6593 samples
+      3915   59.4%  hnsw.HnswReachabilityTree.prune
+        23    0.3%  hnsw.HnswReachabilityTree.link
+        21    0.3%  hnsw.HnswReachabilityTree.repair
+        14    0.2%  hnsw.HnswReachabilityTree.pruneKeeping
+         8    0.1%  hnsw.HnswReachabilityTree.adoptOrLink
+         8    0.1%  hnsw.HnswReachabilityTree.attachRemaining
+  self (leaf) methods:
+      4528   68.7%  core.PanamaVectorUtilSupport.squareDistanceBody
+       973   14.8%  core.PanamaVectorUtilSupport.squareDistance
+       343    5.2%  jdk.incubator.vector.FloatVector.lanewiseTemplate
+       153    2.3%  hnsw.HnswGraphBuilder.searchLayer
+       146    2.2%  hnsw.NeighborSelector.selectDiverseWithScratch
+       143    2.2%  hnsw.NeighborArray.insertLinear
+  callers of leaf methods matching 'squareDistance':
+      3339   50.6%  hnsw.NeighborSelector.selectDiverseWithScratch
+      1777   27.0%  hnsw.HnswGraphBuilder.searchLayer
+       226    3.4%  hnsw.NeighborSelector.selectDiverse
+       158    2.4%  hnsw.HnswGraphBuilder.greedySearch
+         1    0.0%  hnsw.HnswReachabilityTree.score
+
+## fashion-20000 lockBased  samples=7728  withReachabilityTree=5755 (74.5%)
+  inclusive HnswReachabilityTree methods:
+      5746   74.4%  hnsw.HnswReachabilityTree.prune
+         9    0.1%  hnsw.HnswReachabilityTree.repair
+         7    0.1%  hnsw.HnswReachabilityTree.intactInNeighbour
+         2    0.0%  hnsw.HnswReachabilityTree.firstUnresolvedOnChain
+         2    0.0%  hnsw.HnswReachabilityTree.link
+         2    0.0%  hnsw.HnswReachabilityTree.pruneKeeping
+  on the main thread (serial between parallel phases): 10 samples
+         9    0.1%  hnsw.HnswReachabilityTree.repair
+         7    0.1%  hnsw.HnswReachabilityTree.intactInNeighbour
+         2    0.0%  hnsw.HnswReachabilityTree.firstUnresolvedOnChain
+         2    0.0%  hnsw.HnswReachabilityTree.link
+         2    0.0%  hnsw.HnswReachabilityTree.pruneKeeping
+  self (leaf) methods:
+      5184   67.1%  core.PanamaVectorUtilSupport.squareDistanceBody
+       708    9.2%  core.PanamaVectorUtilSupport.matVecSquaredL2
+       506    6.5%  jdk.incubator.vector.FloatVector.lanewiseTemplate
+       255    3.3%  core.PanamaVectorUtilSupport.squareDistance
+       188    2.4%  hnsw.ConcurrentHnswGraphBuilder.snapshotNeighbors
+       184    2.4%  hnsw.NeighborSelector.selectDiverseWithScratch
+  callers of leaf methods matching 'squareDistance':
+      4945   64.0%  hnsw.NeighborSelector.selectDiverseWithScratch
+       334    4.3%  hnsw.NeighborSelector.selectDiverse
+       160    2.1%  hnsw.ConcurrentHnswGraphBuilder.scoreNode
+
+## fashion-20000 deterministic  samples=7753  withReachabilityTree=6283 (81.0%)
+  inclusive HnswReachabilityTree methods:
+      6253   80.7%  hnsw.HnswReachabilityTree.prune
+        30    0.4%  hnsw.HnswReachabilityTree.repair
+        20    0.3%  hnsw.HnswReachabilityTree.intactInNeighbour
+        10    0.1%  hnsw.HnswReachabilityTree.link
+        10    0.1%  hnsw.HnswReachabilityTree.pruneKeeping
+         1    0.0%  hnsw.HnswReachabilityTree.firstUnresolvedOnChain
+  on the main thread (serial between parallel phases): 35 samples
+        30    0.4%  hnsw.HnswReachabilityTree.repair
+        20    0.3%  hnsw.HnswReachabilityTree.intactInNeighbour
+        10    0.1%  hnsw.HnswReachabilityTree.link
+        10    0.1%  hnsw.HnswReachabilityTree.pruneKeeping
+         1    0.0%  hnsw.HnswReachabilityTree.firstUnresolvedOnChain
+  self (leaf) methods:
+      5449   70.3%  core.PanamaVectorUtilSupport.squareDistanceBody
+       527    6.8%  jdk.incubator.vector.FloatVector.lanewiseTemplate
+       507    6.5%  core.PanamaVectorUtilSupport.matVecSquaredL2
+       411    5.3%  core.PanamaVectorUtilSupport.squareDistance
+       186    2.4%  hnsw.NeighborSelector.selectDiverseWithScratch
+       107    1.4%  hnsw.ConcurrentHnswGraphBuilder.snapshotNeighbors
+  callers of leaf methods matching 'squareDistance':
+      5471   70.6%  hnsw.NeighborSelector.selectDiverseWithScratch
+       259    3.3%  hnsw.NeighborSelector.selectDiverse
+       130    1.7%  hnsw.ConcurrentHnswGraphBuilder.scoreNode
+
+## fashion-20000 merge  samples=60  withReachabilityTree=0 (0.0%)
+  inclusive HnswReachabilityTree methods:
+  on the main thread (serial between parallel phases): 60 samples
+  self (leaf) methods:
+        37   61.7%  core.PanamaVectorUtilSupport.squareDistanceBody
+        14   23.3%  core.PanamaVectorUtilSupport.squareDistance
+         3    5.0%  jdk.incubator.vector.FloatVector.lanewiseTemplate
+         2    3.3%  hnsw.HnswSearcher.beamSearch0
+         2    3.3%  hnsw.NeighborArray.insert
+         1    1.7%  hnsw.HnswSearcher.extractTopK
+  callers of leaf methods matching 'squareDistance':
+        51   85.0%  hnsw.HnswGraphMerger.merge
+
+## glove-60000 mergeInput  samples=2984  withReachabilityTree=2021 (67.7%)
+  inclusive HnswReachabilityTree methods:
+      2009   67.3%  hnsw.HnswReachabilityTree.prune
+        12    0.4%  hnsw.HnswReachabilityTree.repair
+        10    0.3%  hnsw.HnswReachabilityTree.intactInNeighbour
+  on the main thread (serial between parallel phases): 12 samples
+        12    0.4%  hnsw.HnswReachabilityTree.repair
+        10    0.3%  hnsw.HnswReachabilityTree.intactInNeighbour
+  self (leaf) methods:
+      1092   36.6%  core.PanamaVectorUtilSupport.finishCosine
+       425   14.2%  core.PanamaVectorUtilSupport.cosineBody4x
+       279    9.3%  hnsw.NeighborSelector.selectDiverseWithScratch
+       210    7.0%  core.PanamaVectorUtilSupport.batchCosine
+       185    6.2%  core.PanamaVectorUtilSupport.cosine
+       120    4.0%  hnsw.ConcurrentHnswGraphBuilder.searchLayerConcurrent
+  callers of leaf methods matching 'squareDistance':
+         5    0.2%  hnsw.NeighborSelector.selectDiverse
+         5    0.2%  hnsw.NeighborSelector.selectDiverseWithScratch
+         2    0.1%  hnsw.ConcurrentHnswGraphBuilder.scoreNode
+
+## glove-60000 sequential  samples=15215  withReachabilityTree=8791 (57.8%)
+  inclusive HnswReachabilityTree methods:
+      8768   57.6%  hnsw.HnswReachabilityTree.prune
+        22    0.1%  hnsw.HnswReachabilityTree.repair
+        18    0.1%  hnsw.HnswReachabilityTree.intactInNeighbour
+         9    0.1%  hnsw.HnswReachabilityTree.firstUnresolvedOnChain
+         2    0.0%  hnsw.HnswReachabilityTree.link
+         1    0.0%  hnsw.HnswReachabilityTree.adoptOrLink
+  on the main thread (serial between parallel phases): 15215 samples
+      8768   57.6%  hnsw.HnswReachabilityTree.prune
+        22    0.1%  hnsw.HnswReachabilityTree.repair
+        18    0.1%  hnsw.HnswReachabilityTree.intactInNeighbour
+         9    0.1%  hnsw.HnswReachabilityTree.firstUnresolvedOnChain
+         2    0.0%  hnsw.HnswReachabilityTree.link
+         1    0.0%  hnsw.HnswReachabilityTree.adoptOrLink
+  self (leaf) methods:
+      5600   36.8%  core.PanamaVectorUtilSupport.finishCosine
+      3343   22.0%  core.PanamaVectorUtilSupport.cosineBody4x
+      1993   13.1%  core.PanamaVectorUtilSupport.cosine
+       980    6.4%  core.PanamaVectorUtilSupport.squareDistance
+       902    5.9%  hnsw.NeighborArray.insertLinear
+       786    5.2%  hnsw.HnswGraphBuilder.searchLayer
+  callers of leaf methods matching 'squareDistance':
+       883    5.8%  hnsw.NeighborSelector.selectDiverseWithScratch
+        88    0.6%  hnsw.HnswGraphBuilder.searchLayer
+         6    0.0%  hnsw.HnswGraphBuilder.greedySearch
+         3    0.0%  hnsw.NeighborSelector.selectDiverse
+
+## glove-60000 lockBased  samples=11133  withReachabilityTree=7643 (68.7%)
+  inclusive HnswReachabilityTree methods:
+      7602   68.3%  hnsw.HnswReachabilityTree.prune
+        40    0.4%  hnsw.HnswReachabilityTree.repair
+        39    0.4%  hnsw.HnswReachabilityTree.intactInNeighbour
+         8    0.1%  hnsw.HnswReachabilityTree.firstUnresolvedOnChain
+         1    0.0%  hnsw.HnswReachabilityTree.adoptOrLink
+         1    0.0%  hnsw.HnswReachabilityTree.attachRemaining
+  on the main thread (serial between parallel phases): 42 samples
+        40    0.4%  hnsw.HnswReachabilityTree.repair
+        39    0.4%  hnsw.HnswReachabilityTree.intactInNeighbour
+         8    0.1%  hnsw.HnswReachabilityTree.firstUnresolvedOnChain
+         1    0.0%  hnsw.HnswReachabilityTree.adoptOrLink
+         1    0.0%  hnsw.HnswReachabilityTree.attachRemaining
+         1    0.0%  hnsw.HnswReachabilityTree.link
+  self (leaf) methods:
+      4333   38.9%  core.PanamaVectorUtilSupport.finishCosine
+      1564   14.0%  core.PanamaVectorUtilSupport.cosineBody4x
+       930    8.4%  hnsw.NeighborSelector.selectDiverseWithScratch
+       860    7.7%  core.PanamaVectorUtilSupport.batchCosine
+       674    6.1%  core.PanamaVectorUtilSupport.cosine
+       454    4.1%  hnsw.ConcurrentHnswGraphBuilder.searchLayerConcurrent
+  callers of leaf methods matching 'squareDistance':
+        40    0.4%  hnsw.NeighborSelector.selectDiverseWithScratch
+        19    0.2%  hnsw.NeighborSelector.selectDiverse
+         6    0.1%  hnsw.ConcurrentHnswGraphBuilder.scoreNode
+
+## glove-60000 deterministic  samples=10673  withReachabilityTree=7642 (71.6%)
+  inclusive HnswReachabilityTree methods:
+      7484   70.1%  hnsw.HnswReachabilityTree.prune
+       152    1.4%  hnsw.HnswReachabilityTree.repair
+       142    1.3%  hnsw.HnswReachabilityTree.intactInNeighbour
+        17    0.2%  hnsw.HnswReachabilityTree.firstUnresolvedOnChain
+         7    0.1%  hnsw.HnswReachabilityTree.link
+         7    0.1%  hnsw.HnswReachabilityTree.pruneKeeping
+  on the main thread (serial between parallel phases): 178 samples
+       152    1.4%  hnsw.HnswReachabilityTree.repair
+       142    1.3%  hnsw.HnswReachabilityTree.intactInNeighbour
+        17    0.2%  hnsw.HnswReachabilityTree.firstUnresolvedOnChain
+         7    0.1%  hnsw.HnswReachabilityTree.link
+         7    0.1%  hnsw.HnswReachabilityTree.pruneKeeping
+         6    0.1%  hnsw.HnswReachabilityTree.tryAdopt
+  self (leaf) methods:
+      4277   40.1%  core.PanamaVectorUtilSupport.finishCosine
+      1605   15.0%  core.PanamaVectorUtilSupport.cosineBody4x
+       911    8.5%  hnsw.NeighborSelector.selectDiverseWithScratch
+       710    6.7%  core.PanamaVectorUtilSupport.batchCosine
+       694    6.5%  core.PanamaVectorUtilSupport.cosine
+       451    4.2%  hnsw.ConcurrentHnswGraphBuilder.searchLayerConcurrent
+  callers of leaf methods matching 'squareDistance':
+        35    0.3%  hnsw.NeighborSelector.selectDiverseWithScratch
+        21    0.2%  hnsw.NeighborSelector.selectDiverse
+         6    0.1%  hnsw.ConcurrentHnswGraphBuilder.scoreNode
+
+## glove-60000 merge  samples=64  withReachabilityTree=4 (6.3%)
+  inclusive HnswReachabilityTree methods:
+         4    6.3%  hnsw.HnswReachabilityTree.derive
+         4    6.3%  hnsw.HnswReachabilityTree.of
+         4    6.3%  hnsw.HnswReachabilityTree.traverse
+  on the main thread (serial between parallel phases): 64 samples
+         4    6.3%  hnsw.HnswReachabilityTree.derive
+         4    6.3%  hnsw.HnswReachabilityTree.of
+         4    6.3%  hnsw.HnswReachabilityTree.traverse
+  self (leaf) methods:
+        17   26.6%  core.PanamaVectorUtilSupport.cosine
+        12   18.8%  core.PanamaVectorUtilSupport.cosineBody4x
+        11   17.2%  core.PanamaVectorUtilSupport.finishCosine
+         5    7.8%  hnsw.HnswSearcher.beamSearch0
+         4    6.3%  core.PanamaVectorUtilSupport.batchCosine
+         4    6.3%  hnsw.HnswGraphMerger.merge
+  callers of leaf methods matching 'squareDistance':
+         3    4.7%  hnsw.HnswGraphMerger.merge
