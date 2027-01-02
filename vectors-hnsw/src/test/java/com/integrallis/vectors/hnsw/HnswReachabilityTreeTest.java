@@ -119,6 +119,74 @@ class HnswReachabilityTreeTest {
     assertReachable(graph);
   }
 
+  /**
+   * A graph copied without its tree, then given the original's parents back, appends exactly as the
+   * original does (#294); without them it derives a tree and may not.
+   */
+  @Test
+  void restoredParentsMakeACopyAppendLikeTheOriginal() {
+    float[][] rows = HnswReachabilityTest.tiedRows(96);
+    HnswGraph original =
+        HnswReachabilityTest.copyWithCapacity(builder(Arrays.copyOf(rows, 32)).build(1), 96);
+    builder(Arrays.copyOf(rows, 64)).appendInPlace(original, 32, 1);
+    int[] parents = original.reachabilityParents();
+    assertThat(parents).hasSize(64);
+    HnswGraph restored = HnswReachabilityTest.copyWithCapacity(original, 96);
+    assertThat(restored.reachabilityParents()).as("a copy carries no tree").isNull();
+    assertThat(restored.restoreReachabilityParents(parents)).isTrue();
+    assertThat(restored.reachabilityParents()).containsExactly(parents);
+
+    builder(rows).appendInPlace(original, 64, 1);
+    builder(rows).appendInPlace(restored, 64, 1);
+    for (int node = 0; node < original.size(); node++) {
+      for (int level = 0; level <= original.nodeLevel(node); level++) {
+        assertThat(nodes(restored.getNeighbors(node, level)))
+            .as("node %d level %d", node, level)
+            .containsExactly(nodes(original.getNeighbors(node, level)));
+      }
+    }
+  }
+
+  /** Parents that do not describe the graph are refused, and the graph keeps no tree. */
+  @Test
+  void parentsThatDoNotDescribeTheGraphAreRefused() {
+    float[][] rows = HnswReachabilityTest.tiedRows(64);
+    HnswGraph graph = builder(rows).build(1);
+    int[] good = graph.reachabilityParents();
+    int root = graph.entryNode();
+    int other = root == 0 ? 1 : 0;
+
+    int[] wrongLength = Arrays.copyOf(good, good.length - 1);
+    int[] rootNotSelf = good.clone();
+    rootNotSelf[root] = other;
+    int[] selfParent = good.clone();
+    selfParent[other] = other;
+    int[] outOfRange = good.clone();
+    outOfRange[other] = good.length;
+    int[] noEdge = good.clone();
+    for (int candidate = 0; candidate < good.length; candidate++) {
+      if (candidate != other && !graph.getNeighbors(candidate, 0).contains(other)) {
+        noEdge[other] = candidate;
+        break;
+      }
+    }
+    for (int[] bad : new int[][] {null, wrongLength, rootNotSelf, selfParent, outOfRange, noEdge}) {
+      HnswGraph copy = HnswReachabilityTest.copyWithCapacity(graph, graph.size());
+      assertThat(copy.restoreReachabilityParents(bad)).isFalse();
+      assertThat(copy.reachabilityParents()).isNull();
+    }
+    HnswGraph copy = HnswReachabilityTest.copyWithCapacity(graph, graph.size());
+    assertThat(copy.restoreReachabilityParents(good)).isTrue();
+  }
+
+  private static int[] nodes(NeighborArray list) {
+    int[] out = new int[list.size()];
+    for (int i = 0; i < out.length; i++) {
+      out[i] = list.node(i);
+    }
+    return out;
+  }
+
   @Test
   void movingTheEntryOutsideABuilderDiscardsTheTreeAndTheNextAppendDerivesANewOne() {
     float[][] rows = HnswReachabilityTest.tiedRows(96);

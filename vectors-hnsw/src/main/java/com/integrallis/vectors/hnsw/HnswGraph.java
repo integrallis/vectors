@@ -170,6 +170,40 @@ public final class HnswGraph {
     return reachability;
   }
 
+  /**
+   * The reachability tree's parent of every record, for persisting beside the graph (#294), or
+   * {@code null} if this graph has no complete tree rooted at its entry.
+   *
+   * <p>An append repairs a record when a prune drops the edge from its parent, so which parent each
+   * record has decides the graph an append builds. A graph read back without its tree derives a
+   * different one, and the same append then builds a different graph.
+   *
+   * @return a fresh array of {@link #size()} parents, the entry being its own parent, or {@code
+   *     null}
+   */
+  public int[] reachabilityParents() {
+    HnswReachabilityTree tree = reachability;
+    if (tree == null || tree.root() != entryNode) {
+      return null;
+    }
+    return tree.parentsOf(size());
+  }
+
+  /**
+   * Installs a reachability tree read back from storage, so the next append continues from the same
+   * tree as a graph that never left memory (#294). The tree is checked against this graph first:
+   * the entry must be its own parent, every other record's parent must hold a layer-0 edge to it,
+   * and every chain of parents must end at the entry.
+   *
+   * @param parents one parent per record, as {@link #reachabilityParents()} returned them
+   * @return {@code true} if installed; {@code false} if the tree does not describe this graph, in
+   *     which case the graph keeps no tree and its next append derives one
+   */
+  public boolean restoreReachabilityParents(int[] parents) {
+    reachability = null;
+    return HnswReachabilityTree.restore(this, parents);
+  }
+
   void reachability(HnswReachabilityTree tree) {
     this.reachability = tree;
   }
