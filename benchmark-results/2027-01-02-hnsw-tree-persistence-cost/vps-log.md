@@ -14,3 +14,8 @@
   call, followed by a re-audit.
 
 ## Log
+- 2027-01-02T01:59:46Z inventory: 0 servers, 0 firewalls, 0 volumes, 0 floating IPs, 0 primary IPs, 0 snapshots (each listing was empty; a line count of 1 was its trailing newline). Dedicated slot claimed.
+- 2027-01-02T01:59:55Z server vectors-294 created: id 184309056, ccx33, fsn1, IPv4 138.199.149.116, firewall 12562614 (TCP/22 from the operator /32), delete-by=2027-01-02-0659Z. Identity guard: delete only 184309056 and 12562614.
+- 2027-01-02T02:01:27Z OpenJDK 25.0.5.1 installed, public clone checked out at 106893d4 (runner), GloVe-100 downloaded and its SHA-256 (544af1d5…) verified on the box; run-arms.sh started (host.txt `started`): A=865348d2, B=106893d4, 5 forks per arm.
+- 2027-01-02T02:09:15Z artifacts (out/, run.console) pulled with tar into raw/host/; server 184309056 deleted in the same command.
+- 2027-01-02T02:09:16Z firewall 12562614 deleted. Re-audit: servers [ ], firewalls [ ]. Dedicated slot released.
