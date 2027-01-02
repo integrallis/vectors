@@ -147,6 +147,78 @@ class HnswReachabilityTreeTest {
     }
   }
 
+  /**
+   * The installed check agrees with the per-record definition (the entry is its own parent; every
+   * other parent holds a layer-0 edge to its child, is in range and is not the child; every chain
+   * ends at the entry) on the valid tree and on thousands of seeded corruptions of it.
+   */
+  @Test
+  void restoreAgreesWithThePerRecordDefinitionOnCorruptedParents() {
+    java.util.Random random = new java.util.Random(294);
+    float[][] gaussian = new float[400][8];
+    for (float[] row : gaussian) for (int d = 0; d < 8; d++) row[d] = (float) random.nextGaussian();
+    int accepted = 0;
+    int refused = 0;
+    for (float[][] rows : new float[][][] {HnswReachabilityTest.tiedRows(200), gaussian}) {
+      HnswGraph graph = builder(rows).build(1);
+      int[] good = graph.reachabilityParents();
+      int n = good.length;
+      for (int trial = 0; trial < 2_000; trial++) {
+        int[] candidate = good.clone();
+        int edits = trial == 0 ? 0 : 1 + random.nextInt(3);
+        for (int e = 0; e < edits; e++) {
+          int node = random.nextInt(n);
+          candidate[node] =
+              switch (random.nextInt(4)) {
+                case 0 -> random.nextInt(n); // any record
+                case 1 -> {
+                  // an out-neighbour of the node, which may or may not hold the edge back
+                  var list = graph.getNeighbors(node, 0);
+                  yield list.size() == 0 ? node : list.node(random.nextInt(list.size()));
+                }
+                case 2 -> random.nextInt(n + 2) - 1; // including -1 and n
+                default ->
+                    candidate[candidate[node] >= 0 && candidate[node] < n ? candidate[node] : 0];
+              };
+        }
+        boolean expected = definition(graph, candidate);
+        HnswGraph copy = HnswReachabilityTest.copyWithCapacity(graph, graph.size());
+        assertThat(copy.restoreReachabilityParents(candidate))
+            .as("trial %d", trial)
+            .isEqualTo(expected);
+        if (expected) {
+          assertThat(copy.reachabilityParents()).containsExactly(candidate);
+          accepted++;
+        } else {
+          assertThat(copy.reachabilityParents()).isNull();
+          refused++;
+        }
+      }
+    }
+    assertThat(accepted).as("accepted trials").isGreaterThan(50);
+    assertThat(refused).as("refused trials").isGreaterThan(1_000);
+  }
+
+  /** The tree contract, written per record (the check the installed one must agree with). */
+  private static boolean definition(HnswGraph graph, int[] parents) {
+    int n = graph.size();
+    int root = graph.entryNode();
+    if (parents.length != n || parents[root] != root) return false;
+    for (int node = 0; node < n; node++) {
+      if (node == root) continue;
+      int p = parents[node];
+      if (p < 0 || p >= n || p == node || !graph.getNeighbors(p, 0).contains(node)) return false;
+    }
+    for (int node = 0; node < n; node++) {
+      int at = node;
+      for (int steps = 0; at != root; steps++) {
+        if (steps > n) return false;
+        at = parents[at];
+      }
+    }
+    return true;
+  }
+
   /** Parents that do not describe the graph are refused, and the graph keeps no tree. */
   @Test
   void parentsThatDoNotDescribeTheGraphAreRefused() {
