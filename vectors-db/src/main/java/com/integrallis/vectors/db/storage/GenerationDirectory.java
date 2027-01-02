@@ -228,6 +228,25 @@ public final class GenerationDirectory {
       // Default: no tombstones file. Clean generations keep this default;
       // tombstoned generations override to emit tombstones.bin bytes.
     }
+
+    /**
+     * Whether this source has an HNSW reachability tree ({@code graph-tree.bin}, see {@link
+     * HnswTreeCodec}) for the graph it writes (#294). The file is optional: a source without one,
+     * such as a generation pulled from elsewhere, publishes none and its first append derives the
+     * tree.
+     */
+    default boolean hasGraphTree() {
+      return false;
+    }
+
+    /**
+     * Writes and fsyncs {@code graph-tree.bin}. Called by {@link
+     * GenerationDirectory#writeGeneration(Path, long, GenerationSource, Manifest)} iff the manifest
+     * declares an HNSW graph and {@link #hasGraphTree()} is {@code true}.
+     */
+    default void writeGraphTree(Path destination) throws IOException {
+      throw new IOException("this generation source has no graph tree");
+    }
   }
 
   /**
@@ -350,6 +369,12 @@ public final class GenerationDirectory {
       payloadWrites.add(() -> source.writeMetadata(tmpDir.resolve(FileFormat.METADATA_FILE)));
       if (GRAPH_INDEX_TYPES.contains(manifest.indexType()) && manifest.graphBinLength() > 0L) {
         payloadWrites.add(() -> source.writeGraph(tmpDir.resolve(FileFormat.GRAPH_FILE)));
+      }
+      if (manifest.indexType() == com.integrallis.vectors.db.IndexType.HNSW
+          && manifest.graphBinLength() > 0L
+          && source.hasGraphTree()) {
+        // Inside the tmp dir, so it is published by the same atomic rename as the graph (#294).
+        payloadWrites.add(() -> source.writeGraphTree(tmpDir.resolve(FileFormat.GRAPH_TREE_FILE)));
       }
       if (manifest.quantizedBinLength() > 0L) {
         payloadWrites.add(() -> source.writeQuantized(tmpDir.resolve(FileFormat.QUANTIZED_FILE)));

@@ -42,6 +42,7 @@ import com.integrallis.vectors.db.storage.Checksums;
 import com.integrallis.vectors.db.storage.FileFormat;
 import com.integrallis.vectors.db.storage.GenerationDirectory;
 import com.integrallis.vectors.db.storage.HnswGraphCodec;
+import com.integrallis.vectors.db.storage.HnswTreeCodec;
 import com.integrallis.vectors.db.storage.Manifest;
 import com.integrallis.vectors.db.storage.MappedHnswIndexAdapter;
 import com.integrallis.vectors.db.storage.MappedIdMapper;
@@ -272,6 +273,9 @@ final class VectorCollectionImpl implements VectorCollection {
     private final byte[] quantizedBytes;
     private final byte[] tombstonesBytes;
 
+    /** graph-tree.bin for an HNSW graph (#294), or null to publish none. */
+    private byte[] graphTreeBytes;
+
     /** Set when vectors.bin is streamed instead of buffered; then {@code vectorsBytes} is null. */
     private final SuccessorVectors streamingVectors;
 
@@ -349,6 +353,22 @@ final class VectorCollectionImpl implements VectorCollection {
                 + " constructor?)");
       }
       MappedIdMapper.Writer.writeBytesAndFsync(destination, graphBytes);
+    }
+
+    /** Attaches the reachability tree of the graph this source writes. */
+    BufferedGenerationSource graphTree(byte[] bytes) {
+      this.graphTreeBytes = bytes;
+      return this;
+    }
+
+    @Override
+    public boolean hasGraphTree() {
+      return graphTreeBytes != null;
+    }
+
+    @Override
+    public void writeGraphTree(Path destination) throws IOException {
+      MappedIdMapper.Writer.writeBytesAndFsync(destination, graphTreeBytes);
     }
 
     @Override
@@ -846,9 +866,48 @@ final class VectorCollectionImpl implements VectorCollection {
       graph = prebuiltGraph; // already in memory, and with real neighbour scores
     } else {
       graph = HnswGraphCodec.decode(java.nio.file.Files.readAllBytes(graphFile));
+      restoreReachabilityTree(genDir, manifest, graph);
     }
     MemorySegmentRandomAccessVectors vectors = new MemorySegmentRandomAccessVectors(mapped);
     return new MappedHnswIndexAdapter(graph, vectors, indexMetric());
+  }
+
+  /**
+   * Installs the reachability tree persisted beside graph.bin, so the next append extends the graph
+   * exactly as the process that wrote it would have (#294). A missing file (data written before it
+   * existed) or one that fails a check leaves the graph without a tree: its first append derives
+   * one, as before, and the generation that append publishes carries a fresh file. An untrustworthy
+   * file is logged, never fatal: the tree can always be rebuilt from the graph.
+   */
+  private static void restoreReachabilityTree(Path genDir, Manifest manifest, HnswGraph graph) {
+    Path treeFile = genDir.resolve(FileFormat.GRAPH_TREE_FILE);
+    if (!java.nio.file.Files.isRegularFile(treeFile)) {
+      return;
+    }
+    String problem;
+    try {
+      int[] parents =
+          HnswTreeCodec.decode(
+              java.nio.file.Files.readAllBytes(treeFile),
+              graph.size(),
+              graph.entryNode(),
+              manifest.graphBinLength(),
+              manifest.graphBinCrc32());
+      if (graph.restoreReachabilityParents(parents)) {
+        return;
+      }
+      problem = "its parents do not form a reachability tree of graph.bin";
+    } catch (IOException e) {
+      problem = e.getMessage();
+    }
+    String reason = problem;
+    LOGGER.warning(
+        () ->
+            "ignoring "
+                + treeFile
+                + " ("
+                + reason
+                + "); the next append derives the reachability tree instead");
   }
 
   private IndexSpi openVamanaAdapter(
@@ -1463,6 +1522,7 @@ final class VectorCollectionImpl implements VectorCollection {
     }
 
     // 2a. Graph bytes.
+    lastEncodedHnswGraph = null;
     byte[] graphBin = null;
     long graphBinLength = 0L;
     long graphBinCrc = 0L;
@@ -1481,6 +1541,7 @@ final class VectorCollectionImpl implements VectorCollection {
         graphBinCrc = Checksums.ofBytes(graphBin);
       }
     }
+    byte[] graphTree = graphTreeBytes(graphBin);
 
     // 2b. Quantization.
     byte[] quantizedBin = null;
@@ -1562,14 +1623,15 @@ final class VectorCollectionImpl implements VectorCollection {
     publishGeneration(
         oldGen,
         new BufferedGenerationSource(
-            vectorsBin,
-            idmapBin,
-            metadataBin,
-            graphBin,
-            quantizedBin,
-            tombstonesBin,
-            vectorsBin == null ? successor : null,
-            metadataImage),
+                vectorsBin,
+                idmapBin,
+                metadataBin,
+                graphBin,
+                quantizedBin,
+                tombstonesBin,
+                vectorsBin == null ? successor : null,
+                metadataImage)
+            .graphTree(graphTree),
         manifest);
   }
 
@@ -2010,6 +2072,7 @@ final class VectorCollectionImpl implements VectorCollection {
             || config.indexType() == IndexType.IVF_PQ;
     // Compaction remaps ordinals, including when all rows were deleted.
     adoptWriterGraph(null);
+    lastEncodedHnswGraph = null;
     if (needGraph && liveCount > 0) {
       // IGTM: for HNSW, merge the existing graph instead of rebuilding from scratch.
       if (config.indexType() == IndexType.HNSW
@@ -2020,7 +2083,7 @@ final class VectorCollectionImpl implements VectorCollection {
           HnswGraph merged =
               HnswGraphMerger.merge(
                   oldGraph, matrix, oldToNew, indexMetric(), hp.m(), hp.efConstruction());
-          graphBin = merged != null ? HnswGraphCodec.encode(merged) : null;
+          graphBin = merged != null ? encodeHnsw(merged) : null;
         } else {
           graphBin = encodeGraphBytes(matrix);
         }
@@ -2032,6 +2095,7 @@ final class VectorCollectionImpl implements VectorCollection {
         graphBinCrc = Checksums.ofBytes(graphBin);
       }
     }
+    byte[] graphTree = graphTreeBytes(graphBin);
 
     // Quantization.
     byte[] quantizedBin = null;
@@ -2072,7 +2136,8 @@ final class VectorCollectionImpl implements VectorCollection {
     publishGeneration(
         oldGen,
         new BufferedGenerationSource(
-            vectorsBin, idmapBin, metadataBin, graphBin, quantizedBin, null),
+                vectorsBin, idmapBin, metadataBin, graphBin, quantizedBin, null)
+            .graphTree(graphTree),
         manifest);
   }
 
@@ -2296,7 +2361,7 @@ final class VectorCollectionImpl implements VectorCollection {
       return null;
     }
 
-    return HnswGraphCodec.encode(appended);
+    return encodeHnsw(appended);
   }
 
   /**
@@ -2335,7 +2400,37 @@ final class VectorCollectionImpl implements VectorCollection {
             .deterministic(hp.deterministicParallel())
             .append(old, carried, threads, scoresAreReal);
     writerGraph = appended;
-    return appended == null ? null : HnswGraphCodec.encode(appended);
+    return appended == null ? null : encodeHnsw(appended);
+  }
+
+  /**
+   * The HNSW graph most recently encoded for the commit or compaction in progress, so its tree can
+   * be published beside it (#294). Reset before each graph is produced; every HNSW graph this class
+   * writes goes through {@link #encodeHnsw}.
+   */
+  private HnswGraph lastEncodedHnswGraph;
+
+  private byte[] encodeHnsw(HnswGraph graph) {
+    lastEncodedHnswGraph = graph;
+    return HnswGraphCodec.encode(graph);
+  }
+
+  /**
+   * graph-tree.bin for the HNSW graph just encoded into {@code graphBin}, or null when there is no
+   * graph or it carries no complete tree (the next append then derives one, as for older data).
+   */
+  private byte[] graphTreeBytes(byte[] graphBin) {
+    HnswGraph graph = lastEncodedHnswGraph;
+    lastEncodedHnswGraph = null;
+    if (graphBin == null || graph == null || config.indexType() != IndexType.HNSW) {
+      return null;
+    }
+    int[] parents = graph.reachabilityParents();
+    if (parents == null) {
+      return null;
+    }
+    return HnswTreeCodec.encode(
+        parents, graph.entryNode(), graphBin.length, Checksums.ofBytes(graphBin));
   }
 
   private byte[] encodeGraphBytes(float[][] matrix) {
@@ -2348,7 +2443,7 @@ final class VectorCollectionImpl implements VectorCollection {
         adapter.build(matrix, indexMetric());
         HnswGraph graph = adapter.graph();
         adoptWriterGraph(graph); // seeds the append chain for the next commit
-        yield graph == null ? null : HnswGraphCodec.encode(graph);
+        yield graph == null ? null : encodeHnsw(graph);
       }
       case VAMANA -> {
         VectorCollectionConfig.VamanaParams vp = config.vamanaParams();

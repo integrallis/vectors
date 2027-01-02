@@ -58,6 +58,18 @@ final class TombstoneGenerationSource implements GenerationDirectory.GenerationS
     reuse(FileFormat.GRAPH_FILE, destination, manifest.graphBinLength(), false);
   }
 
+  /** A deletion-only commit keeps graph.bin byte for byte, so the predecessor's tree still fits. */
+  @Override
+  public boolean hasGraphTree() {
+    return java.nio.file.Files.isRegularFile(predecessor.resolve(FileFormat.GRAPH_TREE_FILE));
+  }
+
+  @Override
+  public void writeGraphTree(Path destination) throws IOException {
+    Path source = predecessor.resolve(FileFormat.GRAPH_TREE_FILE);
+    ImmutableGenerationFiles.reuse(source, destination, java.nio.file.Files.size(source), false);
+  }
+
   @Override
   public void writeTombstones(Path destination) throws IOException {
     MappedIdMapper.Writer.writeBytesAndFsync(destination, tombstones);

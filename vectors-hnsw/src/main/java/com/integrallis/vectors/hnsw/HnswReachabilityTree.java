@@ -115,6 +115,67 @@ final class HnswReachabilityTree {
     return tree;
   }
 
+  /**
+   * The parent of every record, or {@code null} while a record is unattached or an orphan waits for
+   * its repair: only a tree that describes the whole graph is worth keeping (#294).
+   */
+  int[] parentsOf(int size) {
+    if (!orphans.isEmpty()) {
+      return null;
+    }
+    int[] out = Arrays.copyOf(parent, size);
+    for (int node = 0; node < size; node++) {
+      if (out[node] == DETACHED) {
+        return null;
+      }
+    }
+    return out;
+  }
+
+  /**
+   * Installs a tree read back from storage, if it describes {@code graph}: the entry is its own
+   * parent, and every other record's parent is another record whose layer-0 list holds an edge to
+   * it, with no cycle. Returns {@code false}, leaving the graph without a tree, otherwise.
+   */
+  static boolean restore(HnswGraph graph, int[] parents) {
+    int n = graph.size();
+    int root = graph.entryNode();
+    if (parents == null || parents.length != n || root < 0 || root >= n || parents[root] != root) {
+      return false;
+    }
+    for (int node = 0; node < n; node++) {
+      if (node == root) continue;
+      int p = parents[node];
+      if (p < 0 || p >= n || p == node || !graph.getNeighbors(p, 0).contains(node)) {
+        return false;
+      }
+    }
+    // Every chain of parents must end at the root. 0 = unknown, 1 = on the current chain, 2 = ends
+    // at the root.
+    byte[] state = new byte[n];
+    state[root] = 2;
+    int[] chain = new int[n];
+    for (int start = 0; start < n; start++) {
+      int length = 0;
+      int node = start;
+      while (state[node] == 0) {
+        state[node] = 1;
+        chain[length++] = node;
+        node = parents[node];
+      }
+      if (state[node] == 1) {
+        return false; // a cycle that never reaches the root
+      }
+      for (int i = 0; i < length; i++) {
+        state[chain[i]] = 2;
+      }
+    }
+    var tree = new HnswReachabilityTree(graph.capacity(), root);
+    System.arraycopy(parents, 0, tree.parent, 0, n);
+    graph.reachability(tree);
+    return true;
+  }
+
   /** Installs a copy on a successor graph holding the same carried records and edges. */
   void copyFor(HnswGraph successor, int carried) {
     var copy = new HnswReachabilityTree(successor.capacity(), root);

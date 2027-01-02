@@ -69,6 +69,12 @@ public final class FileFormat {
   public static final int MAGIC_GRAPH_VAMANA = 0x4D564756; // 'V' 'G' 'V' 'M' little-endian
 
   /**
+   * Magic for an HNSW {@code graph-tree.bin}. Raw bytes spell {@code "VGTR"} (Vector Graph TRee);
+   * see {@link HnswTreeCodec} for the layout (#294).
+   */
+  public static final int MAGIC_GRAPH_TREE = 0x52544756; // 'V' 'G' 'T' 'R' little-endian
+
+  /**
    * Magic for {@code quantized.bin}. Raw bytes spell {@code "VQTZ"} (Vector QuanTiZed). Only
    * present when the collection's {@link com.integrallis.vectors.db.QuantizerKind quantizerKind} is
    * not {@link com.integrallis.vectors.db.QuantizerKind#NONE}; see {@link QuantizedVectorsCodec}
@@ -112,6 +118,9 @@ public final class FileFormat {
 
   /** Current HNSW graph.bin format version (see {@link HnswGraphCodec}). */
   public static final int VERSION_GRAPH = 1;
+
+  /** Current HNSW graph-tree.bin format version (see {@link HnswTreeCodec}). */
+  public static final int VERSION_GRAPH_TREE = 1;
 
   /**
    * Current Vamana graph.bin format version (see {@link VamanaGraphCodec}). Version 2 (I.4): the
@@ -190,6 +199,12 @@ public final class FileFormat {
    * #MAGIC_GRAPH_VAMANA}) so a misrouted decoder fails at the first 4-byte read.
    */
   public static final String GRAPH_FILE = "graph.bin";
+
+  /**
+   * The HNSW reachability tree that accompanies {@link #GRAPH_FILE} in a generation (#294); see
+   * {@link HnswTreeCodec}. Optional: a generation without it derives the tree on its first append.
+   */
+  public static final String GRAPH_TREE_FILE = "graph-tree.bin";
 
   /**
    * File name of the quantized compressed vectors file inside a generation directory. Present when
