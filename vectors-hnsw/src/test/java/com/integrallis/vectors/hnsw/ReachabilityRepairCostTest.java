@@ -67,6 +67,10 @@ class ReachabilityRepairCostTest {
     "seq,clustered,59259ed59df84e501e80601b13eef164933d8c9e942d89e6916fe23816fd9100",
     "lock1,clustered,36268ac0c0dcf26103217b870f0e7e54880dde17d077c21cb8cd6643ff4a37cb",
     "det3,clustered,03a03f0c54d79523f32079af8e9ed3ecedd0923f7191e290e5827e9593060586",
+    "det2,tied,0c2aba08c28b4a0cff8e39cf464e86949fbb6b91042344bd43541ead019d148b",
+    "det2,clustered,03a03f0c54d79523f32079af8e9ed3ecedd0923f7191e290e5827e9593060586",
+    "det8,tied,0c2aba08c28b4a0cff8e39cf464e86949fbb6b91042344bd43541ead019d148b",
+    "det8,clustered,03a03f0c54d79523f32079af8e9ed3ecedd0923f7191e290e5827e9593060586",
     "merge,tied,b5ff92f8fedaf1f01981b9c127c2059efe512cab0f976d6d6b5adeda762100ba",
     "merge,clustered,7c6dbe2ed4167738d0a242308327e55a74a5439cfa99363a45bedb563ce5b845"
   })
@@ -112,6 +116,7 @@ class ReachabilityRepairCostTest {
   @Test
   void repairPassOrderIsThatOfTheFixedPointLoop() throws Exception {
     StringBuilder all = new StringBuilder();
+    StringBuilder parallel = new StringBuilder();
     long[][] cases = {{36, 12}, {43, 3}, {44, 3}};
     for (long[] c : cases) {
       long seed = c[0];
@@ -130,12 +135,25 @@ class ReachabilityRepairCostTest {
               .build(1);
       HnswReachabilityTest.assertReachable(graph);
       all.append(digest(graph));
+      // The same rows through the deterministic builder, whose per-batch repair runs on the pool.
+      HnswGraph batched =
+          ConcurrentHnswGraphBuilder.create(
+                  2, 16, new InMemoryVectors(rows), SimilarityFunction.EUCLIDEAN, seed)
+              .deterministic(true)
+              .build(3);
+      HnswReachabilityTest.assertReachable(batched);
+      parallel.append(digest(batched));
     }
     assertThat(sha(all.toString())).isEqualTo(PASS_ORDER_DIGEST);
+    assertThat(sha(parallel.toString())).isEqualTo(PASS_ORDER_PARALLEL_DIGEST);
   }
 
   private static final String PASS_ORDER_DIGEST =
       "c2790c731f31aa625ac7a8b040a813feba573bd5101471140cc50e4ce44dd9cf";
+
+  /** The deterministic builds of the pass-order fixtures, recorded from origin/main 62ee90e0. */
+  private static final String PASS_ORDER_PARALLEL_DIGEST =
+      "82a4dd48346a89a743e984ad6f85bd341f74cb31267c29d78ff783c1335eb89c";
 
   private static final String SMALL_GRAPHS_DIGEST =
       "872cc7afec418458a73d20f62f7c4e665a489b04d5e0d5cc54abfd7a40b1fb63";
@@ -146,10 +164,10 @@ class ReachabilityRepairCostTest {
     return switch (builder) {
       case "seq" -> HnswGraphBuilder.create(M, EF, vectors, metric, SEED).build();
       case "lock1" -> ConcurrentHnswGraphBuilder.create(M, EF, vectors, metric, SEED).build(1);
-      case "det3" ->
+      case "det2", "det3", "det8" ->
           ConcurrentHnswGraphBuilder.create(M, EF, vectors, metric, SEED)
               .deterministic(true)
-              .build(3);
+              .build(builder.charAt(3) - '0');
       default -> throw new IllegalArgumentException(builder);
     };
   }
