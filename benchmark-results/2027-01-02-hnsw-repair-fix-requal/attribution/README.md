@@ -5,11 +5,11 @@ This is the PROTOCOL.md attribution step. It ran one JFR fork per arm (A = 3dd5b
 ## Files
 
 - `raw/out/`: probe output of the profiled forks.
-- `raw/jfr.sha256`: recording hashes. The `.jfr` files are not committed (`*.jfr` is an ARTIFACT). They are kept in a local archive that is not public: `/Users/briansam-bodden/Code/java-ai/projects/audit-artifacts/vectors-282-requal-jfr/`, verified against `raw/jfr.sha256`. pid 3055 is arm01 = A and pid 3894 is arm02 = B, identified from `java.class.path`.
+- `raw/jfr.sha256`: recording hashes. The `.jfr` files are not committed (`*.jfr` is an ARTIFACT). They are kept in the operator's local `audit-artifacts/vectors-282-requal-jfr/` archive (not public), verified against `raw/jfr.sha256`. pid 3055 is arm01 = A and pid 3894 is arm02 = B, identified from `java.class.path`.
 - `Attribute.java`: #282's script, with one addition. An optional third argument charges the leaf samples that match it to their first caller outside `NeighborArray`, `NodeQueue` and vectors-core.
   - `armNN.attribution.txt` is the output of `java Attribute.java <jfr> 8`.
   - `armNN.callers-squareDistance.txt` is the output of `java Attribute.java <jfr> 6 squareDistance`.
-  - 3 stray samples were dropped per recording, and no stacks were truncated.
+  - 2 stray samples were dropped from the arm01 recording and 3 from the arm02 recording, and no stacks were truncated.
 - `diagnostic/`: `SelProbe.java` and its output, `selector-calls.txt`. These are laptop call counts of the diversity selector in both arms, not times.
 
 ## Findings (sample counts from the files above; one fork per arm)
