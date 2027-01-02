@@ -6,6 +6,13 @@ All notable changes to java-vectors are documented here.
 
 ### Fixed
 
+- **Rescoring a graph read from storage keeps the order of tied neighbours (#301).** `graph.bin`
+  stores no scores, so the first append after a reopen rescores every carried list. It used to
+  re-insert each entry, and an insertion lands before the entries it ties with, so every run of
+  equal scores came back reversed and the next prune could keep a different edge than the same
+  append on a graph that never left memory. The carried lists now keep their stored order with the
+  recomputed scores; a list whose recomputed scores no longer fit that order is re-sorted as
+  before. Builds, and appends to a graph kept in memory, are unchanged.
 - **An append to a reopened HNSW collection builds the same graph as the same append to one that
   never closed (#294).** Each record's parent in the reachability tree (#224) decides which prunes
   orphan it and so which repairs add an edge. An in-memory graph kept the tree its build grew; a

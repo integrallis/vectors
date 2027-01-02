@@ -94,6 +94,75 @@ class ReopenedAppendParityTest {
   }
 
   /**
+   * Tie-heavy data: identical vectors score every pair the same, and a few tight clusters make many
+   * near-ties, so the order of equal scores in a neighbour list decides the next prune (#301).
+   */
+  @ParameterizedTest(name = "{0} M={1} ef={2} n={3}+{4}")
+  @CsvSource({
+    "tied, 8, 40, 600, 50",
+    "tied, 16, 40, 1000, 1",
+    "clustered, 8, 40, 2000, 300",
+    "clustered, 16, 40, 2000, 32",
+    "clustered, 16, 200, 1500, 1",
+    "duplicated, 8, 40, 1500, 300",
+  })
+  void tieHeavyReopenedAppendMatchesOneThatNeverClosed(
+      String data, int m, int ef, int first, int second) throws IOException {
+    float[][] a = tieHeavy(data, 1, first);
+    float[][] b = tieHeavy(data, 2, second);
+    Params p = new Params(m, ef, 42, 1, false);
+    Path reopened = dir.resolve("reopened");
+    try (VectorCollection c = p.builder(reopened).build()) {
+      add(c, a, 0);
+    }
+    List<String> reopenedAnswers;
+    try (VectorCollection c = p.builder(reopened).build()) {
+      add(c, b, first);
+      reopenedAnswers = answers(c);
+    }
+    Path twin = dir.resolve("twin");
+    List<String> twinAnswers;
+    try (VectorCollection c = p.builder(twin).build()) {
+      add(c, a, 0);
+      add(c, b, first);
+      twinAnswers = answers(c);
+    }
+    assertSameGraph(reopened, twin);
+    assertThat(reopenedAnswers).isEqualTo(twinAnswers);
+  }
+
+  /**
+   * tied: one vector repeated; clustered: 8 tight clusters; duplicated: every row appears twice.
+   */
+  private static float[][] tieHeavy(String kind, long seed, int n) {
+    Random random = new Random(seed);
+    float[][] out = new float[n][DIM];
+    switch (kind) {
+      case "tied" -> {
+        float[] row = new float[DIM];
+        Random fixed = new Random(7);
+        for (int d = 0; d < DIM; d++) row[d] = (float) fixed.nextGaussian();
+        for (int i = 0; i < n; i++) out[i] = row.clone();
+      }
+      case "clustered" -> {
+        Random fixed = new Random(7);
+        float[][] centers = new float[8][DIM];
+        for (float[] c : centers) for (int d = 0; d < DIM; d++) c[d] = (float) fixed.nextGaussian();
+        for (int i = 0; i < n; i++) {
+          float[] c = centers[random.nextInt(8)];
+          for (int d = 0; d < DIM; d++) out[i][d] = c[d] + (float) (random.nextGaussian() * 0.001);
+        }
+      }
+      case "duplicated" -> {
+        float[][] half = rows(seed, (n + 1) / 2);
+        for (int i = 0; i < n; i++) out[i] = half[i / 2].clone();
+      }
+      default -> throw new IllegalArgumentException(kind);
+    }
+    return out;
+  }
+
+  /**
    * Several commits on each side of the reopen: the never-closed arm extends its own graph in place
    * once its headroom allows, the reopened arm copies the graph it read back and then extends that
    * copy in place.
