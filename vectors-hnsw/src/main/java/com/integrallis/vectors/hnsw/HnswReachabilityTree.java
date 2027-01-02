@@ -687,10 +687,6 @@ final class HnswReachabilityTree {
     int[] queue = {start};
     int head = 0;
     int tail = 1;
-    // Each node is tested once (#282). Lists do not change during the walk, so a node seen again
-    // would fail again and enqueue nothing new: the first node with room is the same.
-    var seen = new java.util.HashSet<Integer>();
-    seen.add(start);
     while (head < tail) {
       int node = queue[head++];
       NeighborArray list = graph.getNeighbors(node, 0);
@@ -701,7 +697,7 @@ final class HnswReachabilityTree {
         queue = Arrays.copyOf(queue, Math.max(queue.length * 2, tail + list.size()));
       }
       for (int i = 0; i < list.size(); i++) {
-        if (seen.add(list.node(i))) queue[tail++] = list.node(i);
+        queue[tail++] = list.node(i);
       }
     }
     throw new IllegalStateException("no node below " + start + " has room for a child");
