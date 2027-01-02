@@ -12,8 +12,10 @@ All notable changes to java-vectors are documented here.
   record's README. `scripts/check_home_paths.py`, run by `complianceCheck` through the new
   `verifyHomePaths` task, now fails on any tracked text or gzip-compressed text that holds a home
   directory (`/Users/<name>`, `/home/<name>`), its flattened form, Spring's `started by <name>`,
-  or a known account name. GitHub's `runner` and `runneradmin`, `ubuntu`, `root`, Jupyter's
-  `jovyan`, the placeholder `user` and macOS's `Shared` are allowed. Ported from the memory
+  a known account name, or the coding tool's worktree and scratch directories, and on a tar
+  archive member that holds one of those or is owned by a person's account. GitHub's `runner`
+  and `runneradmin`, `ubuntu`, `root`, Jupyter's `jovyan`, the placeholder `user` and macOS's
+  `Shared` are allowed. Ported from the memory
   repository's guard; git history is not rewritten.
 - **Rescoring a graph read from storage keeps the order of tied neighbours (#301).** `graph.bin`
   stores no scores, so the first append after a reopen rescores every carried list. It used to

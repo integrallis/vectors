@@ -6,9 +6,11 @@ Paths are built from parts so this file does not itself hold anything the scan r
 
 import gzip
 import importlib.util
+import io
 import pathlib
 import re
 import subprocess
+import tarfile
 import tempfile
 import unittest
 
@@ -22,6 +24,21 @@ LINUX = "/" + "home" + "/someone"
 FLAT = "-" + "Users" + "-"
 STARTED = "started" + " by "
 NEVER = re.compile(r"(?!x)x")
+DOT = "." + hp.TOOL
+UUID = "7c13e3ee-69b1-4a17-9bc4-eb05afcb385c"
+
+
+def tar_gz(members, owner=("someone", "staff"), mtime=1234):
+    """A gzip tar archive of {name: text} owned by `owner`."""
+    out = io.BytesIO()
+    with tarfile.open(fileobj=out, mode="w", format=tarfile.PAX_FORMAT) as archive:
+        for name, text in members.items():
+            data = text.encode()
+            info = tarfile.TarInfo(name)
+            info.size, info.mtime, info.uid, info.gid = len(data), 1700000000, 501, 20
+            info.uname, info.gname = owner
+            archive.addfile(info, io.BytesIO(data))
+    return gzip.compress(out.getvalue(), mtime=mtime)
 
 
 def scratch_repo(tmp, files):
@@ -43,12 +60,18 @@ FIXTURES = {
     "e.txt": "written by someone\nand by third\n",
     "f.txt": "hashed: Fourth-Person here\n",
     "g.log.gz": gzip.compress(f"at {LINUX}/x\n".encode()),
+    "h.log": f"out: <projects>/m/{DOT}/worktrees/agent-9f/x.tsv\n",
+    "i.log": f"wrote /private/tmp/{hp.TOOL}-501/s/{UUID}/u.txt\n",
+    "j.tar.gz": tar_gz({"raw/a.txt": "plain\n", "raw/b.log": f"at {MAC}/x\n"}),
 }
 WANT = [
     ("a.log", 2, "home directory"), ("b.json", 1, "home directory"),
     ("c.json", 1, "flattened home directory"), ("d.log", 1, "started by"),
     ("e.txt", 1, "account name"), ("e.txt", 2, "account name"),
     ("f.txt", 1, "account name"), ("g.log.gz", 1, "home directory"),
+    ("h.log", 1, "tool directory"), ("i.log", 1, "tool directory"),
+    ("j.tar.gz!<members>", 1, "archive owner"), ("j.tar.gz!<members>", 2, "archive owner"),
+    ("j.tar.gz!raw/b.log", 1, "home directory"),
 ]
 ALLOWED = (
     "/" + "home/runner/work/vectors/vectors/x\n"
@@ -58,6 +81,7 @@ ALLOWED = (
     f"/tmp/w/{FLAT}<user>-Code and /tmp/{'-home-'}runner-work\n"
     f"{STARTED}root in /x and {STARTED}the time\n"
     "someones awesome fourth-personal\n"
+    f"model {hp.TOOL}-3-5-sonnet and .[c]{hp.TOOL[1:]}/ and marie-{hp.TOOL}\n"
 )
 
 
@@ -77,9 +101,11 @@ class FindTest(unittest.TestCase):
     def test_the_running_account_is_found_as_a_bare_name(self):
         self.assertEqual([("x.txt", 1, "account name")], self.hits({"x.txt": "by Alice-B\n"}, {"alice-b"}))
 
-    def test_a_tar_archive_and_binary_data_are_not_read(self):
+    def test_binary_data_and_a_service_owned_archive_are_not_hits(self):
         self.assertEqual([], self.hits({"a.tar.gz": gzip.compress(b"\0" + MAC.encode()),
-                                        "b.bin": b"\0" + MAC.encode()}))
+                                        "b.bin": b"\0" + MAC.encode(),
+                                        "c.tar.gz": tar_gz({"x.txt": "ok\n"}, owner=("runner", "docker")),
+                                        "d.tar.gz": tar_gz({"x.txt": "ok\n"}, owner=("", ""))}))
 
     def test_the_report_names_no_one(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -88,6 +114,7 @@ class FindTest(unittest.TestCase):
         for _, _, _, line in found:
             self.assertNotIn("someone", hp.redacted(line, {"someone", "third"}))
             self.assertNotIn("other-x", hp.redacted(line))
+            self.assertNotIn(hp.TOOL, hp.redacted(line).lower())
 
     def test_hashes_are_read_case_insensitively(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -97,7 +124,7 @@ class FindTest(unittest.TestCase):
 
     def test_the_fixtures_pass_with_each_rule_switched_off(self):
         # A fixture that still fails with its rule disabled is not testing that rule.
-        for rule in ("HOME_PATH", "FLAT_HOME", "STARTED_BY"):
+        for rule in ("HOME_PATH", "FLAT_HOME", "STARTED_BY", "TOOL_DIR", "TOOL_SCRATCH", "ARCHIVE_OWNER"):
             saved = getattr(hp, rule)
             try:
                 setattr(hp, rule, NEVER)
@@ -122,6 +149,32 @@ class ScrubTest(unittest.TestCase):
         self.assertEqual("owner: <user>.", hp.scrub("owner: Some-One.", names))
         for keep in ("some-ones", "awesome-one", "some-one_x"):
             self.assertEqual(keep, hp.scrub(keep, names))
+
+    def test_tool_directories_become_placeholders(self):
+        cases = {
+            f"at ~/Code/p/models/{DOT}/worktrees/fix-197/scripts/a.py": "at <worktree>/scripts/a.py",
+            f"`$repo/..` is `{DOT}/worktrees/`.": "`$repo/..` is `<worktrees>/`.",
+            f"/private/tmp/{hp.TOOL}-501/{FLAT}x-Code/{UUID}/scratchpad/out.txt": "<scratch>/scratchpad/out.txt",
+            f"/tmp/{hp.TOOL}-1000/run.log": "<scratch>/run.log",
+        }
+        for given, want in cases.items():
+            self.assertEqual(want, hp.scrub(given))
+        for keep in (f"{hp.TOOL}-3-5-sonnet", f"Jean-{hp.TOOL.capitalize()} Juncker"):
+            self.assertEqual(keep, hp.scrub(keep))
+
+    def test_an_archive_is_repacked_with_a_neutral_owner_and_scrubbed_text(self):
+        data = tar_gz({"raw/a.txt": "plain\n", "raw/b.log": f"at {MAC}/x\n"})
+        new = hp.scrub_archive(data)
+        self.assertEqual(1234, int.from_bytes(new[4:8], "little"))
+        with tarfile.open(fileobj=io.BytesIO(new)) as archive:
+            members = archive.getmembers()
+            self.assertEqual(["raw/a.txt", "raw/b.log"], [m.name for m in members])
+            self.assertEqual({("", "", 0, 0)}, {(m.uname, m.gname, m.uid, m.gid) for m in members})
+            self.assertEqual({1700000000}, {m.mtime for m in members})
+            self.assertEqual(b"plain\n", archive.extractfile("raw/a.txt").read())
+            self.assertEqual(b"at ~/x\n", archive.extractfile("raw/b.log").read())
+        self.assertIsNone(hp.scrub_archive(new))
+        self.assertIsNone(hp.scrub_archive(tar_gz({"x.txt": "ok\n"}, owner=("runner", "docker"))))
 
     def test_a_gzip_log_is_rewritten_and_stays_gzip(self):
         with tempfile.TemporaryDirectory() as tmp:
