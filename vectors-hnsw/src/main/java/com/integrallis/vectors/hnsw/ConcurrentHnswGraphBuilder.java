@@ -275,13 +275,14 @@ public final class ConcurrentHnswGraphBuilder {
                         tree)));
       }
       awaitAll(futures);
+      // Repair while the pool is still up: its first pass checks ahead on the workers (#282).
+      tree.repair(graph, vectors, similarityFunction, exec, parallelism);
     } finally {
       if (prefetcher != null) {
         prefetcher.close();
         prefetcher = null;
       }
     }
-    tree.repair(graph, vectors, similarityFunction);
     tree.attachRemaining(graph, 0, n, vectors, similarityFunction);
     return graph;
   }
@@ -576,12 +577,12 @@ public final class ConcurrentHnswGraphBuilder {
                         tree)));
       }
       awaitAll(futures);
+      tree.repair(graph, vectors, similarityFunction, exec, parallelism);
     } finally {
       if (providedExecutor == null) {
         exec.close();
       }
     }
-    tree.repair(graph, vectors, similarityFunction);
     tree.attachRemaining(graph, firstNewOrdinal, n, vectors, similarityFunction);
 
     // Promote a taller appended node to entry now that it is connected.
@@ -734,7 +735,7 @@ public final class ConcurrentHnswGraphBuilder {
         if (tree.tryAdopt(target, graph.getNeighbors(target, 0), begin + i)) break;
       }
     }
-    tree.repair(graph, vectors, similarityFunction);
+    tree.repair(graph, vectors, similarityFunction, exec, threads);
     tree.attachRemaining(graph, begin, end, vectors, similarityFunction);
   }
 

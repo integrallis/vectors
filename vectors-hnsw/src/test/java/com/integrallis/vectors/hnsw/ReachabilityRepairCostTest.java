@@ -117,18 +117,9 @@ class ReachabilityRepairCostTest {
   void repairPassOrderIsThatOfTheFixedPointLoop() throws Exception {
     StringBuilder all = new StringBuilder();
     StringBuilder parallel = new StringBuilder();
-    long[][] cases = {{36, 12}, {43, 3}, {44, 3}};
-    for (long[] c : cases) {
+    for (long[] c : PASS_ORDER_CASES) {
       long seed = c[0];
-      int clusters = (int) c[1];
-      Random random = new Random(seed);
-      float[][] centres = new float[clusters][4];
-      for (float[] x : centres) for (int d = 0; d < 4; d++) x[d] = random.nextFloat();
-      float[][] rows = new float[400][4];
-      for (float[] row : rows) {
-        float[] centre = centres[random.nextInt(clusters)];
-        for (int d = 0; d < 4; d++) row[d] = centre[d] + 0.001f * (float) random.nextGaussian();
-      }
+      float[][] rows = passOrderRows(seed, (int) c[1]);
       HnswGraph graph =
           ConcurrentHnswGraphBuilder.create(
                   2, 16, new InMemoryVectors(rows), SimilarityFunction.EUCLIDEAN, seed)
@@ -157,6 +148,68 @@ class ReachabilityRepairCostTest {
 
   private static final String SMALL_GRAPHS_DIGEST =
       "872cc7afec418458a73d20f62f7c4e665a489b04d5e0d5cc54abfd7a40b1fb63";
+
+  /**
+   * Every repair of the deterministic builder takes the parallel first pass (threshold 1): the
+   * graphs must still be main's, the pass must have run, and some answers checked ahead must have
+   * been re-checked because an orphan they waited on was settled earlier in the pass.
+   */
+  @Tag("scalar-determinism")
+  @Test
+  void theParallelFirstPassGivesTheSerialGraphs() throws Exception {
+    int saved = HnswReachabilityTree.parallelFirstPassMin;
+    HnswReachabilityTree.parallelFirstPassMin = 1;
+    try {
+      long ahead = 0;
+      long kept = 0;
+      for (String data : new String[] {"tied", "clustered"}) {
+        float[][] rows = data.equals("tied") ? tied(2048, 32) : clustered(3000, 32, 16);
+        String expected = data.equals("tied") ? DET_TIED : DET_CLUSTERED;
+        for (String builder : new String[] {"det2", "det3", "det8"}) {
+          HnswGraph graph = build(builder, rows);
+          assertThat(digest(graph)).as("%s %s", builder, data).isEqualTo(expected);
+          ahead += graph.reachability().checksAhead();
+          kept += graph.reachability().checksAheadKept();
+        }
+      }
+      StringBuilder parallel = new StringBuilder();
+      for (long[] c : PASS_ORDER_CASES) {
+        float[][] rows = passOrderRows(c[0], (int) c[1]);
+        HnswGraph graph =
+            ConcurrentHnswGraphBuilder.create(
+                    2, 16, new InMemoryVectors(rows), SimilarityFunction.EUCLIDEAN, c[0])
+                .deterministic(true)
+                .build(3);
+        parallel.append(digest(graph));
+        ahead += graph.reachability().checksAhead();
+        kept += graph.reachability().checksAheadKept();
+      }
+      assertThat(sha(parallel.toString())).isEqualTo(PASS_ORDER_PARALLEL_DIGEST);
+      assertThat(ahead).as("checks made ahead").isPositive();
+      assertThat(kept).as("answers kept").isPositive().isLessThan(ahead);
+    } finally {
+      HnswReachabilityTree.parallelFirstPassMin = saved;
+    }
+  }
+
+  private static final long[][] PASS_ORDER_CASES = {{36, 12}, {43, 3}, {44, 3}};
+
+  private static float[][] passOrderRows(long seed, int clusters) {
+    Random random = new Random(seed);
+    float[][] centres = new float[clusters][4];
+    for (float[] x : centres) for (int d = 0; d < 4; d++) x[d] = random.nextFloat();
+    float[][] rows = new float[400][4];
+    for (float[] row : rows) {
+      float[] centre = centres[random.nextInt(clusters)];
+      for (int d = 0; d < 4; d++) row[d] = centre[d] + 0.001f * (float) random.nextGaussian();
+    }
+    return rows;
+  }
+
+  private static final String DET_TIED =
+      "0c2aba08c28b4a0cff8e39cf464e86949fbb6b91042344bd43541ead019d148b";
+  private static final String DET_CLUSTERED =
+      "03a03f0c54d79523f32079af8e9ed3ecedd0923f7191e290e5827e9593060586";
 
   private static HnswGraph build(String builder, float[][] rows) {
     var vectors = new InMemoryVectors(rows);

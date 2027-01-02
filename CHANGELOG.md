@@ -6,6 +6,12 @@ All notable changes to java-vectors are documented here.
 
 ### Fixed
 
+- `vectors-hnsw`: the reachability repair's first pass is checked ahead on the build's worker pool
+  when a repair has 256 or more orphans (lock-based end of build, deterministic batches, appends),
+  and kept unless an orphan it waited on was settled earlier in the pass (#282). Waits are
+  registered once per (blocker, waiter) pair, unresolved membership is a slot lookup instead of a
+  binary search, and `withRoom` tests each node once. Graphs are bit-identical to the previous
+  release's; no speed-up is claimed until the #282 gate protocol has run.
 - `vectors-hnsw`: the HNSW reachability repair no longer rescans every unresolved orphan on every pass
   of its fixed-point loop (#282). An orphan that finds no parent now waits on the orphans blocking
   its candidates and is checked again only once one of them is settled, in the same pass order as

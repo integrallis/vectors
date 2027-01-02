@@ -79,6 +79,15 @@ final class HnswReachabilityTree {
   // needed a new parent, and parent checks (intactInNeighbour calls) spent on them.
   private long repairOrphans;
   private long repairChecks;
+  // Repair index + 1 of each record unresolved in the running repair, 0 otherwise. Allocated on the
+  // first repair that needs it and cleared entry by entry afterwards, so a repair costs its
+  // orphans,
+  // not the graph.
+  private int[] repairSlot;
+  // Records whose first-pass check was made ahead on the pool, and how many of those answers the
+  // pass kept. Diagnostic, so tests can see that the parallel path ran.
+  private long checksAhead;
+  private long checksAheadKept;
 
   private HnswReachabilityTree(int capacity, int root) {
     this.parent = new int[capacity];
@@ -129,6 +138,16 @@ final class HnswReachabilityTree {
   /** Orphans whose parent edge was gone when a repair started, summed over repairs. */
   long repairOrphans() {
     return repairOrphans;
+  }
+
+  /** First-pass checks made ahead on a pool, summed over repairs. */
+  long checksAhead() {
+    return checksAhead;
+  }
+
+  /** Checks made ahead whose answer the serial pass kept. */
+  long checksAheadKept() {
+    return checksAheadKept;
   }
 
   /** Parent checks the repairs made, summed over repairs. */
@@ -196,6 +215,24 @@ final class HnswReachabilityTree {
    * @return how many edges were added
    */
   int repair(HnswGraph graph, RandomAccessVectors vectors, SimilarityFunction metric) {
+    return repair(graph, vectors, metric, null, 1);
+  }
+
+  /**
+   * As {@link #repair(HnswGraph, RandomAccessVectors, SimilarityFunction)}, with the first pass's
+   * checks computed ahead on {@code exec} (#282). Each record's check is first made on the state
+   * before the pass, in parallel and read-only. The pass then walks the records in ordinal order as
+   * before and keeps a precomputed answer unless an orphan it waited on was settled earlier in the
+   * pass, in which case the record is checked again there. Settling only ever removes blockers, and
+   * an intact chain never meets one, so a kept answer is the one the serial pass would have found;
+   * the result does not depend on {@code threads}.
+   */
+  int repair(
+      HnswGraph graph,
+      RandomAccessVectors vectors,
+      SimilarityFunction metric,
+      java.util.concurrent.ExecutorService exec,
+      int threads) {
     if (orphans.isEmpty()) {
       return 0;
     }
@@ -216,13 +253,58 @@ final class HnswReachabilityTree {
       }
     }
     repairOrphans += work.size;
-    work.start();
+    if (work.size == 0) {
+      return 0;
+    }
+    if (repairSlot == null) {
+      repairSlot = new int[parent.length];
+    }
+    work.start(repairSlot);
+    try {
+      return resolve(graph, vectors, metric, work, exec, threads);
+    } finally {
+      work.release();
+    }
+  }
+
+  /**
+   * Below this many orphans the first pass is not worth a fork. Package-private and mutable only so
+   * tests can send every repair down the parallel path; the result is the same either way.
+   */
+  static volatile int parallelFirstPassMin = 256;
+
+  private int resolve(
+      HnswGraph graph,
+      RandomAccessVectors vectors,
+      SimilarityFunction metric,
+      RepairWork work,
+      java.util.concurrent.ExecutorService exec,
+      int threads) {
+    Check[] ahead = null;
+    if (exec != null && threads > 1 && work.size >= parallelFirstPassMin) {
+      ahead = checkAhead(graph, work, exec, threads);
+      checksAhead += work.size;
+    }
     int added = 0;
     while (work.remaining > 0) {
       boolean progress = false;
       for (int i = work.current.nextSetBit(0); i >= 0; i = work.current.nextSetBit(i + 1)) {
         if (!work.open[i]) continue;
-        int replacement = intactInNeighbour(graph, i, work);
+        int replacement;
+        Check early = ahead == null ? null : ahead[i];
+        if (early != null) {
+          ahead[i] = null; // first pass only
+        }
+        if (early != null && early.stillValid(work)) {
+          repairChecks++;
+          checksAheadKept++;
+          replacement = early.replacement;
+          if (replacement < 0) {
+            for (int b : early.blockers) work.await(b, i);
+          }
+        } else {
+          replacement = intactInNeighbour(graph, i, work);
+        }
         if (replacement >= 0) {
           PARENT.setRelease(parent, work.ids[i], replacement);
           work.settle(i, i);
@@ -230,6 +312,7 @@ final class HnswReachabilityTree {
         }
       }
       work.nextPass();
+      ahead = null;
       if (!progress) {
         // No orphan left can be re-parented: restore the first one's edge from its parent's
         // subtree. Its own subtree is unreachable from there, so the new edge cannot close a cycle.
@@ -241,6 +324,73 @@ final class HnswReachabilityTree {
       }
     }
     return added;
+  }
+
+  /**
+   * A record's check made on the state before the first pass: the replacement parent or -1, and the
+   * first unresolved orphan of every blocked candidate chain examined before the replacement.
+   */
+  private record Check(int replacement, int[] blockers) {
+    /** Whether the serial pass would find the same answer: no blocker was settled since. */
+    boolean stillValid(RepairWork work) {
+      for (int b : blockers) {
+        if (!work.open[b]) return false;
+      }
+      return true;
+    }
+  }
+
+  private Check[] checkAhead(
+      HnswGraph graph, RepairWork work, java.util.concurrent.ExecutorService exec, int threads) {
+    Check[] ahead = new Check[work.size];
+    int chunks = Math.min(work.size, threads * 4);
+    var futures = new java.util.ArrayList<java.util.concurrent.Future<?>>(chunks);
+    for (int c = 0; c < chunks; c++) {
+      int lo = (int) ((long) work.size * c / chunks);
+      int hi = (int) ((long) work.size * (c + 1) / chunks);
+      futures.add(
+          exec.submit(
+              () -> {
+                int[] scratch = new int[graph.maxConnections0() + 1];
+                for (int i = lo; i < hi; i++) ahead[i] = checkReadOnly(graph, i, work, scratch);
+              }));
+    }
+    for (var f : futures) {
+      try {
+        f.get();
+      } catch (InterruptedException e) {
+        Thread.currentThread().interrupt();
+        throw new IllegalStateException("interrupted during repair", e);
+      } catch (java.util.concurrent.ExecutionException e) {
+        throw new IllegalStateException("repair check failed", e.getCause());
+      }
+    }
+    return ahead;
+  }
+
+  /** {@link #intactInNeighbour} without side effects: collects the waits instead of making them. */
+  private Check checkReadOnly(HnswGraph graph, int index, RepairWork work, int[] scratch) {
+    int node = work.ids[index];
+    NeighborArray out = graph.getNeighbors(node, 0);
+    int blocked = 0;
+    for (int i = 0; i < out.size(); i++) {
+      int candidate = out.node(i);
+      if (candidate == node
+          || candidate >= graph.size()
+          || !attached(candidate)
+          || !graph.getNeighbors(candidate, 0).contains(node)) {
+        continue;
+      }
+      int blocker = firstUnresolvedOnChain(candidate, work, graph.size());
+      if (blocker == INTACT) {
+        return new Check(candidate, Arrays.copyOf(scratch, blocked));
+      }
+      if (blocker >= 0 && blocker != index) {
+        if (blocked == scratch.length) scratch = Arrays.copyOf(scratch, blocked * 2);
+        scratch[blocked++] = blocker;
+      }
+    }
+    return new Check(-1, Arrays.copyOf(scratch, blocked));
   }
 
   /** The unresolved records of one repair, by index in ascending ordinal order, and their waits. */
@@ -263,7 +413,15 @@ final class HnswReachabilityTree {
       ids = new int[capacity];
     }
 
-    void start() {
+    private int[] slot;
+    // (blocker, waiter) pairs already registered, so a waiter re-checked after a wake does not
+    // register again on blockers it still waits on.
+    private long[] pairs = new long[64];
+    private int pairCount;
+
+    void start(int[] slot) {
+      this.slot = slot;
+      for (int i = 0; i < size; i++) slot[ids[i]] = i + 1;
       open = new boolean[size];
       Arrays.fill(open, true);
       remaining = size;
@@ -274,13 +432,20 @@ final class HnswReachabilityTree {
       Arrays.fill(waitHead, -1);
     }
 
+    void release() {
+      for (int i = 0; i < size; i++) slot[ids[i]] = 0;
+    }
+
     /** Index of {@code node} if it is still unresolved, else -1. */
     int unresolved(int node) {
-      int i = Arrays.binarySearch(ids, 0, size, node);
+      int i = slot[node] - 1;
       return i >= 0 && open[i] ? i : -1;
     }
 
     void await(int blocker, int waiter) {
+      if (!firstRegistration(((long) blocker << 32) | waiter)) {
+        return;
+      }
       if (waits == waitNode.length) {
         waitNode = Arrays.copyOf(waitNode, waits * 2);
         waitNext = Arrays.copyOf(waitNext, waits * 2);
@@ -304,6 +469,27 @@ final class HnswReachabilityTree {
         else current.set(waiter);
       }
       waitHead[i] = -1;
+    }
+
+    /** Adds {@code key} to the open-addressing set of pairs; false if it was already there. */
+    private boolean firstRegistration(long key) {
+      long stored = key + 1; // 0 marks an empty slot
+      if (pairCount * 2 >= pairs.length) {
+        long[] old = pairs;
+        pairs = new long[old.length * 2];
+        pairCount = 0;
+        for (long k : old) if (k != 0) firstRegistration(k - 1);
+      }
+      int mask = pairs.length - 1;
+      int h = (int) (stored ^ (stored >>> 29) ^ (stored >>> 47)) * 0x9E3779B9;
+      for (int i = h & mask; ; i = (i + 1) & mask) {
+        if (pairs[i] == 0) {
+          pairs[i] = stored;
+          pairCount++;
+          return true;
+        }
+        if (pairs[i] == stored) return false;
+      }
     }
 
     void nextPass() {
@@ -521,6 +707,10 @@ final class HnswReachabilityTree {
     int[] queue = {start};
     int head = 0;
     int tail = 1;
+    // Each node is tested once (#282). Lists do not change during the walk, so a node seen again
+    // would fail again and enqueue nothing new: the first node with room is the same.
+    var seen = new java.util.HashSet<Integer>();
+    seen.add(start);
     while (head < tail) {
       int node = queue[head++];
       NeighborArray list = graph.getNeighbors(node, 0);
@@ -531,7 +721,7 @@ final class HnswReachabilityTree {
         queue = Arrays.copyOf(queue, Math.max(queue.length * 2, tail + list.size()));
       }
       for (int i = 0; i < list.size(); i++) {
-        queue[tail++] = list.node(i);
+        if (seen.add(list.node(i))) queue[tail++] = list.node(i);
       }
     }
     throw new IllegalStateException("no node below " + start + " has room for a child");
