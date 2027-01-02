@@ -1,0 +1,248 @@
+recording: hotspot-pid-3055-id-1-2027_01_02_01_38_06.jfr
+stray samples (not attributed): 2
+attributed builder samples: 68195; truncated stacks (all samples): 0
+
+## tied-4096 mergeInput  samples=59  withReachabilityTree=0 (0.0%)
+  inclusive HnswReachabilityTree methods:
+  on the main thread (serial between parallel phases): 1 samples
+  self (leaf) methods:
+         9   15.3%  hnsw.NeighborSelector.selectDiverseWithScratch
+         8   13.6%  core.PanamaVectorUtilSupport.squareDistanceBody
+         7   11.9%  hnsw.NeighborArray.insert
+         6   10.2%  hnsw.NeighborArray.insertLinear
+         4    6.8%  hnsw.ConcurrentHnswGraphBuilder.searchLayerConcurrent
+         4    6.8%  jdk.incubator.vector.FloatVector.fromArray0Template
+         3    5.1%  hnsw.ConcurrentHnswGraphBuilder.insertConcurrent
+         2    3.4%  jdk.incubator.vector.FloatVector.tOpTemplate
+
+## tied-4096 sequential  samples=54  withReachabilityTree=0 (0.0%)
+  inclusive HnswReachabilityTree methods:
+  on the main thread (serial between parallel phases): 54 samples
+  self (leaf) methods:
+        17   31.5%  hnsw.NeighborArray.insertLinear
+        12   22.2%  hnsw.NeighborArray.insert
+        12   22.2%  hnsw.NeighborSelector.selectDiverseWithScratch
+         4    7.4%  hnsw.HnswGraphBuilder.searchLayer
+         3    5.6%  hnsw.ExactScoreCache.get
+         3    5.6%  hnsw.HnswGraphBuilder.insertNode
+         1    1.9%  core.PanamaVectorUtilSupport.squareDistance
+         1    1.9%  core.PanamaVectorUtilSupport.squareDistanceBody
+
+## tied-4096 lockBased  samples=54  withReachabilityTree=0 (0.0%)
+  inclusive HnswReachabilityTree methods:
+  on the main thread (serial between parallel phases): 0 samples
+  self (leaf) methods:
+        16   29.6%  hnsw.NeighborArray.insertLinear
+         9   16.7%  hnsw.ConcurrentHnswGraphBuilder.searchLayerConcurrent
+         7   13.0%  core.PanamaVectorUtilSupport.squareDistanceBody
+         7   13.0%  hnsw.NeighborSelector.selectDiverseWithScratch
+         6   11.1%  hnsw.NeighborArray.insert
+         3    5.6%  core.PanamaVectorUtilSupport.squareDistance
+         2    3.7%  hnsw.ConcurrentHnswGraphBuilder.snapshotNeighbors
+         2    3.7%  hnsw.ExactScoreCache.get
+
+## tied-4096 deterministic  samples=176  withReachabilityTree=0 (0.0%)
+  inclusive HnswReachabilityTree methods:
+  on the main thread (serial between parallel phases): 1 samples
+  self (leaf) methods:
+       100   56.8%  hnsw.ConcurrentHnswGraphBuilder.searchLayerConcurrent
+        23   13.1%  core.PanamaVectorUtilSupport.squareDistanceBody
+        18   10.2%  hnsw.NeighborSelector.selectDiverseWithScratch
+        17    9.7%  hnsw.NeighborArray.insertLinear
+         7    4.0%  hnsw.NeighborArray.insert
+         3    1.7%  core.PanamaVectorUtilSupport.squareDistance
+         2    1.1%  hnsw.ConcurrentHnswGraphBuilder.searchSnapshot
+         1    0.6%  core.PanamaVectorUtilSupport.matVecSquaredL2
+
+## clustered-20000 mergeInput  samples=503  withReachabilityTree=0 (0.0%)
+  inclusive HnswReachabilityTree methods:
+  on the main thread (serial between parallel phases): 0 samples
+  self (leaf) methods:
+       166   33.0%  hnsw.NeighborSelector.selectDiverseWithScratch
+       131   26.0%  core.PanamaVectorUtilSupport.squareDistanceBody
+        50    9.9%  core.PanamaVectorUtilSupport.squareDistance
+        38    7.6%  hnsw.ConcurrentHnswGraphBuilder.searchLayerConcurrent
+        27    5.4%  hnsw.NeighborArray.insert
+        19    3.8%  hnsw.NeighborArray.insertLinear
+        14    2.8%  hnsw.ConcurrentHnswGraphBuilder.snapshotNeighbors
+        14    2.8%  hnsw.NodeQueue.siftDown
+
+## clustered-20000 sequential  samples=1752  withReachabilityTree=0 (0.0%)
+  inclusive HnswReachabilityTree methods:
+  on the main thread (serial between parallel phases): 1752 samples
+  self (leaf) methods:
+       572   32.6%  core.PanamaVectorUtilSupport.squareDistanceBody
+       445   25.4%  core.PanamaVectorUtilSupport.squareDistance
+       361   20.6%  hnsw.NeighborSelector.selectDiverseWithScratch
+        87    5.0%  hnsw.NeighborArray.insert
+        77    4.4%  hnsw.HnswGraphBuilder.searchLayer
+        62    3.5%  hnsw.NeighborArray.insertLinear
+        43    2.5%  hnsw.NodeQueue.siftDown
+        27    1.5%  hnsw.NodeQueue.insertWithOverflow
+
+## clustered-20000 lockBased  samples=1478  withReachabilityTree=0 (0.0%)
+  inclusive HnswReachabilityTree methods:
+  on the main thread (serial between parallel phases): 1 samples
+  self (leaf) methods:
+       470   31.8%  core.PanamaVectorUtilSupport.squareDistanceBody
+       389   26.3%  hnsw.NeighborSelector.selectDiverseWithScratch
+       182   12.3%  core.PanamaVectorUtilSupport.squareDistance
+        73    4.9%  hnsw.NeighborArray.insert
+        72    4.9%  hnsw.ConcurrentHnswGraphBuilder.searchLayerConcurrent
+        59    4.0%  hnsw.NeighborArray.insertLinear
+        44    3.0%  hnsw.ConcurrentHnswGraphBuilder.snapshotNeighbors
+        43    2.9%  core.PanamaVectorUtilSupport.matVecSquaredL2
+
+## clustered-20000 deterministic  samples=1332  withReachabilityTree=0 (0.0%)
+  inclusive HnswReachabilityTree methods:
+  on the main thread (serial between parallel phases): 8 samples
+  self (leaf) methods:
+       433   32.5%  core.PanamaVectorUtilSupport.squareDistanceBody
+       344   25.8%  hnsw.NeighborSelector.selectDiverseWithScratch
+       130    9.8%  core.PanamaVectorUtilSupport.squareDistance
+        75    5.6%  hnsw.ConcurrentHnswGraphBuilder.searchLayerConcurrent
+        59    4.4%  hnsw.NeighborArray.insert
+        50    3.8%  hnsw.ConcurrentHnswGraphBuilder.snapshotNeighbors
+        39    2.9%  hnsw.NodeQueue.siftDown
+        38    2.9%  hnsw.NeighborArray.insertLinear
+
+## clustered-20000 merge  samples=16  withReachabilityTree=0 (0.0%)
+  inclusive HnswReachabilityTree methods:
+  on the main thread (serial between parallel phases): 16 samples
+  self (leaf) methods:
+         6   37.5%  core.PanamaVectorUtilSupport.squareDistance
+         3   18.8%  hnsw.HnswGraphMerger.merge
+         2   12.5%  core.PanamaVectorUtilSupport.squareDistanceBody
+         2   12.5%  hnsw.NodeQueue.siftDown
+         1    6.3%  hnsw.HnswGraph.getNeighbors
+         1    6.3%  hnsw.HnswSearcher.beamSearch0
+         1    6.3%  hnsw.NeighborArray.insertLinear
+
+## fashion-20000 mergeInput  samples=1893  withReachabilityTree=0 (0.0%)
+  inclusive HnswReachabilityTree methods:
+  on the main thread (serial between parallel phases): 0 samples
+  self (leaf) methods:
+      1229   64.9%  core.PanamaVectorUtilSupport.squareDistanceBody
+       176    9.3%  core.PanamaVectorUtilSupport.matVecSquaredL2
+       145    7.7%  jdk.incubator.vector.FloatVector.lanewiseTemplate
+        82    4.3%  core.PanamaVectorUtilSupport.squareDistance
+        61    3.2%  hnsw.NeighborSelector.selectDiverseWithScratch
+        46    2.4%  hnsw.ConcurrentHnswGraphBuilder.snapshotNeighbors
+        31    1.6%  hnsw.ConcurrentHnswGraphBuilder.searchLayerConcurrent
+        26    1.4%  core.VectorUtil.checkBatchArguments
+
+## fashion-20000 sequential  samples=6366  withReachabilityTree=0 (0.0%)
+  inclusive HnswReachabilityTree methods:
+  on the main thread (serial between parallel phases): 6366 samples
+  self (leaf) methods:
+      4410   69.3%  core.PanamaVectorUtilSupport.squareDistanceBody
+       907   14.2%  core.PanamaVectorUtilSupport.squareDistance
+       376    5.9%  jdk.incubator.vector.FloatVector.lanewiseTemplate
+       181    2.8%  hnsw.NeighborSelector.selectDiverseWithScratch
+       137    2.2%  hnsw.HnswGraphBuilder.searchLayer
+       106    1.7%  hnsw.NeighborArray.insert
+        88    1.4%  hnsw.NeighborArray.insertLinear
+        35    0.5%  hnsw.NodeQueue.siftDown
+
+## fashion-20000 lockBased  samples=7631  withReachabilityTree=0 (0.0%)
+  inclusive HnswReachabilityTree methods:
+  on the main thread (serial between parallel phases): 0 samples
+  self (leaf) methods:
+      5064   66.4%  core.PanamaVectorUtilSupport.squareDistanceBody
+       742    9.7%  core.PanamaVectorUtilSupport.matVecSquaredL2
+       492    6.4%  jdk.incubator.vector.FloatVector.lanewiseTemplate
+       287    3.8%  core.PanamaVectorUtilSupport.squareDistance
+       225    2.9%  hnsw.NeighborSelector.selectDiverseWithScratch
+       208    2.7%  hnsw.ConcurrentHnswGraphBuilder.snapshotNeighbors
+       125    1.6%  hnsw.ConcurrentHnswGraphBuilder.searchLayerConcurrent
+       119    1.6%  hnsw.NeighborArray.insert
+
+## fashion-20000 deterministic  samples=7837  withReachabilityTree=0 (0.0%)
+  inclusive HnswReachabilityTree methods:
+  on the main thread (serial between parallel phases): 4 samples
+  self (leaf) methods:
+      5546   70.8%  core.PanamaVectorUtilSupport.squareDistanceBody
+       553    7.1%  jdk.incubator.vector.FloatVector.lanewiseTemplate
+       491    6.3%  core.PanamaVectorUtilSupport.matVecSquaredL2
+       402    5.1%  core.PanamaVectorUtilSupport.squareDistance
+       226    2.9%  hnsw.NeighborSelector.selectDiverseWithScratch
+       137    1.7%  hnsw.ConcurrentHnswGraphBuilder.snapshotNeighbors
+       115    1.5%  hnsw.NeighborArray.insert
+        94    1.2%  hnsw.ConcurrentHnswGraphBuilder.searchLayerConcurrent
+
+## fashion-20000 merge  samples=57  withReachabilityTree=0 (0.0%)
+  inclusive HnswReachabilityTree methods:
+  on the main thread (serial between parallel phases): 57 samples
+  self (leaf) methods:
+        39   68.4%  core.PanamaVectorUtilSupport.squareDistanceBody
+         8   14.0%  core.PanamaVectorUtilSupport.squareDistance
+         4    7.0%  jdk.incubator.vector.FloatVector.lanewiseTemplate
+         3    5.3%  core.PanamaVectorUtilSupport.matVecSquaredL2
+         1    1.8%  hnsw.HnswSearcher.beamSearch
+         1    1.8%  hnsw.HnswSearcher.beamSearch0
+         1    1.8%  hnsw.NeighborArray.insertLinear
+
+## glove-60000 mergeInput  samples=2862  withReachabilityTree=0 (0.0%)
+  inclusive HnswReachabilityTree methods:
+  on the main thread (serial between parallel phases): 0 samples
+  self (leaf) methods:
+      1032   36.1%  core.PanamaVectorUtilSupport.finishCosine
+       404   14.1%  core.PanamaVectorUtilSupport.cosineBody4x
+       288   10.1%  hnsw.NeighborSelector.selectDiverseWithScratch
+       234    8.2%  core.PanamaVectorUtilSupport.batchCosine
+       174    6.1%  core.PanamaVectorUtilSupport.cosine
+       150    5.2%  hnsw.ConcurrentHnswGraphBuilder.searchLayerConcurrent
+       118    4.1%  hnsw.ConcurrentHnswGraphBuilder.snapshotNeighbors
+        66    2.3%  core.VectorUtil.checkBatchArguments
+
+## glove-60000 sequential  samples=14598  withReachabilityTree=0 (0.0%)
+  inclusive HnswReachabilityTree methods:
+  on the main thread (serial between parallel phases): 14598 samples
+  self (leaf) methods:
+      5672   38.9%  core.PanamaVectorUtilSupport.finishCosine
+      3132   21.5%  core.PanamaVectorUtilSupport.cosineBody4x
+      1869   12.8%  core.PanamaVectorUtilSupport.cosine
+       992    6.8%  core.PanamaVectorUtilSupport.squareDistance
+       852    5.8%  hnsw.NeighborArray.insertLinear
+       641    4.4%  hnsw.HnswGraphBuilder.searchLayer
+       530    3.6%  hnsw.NeighborSelector.selectDiverseWithScratch
+       191    1.3%  hnsw.NodeQueue.insertWithOverflow
+
+## glove-60000 lockBased  samples=10772  withReachabilityTree=0 (0.0%)
+  inclusive HnswReachabilityTree methods:
+  on the main thread (serial between parallel phases): 1 samples
+  self (leaf) methods:
+      4275   39.7%  core.PanamaVectorUtilSupport.finishCosine
+      1533   14.2%  core.PanamaVectorUtilSupport.cosineBody4x
+       958    8.9%  hnsw.NeighborSelector.selectDiverseWithScratch
+       807    7.5%  core.PanamaVectorUtilSupport.batchCosine
+       656    6.1%  core.PanamaVectorUtilSupport.cosine
+       438    4.1%  hnsw.ConcurrentHnswGraphBuilder.searchLayerConcurrent
+       407    3.8%  hnsw.ConcurrentHnswGraphBuilder.snapshotNeighbors
+       269    2.5%  hnsw.NeighborArray.insert
+
+## glove-60000 deterministic  samples=10680  withReachabilityTree=0 (0.0%)
+  inclusive HnswReachabilityTree methods:
+  on the main thread (serial between parallel phases): 19 samples
+  self (leaf) methods:
+      4368   40.9%  core.PanamaVectorUtilSupport.finishCosine
+      1664   15.6%  core.PanamaVectorUtilSupport.cosineBody4x
+       899    8.4%  hnsw.NeighborSelector.selectDiverseWithScratch
+       780    7.3%  core.PanamaVectorUtilSupport.batchCosine
+       671    6.3%  core.PanamaVectorUtilSupport.cosine
+       420    3.9%  hnsw.ConcurrentHnswGraphBuilder.searchLayerConcurrent
+       316    3.0%  hnsw.ConcurrentHnswGraphBuilder.snapshotNeighbors
+       244    2.3%  hnsw.NodeQueue.insertWithOverflow
+
+## glove-60000 merge  samples=73  withReachabilityTree=0 (0.0%)
+  inclusive HnswReachabilityTree methods:
+  on the main thread (serial between parallel phases): 73 samples
+  self (leaf) methods:
+        20   27.4%  core.PanamaVectorUtilSupport.cosine
+        13   17.8%  core.PanamaVectorUtilSupport.cosineBody4x
+        10   13.7%  core.PanamaVectorUtilSupport.finishCosine
+         7    9.6%  hnsw.HnswGraphMerger.merge
+         6    8.2%  core.PanamaVectorUtilSupport.batchCosine
+         4    5.5%  core.PanamaVectorUtilSupport.squareDistance
+         2    2.7%  hnsw.HnswSearcher$FusedScorer.bulkScore
+         2    2.7%  hnsw.NeighborArray.insert
