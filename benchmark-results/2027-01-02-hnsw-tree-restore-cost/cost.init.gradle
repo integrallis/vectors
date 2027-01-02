@@ -1,0 +1,23 @@
+// #294 tree-persistence cost harness. Usage (from an arm's repository root):
+//   ./gradlew -I <this file> :vectors-bench:cost294Classpath -Pcost294Probe=<AppendCostProbe.java> -Pcost294Out=<file>
+// compiles AppendCostProbe against this checkout's classes and writes the full runtime classpath.
+allprojects {
+    afterEvaluate { project ->
+        if (project.path == ':vectors-bench') {
+            def compile = tasks.register('compileCost282', JavaCompile) {
+                dependsOn tasks.named('classes')
+                source = files(project.property('cost294Probe').toString())
+                classpath = sourceSets.main.runtimeClasspath
+                destinationDirectory = layout.buildDirectory.dir('cost-294/classes')
+                options.compilerArgs.addAll(['--add-modules', 'jdk.incubator.vector'])
+            }
+            tasks.register('cost294Classpath') {
+                dependsOn compile
+                doLast {
+                    def cp = files(compile.get().destinationDirectory) + sourceSets.main.runtimeClasspath
+                    new File(project.property('cost294Out').toString()).text = cp.asPath
+                }
+            }
+        }
+    }
+}
