@@ -18,6 +18,7 @@ package com.integrallis.vectors.db;
 import com.integrallis.vectors.db.storage.Checksums;
 import com.integrallis.vectors.db.storage.FileFormat;
 import com.integrallis.vectors.db.storage.GenerationDirectory;
+import com.integrallis.vectors.db.storage.HnswTreeCodec;
 import com.integrallis.vectors.db.storage.Manifest;
 import com.integrallis.vectors.db.storage.ManifestMigration;
 import com.integrallis.vectors.db.storage.SegmentedPayload;
@@ -198,6 +199,14 @@ public final class GenerationSync {
     return generationNumber;
   }
 
+  private static int physicalNodes(Manifest manifest) throws IOException {
+    long nodes = manifest.liveCount() + manifest.tombstoneCount();
+    if (nodes < 0 || nodes > Integer.MAX_VALUE) {
+      throw new IOException("manifest node count out of range: " + nodes);
+    }
+    return (int) nodes;
+  }
+
   private record Download(
       StorageBackend backend,
       String prefix,
@@ -235,6 +244,65 @@ public final class GenerationSync {
     @Override
     public void writeTombstones(Path path) throws IOException {
       copy(path, manifest.tombstonesBinLength(), manifest.tombstonesBinCrc32());
+    }
+
+    /**
+     * The publisher's reachability tree (#294), when it published one: every HNSW generation a
+     * current build commits has it, older publications do not. Optional, like the file itself.
+     */
+    @Override
+    public boolean hasGraphTree() throws IOException {
+      if (manifest.indexType() != com.integrallis.vectors.db.IndexType.HNSW
+          || manifest.graphBinLength() <= 0) {
+        return false;
+      }
+      if (recipe != null) {
+        return recipe.files().containsKey(FileFormat.GRAPH_TREE_FILE);
+      }
+      try (var input = backend.open(prefix + FileFormat.GRAPH_TREE_FILE)) {
+        return input != null;
+      }
+    }
+
+    /**
+     * Copies graph-tree.bin and checks it against the graph it claims to describe. A file that
+     * fails the check is not kept: the generation is complete without it, and its first append
+     * derives the tree.
+     */
+    @Override
+    public void writeGraphTree(Path path) throws IOException {
+      String name = FileFormat.GRAPH_TREE_FILE;
+      long expected = HnswTreeCodec.fileLength(physicalNodes(manifest));
+      byte[] bytes;
+      try (var input =
+          recipe == null ? backend.open(prefix + name) : recipe.open(backend, storePrefix, name)) {
+        if (input == null) {
+          return;
+        }
+        bytes = input.readNBytes((int) Math.min(Integer.MAX_VALUE - 8L, expected + 1));
+      }
+      try {
+        HnswTreeCodec.decodeAnchored(
+            bytes, physicalNodes(manifest), manifest.graphBinLength(), manifest.graphBinCrc32());
+      } catch (IOException invalid) {
+        java.util.logging.Logger.getLogger(GenerationSync.class.getName())
+            .warning(
+                () ->
+                    "not keeping the pulled "
+                        + name
+                        + " ("
+                        + invalid.getMessage()
+                        + "); the first append derives the reachability tree instead");
+        return;
+      }
+      try (var output =
+          FileChannel.open(path, StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE)) {
+        var buffer = ByteBuffer.wrap(bytes);
+        while (buffer.hasRemaining()) {
+          output.write(buffer);
+        }
+        output.force(true);
+      }
     }
 
     private void copyParts(Path descriptor, SegmentedPayload.Kind kind) throws IOException {
