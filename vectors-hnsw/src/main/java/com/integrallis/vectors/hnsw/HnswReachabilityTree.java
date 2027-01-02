@@ -215,7 +215,7 @@ final class HnswReachabilityTree {
    * @return how many edges were added
    */
   int repair(HnswGraph graph, RandomAccessVectors vectors, SimilarityFunction metric) {
-    return repair(graph, vectors, metric, null, 1);
+    return repair(graph, vectors, metric, null);
   }
 
   /**
@@ -225,14 +225,14 @@ final class HnswReachabilityTree {
    * before and keeps a precomputed answer unless an orphan it waited on was settled earlier in the
    * pass, in which case the record is checked again there. Settling only ever removes blockers, and
    * an intact chain never meets one, so a kept answer is the one the serial pass would have found;
-   * the result does not depend on {@code threads}.
+   * the result does not depend on how {@code parallel} splits the work. {@code parallel} null (or a
+   * repair below {@link #parallelFirstPassMin} orphans) runs the pass serially.
    */
   int repair(
       HnswGraph graph,
       RandomAccessVectors vectors,
       SimilarityFunction metric,
-      java.util.concurrent.ExecutorService exec,
-      int threads) {
+      ParallelFor parallel) {
     if (orphans.isEmpty()) {
       return 0;
     }
@@ -261,7 +261,7 @@ final class HnswReachabilityTree {
     }
     work.start(repairSlot);
     try {
-      return resolve(graph, vectors, metric, work, exec, threads);
+      return resolve(graph, vectors, metric, work, parallel);
     } finally {
       work.release();
     }
@@ -271,18 +271,19 @@ final class HnswReachabilityTree {
    * Below this many orphans the first pass is not worth a fork. Package-private and mutable only so
    * tests can send every repair down the parallel path; the result is the same either way.
    */
-  static volatile int parallelFirstPassMin = 256;
+  static int parallelFirstPassMin = 256;
 
   private int resolve(
       HnswGraph graph,
       RandomAccessVectors vectors,
       SimilarityFunction metric,
       RepairWork work,
-      java.util.concurrent.ExecutorService exec,
-      int threads) {
+      ParallelFor parallel) {
     Check[] ahead = null;
-    if (exec != null && threads > 1 && work.size >= parallelFirstPassMin) {
-      ahead = checkAhead(graph, work, exec, threads);
+    if (parallel != null && work.size >= parallelFirstPassMin) {
+      ahead = new Check[work.size];
+      Check[] out = ahead;
+      parallel.forEach(work.size, i -> out[i] = checkReadOnly(graph, i, work));
       checksAhead += work.size;
     }
     int added = 0;
@@ -340,36 +341,9 @@ final class HnswReachabilityTree {
     }
   }
 
-  private Check[] checkAhead(
-      HnswGraph graph, RepairWork work, java.util.concurrent.ExecutorService exec, int threads) {
-    Check[] ahead = new Check[work.size];
-    int chunks = Math.min(work.size, threads * 4);
-    var futures = new java.util.ArrayList<java.util.concurrent.Future<?>>(chunks);
-    for (int c = 0; c < chunks; c++) {
-      int lo = (int) ((long) work.size * c / chunks);
-      int hi = (int) ((long) work.size * (c + 1) / chunks);
-      futures.add(
-          exec.submit(
-              () -> {
-                int[] scratch = new int[graph.maxConnections0() + 1];
-                for (int i = lo; i < hi; i++) ahead[i] = checkReadOnly(graph, i, work, scratch);
-              }));
-    }
-    for (var f : futures) {
-      try {
-        f.get();
-      } catch (InterruptedException e) {
-        Thread.currentThread().interrupt();
-        throw new IllegalStateException("interrupted during repair", e);
-      } catch (java.util.concurrent.ExecutionException e) {
-        throw new IllegalStateException("repair check failed", e.getCause());
-      }
-    }
-    return ahead;
-  }
-
   /** {@link #intactInNeighbour} without side effects: collects the waits instead of making them. */
-  private Check checkReadOnly(HnswGraph graph, int index, RepairWork work, int[] scratch) {
+  private Check checkReadOnly(HnswGraph graph, int index, RepairWork work) {
+    int[] scratch = new int[8];
     int node = work.ids[index];
     NeighborArray out = graph.getNeighbors(node, 0);
     int blocked = 0;
@@ -391,6 +365,12 @@ final class HnswReachabilityTree {
       }
     }
     return new Check(-1, Arrays.copyOf(scratch, blocked));
+  }
+
+  /** Runs {@code body} once for every index in {@code [0, count)}, possibly concurrently. */
+  @FunctionalInterface
+  interface ParallelFor {
+    void forEach(int count, java.util.function.IntConsumer body);
   }
 
   /** The unresolved records of one repair, by index in ascending ordinal order, and their waits. */
