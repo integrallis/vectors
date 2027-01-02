@@ -146,9 +146,26 @@ final class HnswReachabilityTree {
     for (int node = 0; node < n; node++) {
       if (node == root) continue;
       int p = parents[node];
-      if (p < 0 || p >= n || p == node || !graph.getNeighbors(p, 0).contains(node)) {
+      if (p < 0 || p >= n || p == node) {
         return false;
       }
+    }
+    // Every non-root record's parent must hold a layer-0 edge to it. One pass over the lists in
+    // node order marks each child whose recorded parent is the list's owner, instead of scanning
+    // the parent's list once per record (#294 attribution: that scan was 97.5% of the added open
+    // cost). The result is the same: a record is marked iff its parent's list contains it.
+    java.util.BitSet linked = new java.util.BitSet(n);
+    for (int owner = 0; owner < n; owner++) {
+      NeighborArray list = graph.getNeighbors(owner, 0);
+      for (int i = 0, size = list.size(); i < size; i++) {
+        int child = list.node(i);
+        if (child >= 0 && child < n && parents[child] == owner) {
+          linked.set(child);
+        }
+      }
+    }
+    if (linked.cardinality() + (linked.get(root) ? 0 : 1) != n) {
+      return false;
     }
     // Every chain of parents must end at the root. 0 = unknown, 1 = on the current chain, 2 = ends
     // at the root.
