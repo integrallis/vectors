@@ -67,6 +67,10 @@ class ReachabilityRepairCostTest {
     "seq,clustered,59259ed59df84e501e80601b13eef164933d8c9e942d89e6916fe23816fd9100",
     "lock1,clustered,36268ac0c0dcf26103217b870f0e7e54880dde17d077c21cb8cd6643ff4a37cb",
     "det3,clustered,03a03f0c54d79523f32079af8e9ed3ecedd0923f7191e290e5827e9593060586",
+    "det2,tied,0c2aba08c28b4a0cff8e39cf464e86949fbb6b91042344bd43541ead019d148b",
+    "det2,clustered,03a03f0c54d79523f32079af8e9ed3ecedd0923f7191e290e5827e9593060586",
+    "det8,tied,0c2aba08c28b4a0cff8e39cf464e86949fbb6b91042344bd43541ead019d148b",
+    "det8,clustered,03a03f0c54d79523f32079af8e9ed3ecedd0923f7191e290e5827e9593060586",
     "merge,tied,b5ff92f8fedaf1f01981b9c127c2059efe512cab0f976d6d6b5adeda762100ba",
     "merge,clustered,7c6dbe2ed4167738d0a242308327e55a74a5439cfa99363a45bedb563ce5b845"
   })
@@ -112,33 +116,141 @@ class ReachabilityRepairCostTest {
   @Test
   void repairPassOrderIsThatOfTheFixedPointLoop() throws Exception {
     StringBuilder all = new StringBuilder();
-    long[][] cases = {{36, 12}, {43, 3}, {44, 3}};
-    for (long[] c : cases) {
+    StringBuilder parallel = new StringBuilder();
+    for (long[] c : PASS_ORDER_CASES) {
       long seed = c[0];
-      int clusters = (int) c[1];
-      Random random = new Random(seed);
-      float[][] centres = new float[clusters][4];
-      for (float[] x : centres) for (int d = 0; d < 4; d++) x[d] = random.nextFloat();
-      float[][] rows = new float[400][4];
-      for (float[] row : rows) {
-        float[] centre = centres[random.nextInt(clusters)];
-        for (int d = 0; d < 4; d++) row[d] = centre[d] + 0.001f * (float) random.nextGaussian();
-      }
+      float[][] rows = passOrderRows(seed, (int) c[1]);
       HnswGraph graph =
           ConcurrentHnswGraphBuilder.create(
                   2, 16, new InMemoryVectors(rows), SimilarityFunction.EUCLIDEAN, seed)
               .build(1);
       HnswReachabilityTest.assertReachable(graph);
       all.append(digest(graph));
+      // The same rows through the deterministic builder, whose per-batch repair runs on the pool.
+      HnswGraph batched =
+          ConcurrentHnswGraphBuilder.create(
+                  2, 16, new InMemoryVectors(rows), SimilarityFunction.EUCLIDEAN, seed)
+              .deterministic(true)
+              .build(3);
+      HnswReachabilityTest.assertReachable(batched);
+      parallel.append(digest(batched));
     }
     assertThat(sha(all.toString())).isEqualTo(PASS_ORDER_DIGEST);
+    assertThat(sha(parallel.toString())).isEqualTo(PASS_ORDER_PARALLEL_DIGEST);
   }
 
   private static final String PASS_ORDER_DIGEST =
       "c2790c731f31aa625ac7a8b040a813feba573bd5101471140cc50e4ce44dd9cf";
 
+  /** The deterministic builds of the pass-order fixtures, recorded from origin/main 62ee90e0. */
+  private static final String PASS_ORDER_PARALLEL_DIGEST =
+      "82a4dd48346a89a743e984ad6f85bd341f74cb31267c29d78ff783c1335eb89c";
+
   private static final String SMALL_GRAPHS_DIGEST =
       "872cc7afec418458a73d20f62f7c4e665a489b04d5e0d5cc54abfd7a40b1fb63";
+
+  /**
+   * Every repair of the deterministic builder takes the parallel first pass (threshold 1): the
+   * graphs must still be main's, the pass must have run, and some answers checked ahead must have
+   * been re-checked because an orphan they waited on was settled earlier in the pass.
+   */
+  @Tag("scalar-determinism")
+  @Test
+  void theParallelFirstPassGivesTheSerialGraphs() throws Exception {
+    int saved = HnswReachabilityTree.parallelFirstPassMin;
+    HnswReachabilityTree.parallelFirstPassMin = 1;
+    try {
+      long ahead = 0;
+      long kept = 0;
+      for (String data : new String[] {"tied", "clustered"}) {
+        float[][] rows = data.equals("tied") ? tied(2048, 32) : clustered(3000, 32, 16);
+        String expected = data.equals("tied") ? DET_TIED : DET_CLUSTERED;
+        for (String builder : new String[] {"det2", "det3", "det8"}) {
+          HnswGraph graph = build(builder, rows);
+          assertThat(digest(graph)).as("%s %s", builder, data).isEqualTo(expected);
+          ahead += graph.reachability().checksAhead();
+          kept += graph.reachability().checksAheadKept();
+        }
+      }
+      StringBuilder parallel = new StringBuilder();
+      for (long[] c : PASS_ORDER_CASES) {
+        float[][] rows = passOrderRows(c[0], (int) c[1]);
+        HnswGraph graph =
+            ConcurrentHnswGraphBuilder.create(
+                    2, 16, new InMemoryVectors(rows), SimilarityFunction.EUCLIDEAN, c[0])
+                .deterministic(true)
+                .build(3);
+        parallel.append(digest(graph));
+        ahead += graph.reachability().checksAhead();
+        kept += graph.reachability().checksAheadKept();
+      }
+      assertThat(sha(parallel.toString())).isEqualTo(PASS_ORDER_PARALLEL_DIGEST);
+      assertThat(ahead).as("checks made ahead").isPositive();
+      assertThat(kept).as("answers kept").isPositive().isLessThan(ahead);
+    } finally {
+      HnswReachabilityTree.parallelFirstPassMin = saved;
+    }
+  }
+
+  /**
+   * Small, orphan-heavy deterministic builds (M=2, 400 rows in tight 4-d clusters) with every
+   * repair on the parallel path. In seeds 8 and 14 an answer checked ahead succeeds only after a
+   * candidate before it was blocked; if that blocker is not kept with the answer, a settle earlier
+   * in the pass goes unnoticed and the graph differs (review mutant M8 on #300). Digest recorded
+   * from the serial repair of origin/main 0e20822d.
+   */
+  @Tag("scalar-determinism")
+  @Test
+  void answersCheckedAheadKeepTheBlockersBeforeTheirReplacement() throws Exception {
+    int saved = HnswReachabilityTree.parallelFirstPassMin;
+    HnswReachabilityTree.parallelFirstPassMin = 1;
+    try {
+      StringBuilder all = new StringBuilder();
+      for (long seed = 0; seed < 16; seed++) {
+        Random random = new Random(seed);
+        int clusters = 3 + (int) (seed % 4) * 3;
+        float[][] centres = new float[clusters][4];
+        for (float[] x : centres) for (int d = 0; d < 4; d++) x[d] = random.nextFloat();
+        float[][] rows = new float[400][4];
+        for (float[] row : rows) {
+          float[] centre = centres[random.nextInt(clusters)];
+          for (int d = 0; d < 4; d++) row[d] = centre[d] + 0.001f * (float) random.nextGaussian();
+        }
+        HnswGraph graph =
+            ConcurrentHnswGraphBuilder.create(
+                    2, 16, new InMemoryVectors(rows), SimilarityFunction.EUCLIDEAN, seed)
+                .deterministic(true)
+                .build(3);
+        HnswReachabilityTest.assertReachable(graph);
+        all.append(digest(graph));
+      }
+      assertThat(sha(all.toString())).isEqualTo(BLOCKERS_BEFORE_REPLACEMENT_DIGEST);
+    } finally {
+      HnswReachabilityTree.parallelFirstPassMin = saved;
+    }
+  }
+
+  private static final String BLOCKERS_BEFORE_REPLACEMENT_DIGEST =
+      "ab6ecfb02de6752c51d4fea346fafb100ac55cfd045f6fb57ce1ed923746adab";
+
+  private static final long[][] PASS_ORDER_CASES = {{36, 12}, {43, 3}, {44, 3}};
+
+  private static float[][] passOrderRows(long seed, int clusters) {
+    Random random = new Random(seed);
+    float[][] centres = new float[clusters][4];
+    for (float[] x : centres) for (int d = 0; d < 4; d++) x[d] = random.nextFloat();
+    float[][] rows = new float[400][4];
+    for (float[] row : rows) {
+      float[] centre = centres[random.nextInt(clusters)];
+      for (int d = 0; d < 4; d++) row[d] = centre[d] + 0.001f * (float) random.nextGaussian();
+    }
+    return rows;
+  }
+
+  private static final String DET_TIED =
+      "0c2aba08c28b4a0cff8e39cf464e86949fbb6b91042344bd43541ead019d148b";
+  private static final String DET_CLUSTERED =
+      "03a03f0c54d79523f32079af8e9ed3ecedd0923f7191e290e5827e9593060586";
 
   private static HnswGraph build(String builder, float[][] rows) {
     var vectors = new InMemoryVectors(rows);
@@ -146,10 +258,10 @@ class ReachabilityRepairCostTest {
     return switch (builder) {
       case "seq" -> HnswGraphBuilder.create(M, EF, vectors, metric, SEED).build();
       case "lock1" -> ConcurrentHnswGraphBuilder.create(M, EF, vectors, metric, SEED).build(1);
-      case "det3" ->
+      case "det2", "det3", "det8" ->
           ConcurrentHnswGraphBuilder.create(M, EF, vectors, metric, SEED)
               .deterministic(true)
-              .build(3);
+              .build(builder.charAt(3) - '0');
       default -> throw new IllegalArgumentException(builder);
     };
   }

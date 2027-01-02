@@ -275,13 +275,14 @@ public final class ConcurrentHnswGraphBuilder {
                         tree)));
       }
       awaitAll(futures);
+      // Repair while the pool is still up: its first pass checks ahead on the workers (#282).
+      tree.repair(graph, vectors, similarityFunction, onPool(exec, parallelism));
     } finally {
       if (prefetcher != null) {
         prefetcher.close();
         prefetcher = null;
       }
     }
-    tree.repair(graph, vectors, similarityFunction);
     tree.attachRemaining(graph, 0, n, vectors, similarityFunction);
     return graph;
   }
@@ -576,12 +577,12 @@ public final class ConcurrentHnswGraphBuilder {
                         tree)));
       }
       awaitAll(futures);
+      tree.repair(graph, vectors, similarityFunction, onPool(exec, parallelism));
     } finally {
       if (providedExecutor == null) {
         exec.close();
       }
     }
-    tree.repair(graph, vectors, similarityFunction);
     tree.attachRemaining(graph, firstNewOrdinal, n, vectors, similarityFunction);
 
     // Promote a taller appended node to entry now that it is connected.
@@ -734,7 +735,7 @@ public final class ConcurrentHnswGraphBuilder {
         if (tree.tryAdopt(target, graph.getNeighbors(target, 0), begin + i)) break;
       }
     }
-    tree.repair(graph, vectors, similarityFunction);
+    tree.repair(graph, vectors, similarityFunction, onPool(exec, threads));
     tree.attachRemaining(graph, begin, end, vectors, similarityFunction);
   }
 
@@ -947,6 +948,13 @@ public final class ConcurrentHnswGraphBuilder {
   private static boolean contains(int[] values, int size, int value) {
     for (int i = 0; i < size; i++) if (values[i] == value) return true;
     return false;
+  }
+
+  /** The pool as the repair's parallel loop, or null when there is no pool to split across. */
+  private static HnswReachabilityTree.ParallelFor onPool(ExecutorService exec, int threads) {
+    return exec == null || threads <= 1
+        ? null
+        : (count, body) -> forEachIndex(exec, threads, count, body);
   }
 
   /** Runs {@code body} for every index in {@code [0, count)}, inline or split across the pool. */
