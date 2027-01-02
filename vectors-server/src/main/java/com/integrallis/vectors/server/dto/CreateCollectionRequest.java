@@ -26,7 +26,11 @@ import com.integrallis.vectors.db.VectorCollection;
 import com.integrallis.vectors.db.VectorCollectionBuilder;
 import com.integrallis.vectors.storage.backend.StorageBackend;
 import java.nio.file.Path;
+import java.util.EnumSet;
+import java.util.List;
+import java.util.Set;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 /**
  * Inbound body for {@code POST /v1/collections}.
@@ -61,10 +65,12 @@ import java.util.regex.Pattern;
  * }
  * }</pre>
  *
- * <p>The index-specific knobs are applied unconditionally; {@link VectorCollectionBuilder} ignores
- * the ones that don't apply to the chosen {@code indexType} (e.g. {@code vamanaMaxDegree} is a
- * no-op for HNSW). Enum strings are matched case-insensitively. Unknown enum values or out-of-range
- * numbers produce a {@code 400 Bad Request}.
+ * <p>Numbers and booleans are taken only as JSON literals ({@link LiteralJson}): {@code 1.5},
+ * {@code 4.0} and {@code "16"} are refused for an integer field rather than converted. An
+ * index-family field ({@code hnsw*}, {@code vamana*}, {@code ivf*}) is taken only for an index type
+ * that uses it; {@link VectorCollectionBuilder} would otherwise drop it without a trace. Enum
+ * strings are matched case-insensitively. Unknown enum values, out-of-range numbers, and misplaced
+ * family fields produce a {@code 400 Bad Request}.
  */
 public record CreateCollectionRequest(
     String name,
@@ -95,29 +101,42 @@ public record CreateCollectionRequest(
   @JsonCreator
   public CreateCollectionRequest(
       @JsonProperty("name") String name,
-      @JsonProperty("dimension") Integer dimension,
+      @JsonProperty("dimension") @JsonDeserialize(using = LiteralJson.IntegralInt.class)
+          Integer dimension,
       @JsonProperty("metric") String metric,
       @JsonProperty("indexType") String indexType,
       @JsonProperty("quantizer") String quantizer,
-      @JsonProperty("hnswM") Integer hnswM,
-      @JsonProperty("hnswEfConstruction") Integer hnswEfConstruction,
-      @JsonProperty("hnswBuildThreads") Integer hnswBuildThreads,
+      @JsonProperty("hnswM") @JsonDeserialize(using = LiteralJson.IntegralInt.class) Integer hnswM,
+      @JsonProperty("hnswEfConstruction") @JsonDeserialize(using = LiteralJson.IntegralInt.class)
+          Integer hnswEfConstruction,
+      @JsonProperty("hnswBuildThreads") @JsonDeserialize(using = LiteralJson.IntegralInt.class)
+          Integer hnswBuildThreads,
       @JsonProperty("hnswSeed") @JsonDeserialize(using = LiteralJson.IntegralLong.class)
           Long hnswSeed,
       @JsonProperty("hnswDeterministicParallelBuild")
           @JsonDeserialize(using = LiteralJson.LiteralBoolean.class)
           Boolean hnswDeterministicParallelBuild,
-      @JsonProperty("vamanaMaxDegree") Integer vamanaMaxDegree,
-      @JsonProperty("vamanaSearchListSize") Integer vamanaSearchListSize,
-      @JsonProperty("vamanaAlpha") Double vamanaAlpha,
-      @JsonProperty("vamanaBuildThreads") Integer vamanaBuildThreads,
-      @JsonProperty("ivfK") Integer ivfK,
-      @JsonProperty("ivfNprobe") Integer ivfNprobe,
-      @JsonProperty("ivfMaxIter") Integer ivfMaxIter,
-      @JsonProperty("ivfPqSubspaces") Integer ivfPqSubspaces,
-      @JsonProperty("ivfPqClusters") Integer ivfPqClusters,
-      @JsonProperty("ivfRescoreFactor") Integer ivfRescoreFactor,
-      @JsonProperty("autoCommitThreshold") Integer autoCommitThreshold) {
+      @JsonProperty("vamanaMaxDegree") @JsonDeserialize(using = LiteralJson.IntegralInt.class)
+          Integer vamanaMaxDegree,
+      @JsonProperty("vamanaSearchListSize") @JsonDeserialize(using = LiteralJson.IntegralInt.class)
+          Integer vamanaSearchListSize,
+      @JsonProperty("vamanaAlpha") @JsonDeserialize(using = LiteralJson.LiteralDouble.class)
+          Double vamanaAlpha,
+      @JsonProperty("vamanaBuildThreads") @JsonDeserialize(using = LiteralJson.IntegralInt.class)
+          Integer vamanaBuildThreads,
+      @JsonProperty("ivfK") @JsonDeserialize(using = LiteralJson.IntegralInt.class) Integer ivfK,
+      @JsonProperty("ivfNprobe") @JsonDeserialize(using = LiteralJson.IntegralInt.class)
+          Integer ivfNprobe,
+      @JsonProperty("ivfMaxIter") @JsonDeserialize(using = LiteralJson.IntegralInt.class)
+          Integer ivfMaxIter,
+      @JsonProperty("ivfPqSubspaces") @JsonDeserialize(using = LiteralJson.IntegralInt.class)
+          Integer ivfPqSubspaces,
+      @JsonProperty("ivfPqClusters") @JsonDeserialize(using = LiteralJson.IntegralInt.class)
+          Integer ivfPqClusters,
+      @JsonProperty("ivfRescoreFactor") @JsonDeserialize(using = LiteralJson.IntegralInt.class)
+          Integer ivfRescoreFactor,
+      @JsonProperty("autoCommitThreshold") @JsonDeserialize(using = LiteralJson.IntegralInt.class)
+          Integer autoCommitThreshold) {
     this.name = name;
     this.dimension = dimension;
     this.metric = metric;
@@ -163,21 +182,10 @@ public record CreateCollectionRequest(
     if (indexType == null) {
       return "indexType is required (FLAT|HNSW|VAMANA|IVF_FLAT|IVF_PQ)";
     }
-    IndexType parsedIndexType;
     try {
-      parsedIndexType = IndexType.valueOf(indexType.toUpperCase());
+      IndexType.valueOf(indexType.toUpperCase());
     } catch (IllegalArgumentException e) {
       return "unknown indexType: " + indexType;
-    }
-    // The builder drops HNSW settings for every other index type; refuse them rather than accept a
-    // setting that does nothing.
-    if (parsedIndexType != IndexType.HNSW) {
-      if (hnswSeed != null) {
-        return "hnswSeed applies only to indexType HNSW";
-      }
-      if (hnswDeterministicParallelBuild != null) {
-        return "hnswDeterministicParallelBuild applies only to indexType HNSW";
-      }
     }
     if (quantizer != null) {
       try {
@@ -194,6 +202,61 @@ public record CreateCollectionRequest(
       return "vamanaAlpha must be >= 1.0";
     }
     return null;
+  }
+
+  /**
+   * Validates a new create request: {@link #validate()} plus the rule that an index-family field is
+   * set only for an index type that uses it.
+   *
+   * <p>A request already recorded for an existing collection is checked with {@link #validate()}
+   * alone, so a collection created before the rule existed still reopens.
+   */
+  public String validateForCreate() {
+    String invalid = validate();
+    if (invalid != null) {
+      return invalid;
+    }
+    IndexType type = IndexType.valueOf(indexType.toUpperCase());
+    for (FamilyField field : familyFields()) {
+      if (field.value() != null && !field.indexTypes().contains(type)) {
+        return field.name() + " applies only to indexType " + field.indexTypesText();
+      }
+    }
+    return null;
+  }
+
+  /** An index-family field and the index types whose builder uses it. */
+  record FamilyField(String name, Object value, Set<IndexType> indexTypes) {
+    String indexTypesText() {
+      return indexTypes.stream().map(IndexType::name).sorted().collect(Collectors.joining(" or "));
+    }
+  }
+
+  /**
+   * Every index-family field. {@code CreateCollectionRequestFieldsTest} fails when a record
+   * component is neither listed here nor one of the fields that apply to every index type.
+   */
+  List<FamilyField> familyFields() {
+    Set<IndexType> hnsw = EnumSet.of(IndexType.HNSW);
+    Set<IndexType> vamana = EnumSet.of(IndexType.VAMANA);
+    Set<IndexType> ivf = EnumSet.of(IndexType.IVF_FLAT, IndexType.IVF_PQ);
+    Set<IndexType> ivfPq = EnumSet.of(IndexType.IVF_PQ);
+    return List.of(
+        new FamilyField("hnswM", hnswM, hnsw),
+        new FamilyField("hnswEfConstruction", hnswEfConstruction, hnsw),
+        new FamilyField("hnswBuildThreads", hnswBuildThreads, hnsw),
+        new FamilyField("hnswSeed", hnswSeed, hnsw),
+        new FamilyField("hnswDeterministicParallelBuild", hnswDeterministicParallelBuild, hnsw),
+        new FamilyField("vamanaMaxDegree", vamanaMaxDegree, vamana),
+        new FamilyField("vamanaSearchListSize", vamanaSearchListSize, vamana),
+        new FamilyField("vamanaAlpha", vamanaAlpha, vamana),
+        new FamilyField("vamanaBuildThreads", vamanaBuildThreads, vamana),
+        new FamilyField("ivfK", ivfK, ivf),
+        new FamilyField("ivfNprobe", ivfNprobe, ivf),
+        new FamilyField("ivfMaxIter", ivfMaxIter, ivf),
+        new FamilyField("ivfPqSubspaces", ivfPqSubspaces, ivfPq),
+        new FamilyField("ivfPqClusters", ivfPqClusters, ivfPq),
+        new FamilyField("ivfRescoreFactor", ivfRescoreFactor, ivfPq));
   }
 
   /** Returns an error message for the first int knob that is set but non-positive, else null. */

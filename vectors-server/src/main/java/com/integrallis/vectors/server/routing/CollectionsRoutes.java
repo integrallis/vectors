@@ -91,7 +91,7 @@ public final class CollectionsRoutes implements HttpService {
           res, Status.BAD_REQUEST_400, "malformed request body", e.getMessage(), req);
       return;
     }
-    String validationError = body.validate();
+    String validationError = body.validateForCreate();
     if (validationError != null) {
       RouteSupport.sendProblem(
           res, Status.BAD_REQUEST_400, "invalid create request", validationError, req);
