@@ -163,20 +163,51 @@ class HnswReachabilityTreeTest {
     selfParent[other] = other;
     int[] outOfRange = good.clone();
     outOfRange[other] = good.length;
-    int[] noEdge = good.clone();
-    for (int candidate = 0; candidate < good.length; candidate++) {
-      if (candidate != other && !graph.getNeighbors(candidate, 0).contains(other)) {
-        noEdge[other] = candidate;
-        break;
+    // A parent without an edge to its child, but one whose own chain still reaches the root, so
+    // only the edge check can refuse it.
+    int[] noEdge = null;
+    for (int child = 0; child < good.length && noEdge == null; child++) {
+      if (child == root) continue;
+      for (int candidate = 0; candidate < good.length; candidate++) {
+        if (candidate != child
+            && !graph.getNeighbors(candidate, 0).contains(child)
+            && !descendsFrom(good, candidate, child)) {
+          noEdge = good.clone();
+          noEdge[child] = candidate;
+          break;
+        }
       }
     }
-    for (int[] bad : new int[][] {null, wrongLength, rootNotSelf, selfParent, outOfRange, noEdge}) {
+    assertThat(noEdge).as("a record with a non-neighbour outside its subtree").isNotNull();
+    // A two-record cycle along real edges, detached from the root, so only the cycle check can
+    // refuse it: x's child c also holds an edge back to x, and x is re-parented onto c.
+    int[] cycle = null;
+    for (int c = 0; c < good.length && cycle == null; c++) {
+      int x = good[c];
+      if (c != root && x != root && graph.getNeighbors(c, 0).contains(x)) {
+        cycle = good.clone();
+        cycle[x] = c;
+      }
+    }
+    assertThat(cycle).as("a parent and child holding edges both ways").isNotNull();
+    for (int[] bad :
+        new int[][] {null, wrongLength, rootNotSelf, selfParent, outOfRange, noEdge, cycle}) {
       HnswGraph copy = HnswReachabilityTest.copyWithCapacity(graph, graph.size());
       assertThat(copy.restoreReachabilityParents(bad)).isFalse();
       assertThat(copy.reachabilityParents()).isNull();
     }
     HnswGraph copy = HnswReachabilityTest.copyWithCapacity(graph, graph.size());
     assertThat(copy.restoreReachabilityParents(good)).isTrue();
+  }
+
+  /** Whether following {@code parents} from {@code node} reaches {@code ancestor}. */
+  private static boolean descendsFrom(int[] parents, int node, int ancestor) {
+    for (int steps = 0; steps <= parents.length; steps++) {
+      if (node == ancestor) return true;
+      if (parents[node] == node) return false;
+      node = parents[node];
+    }
+    return false;
   }
 
   private static int[] nodes(NeighborArray list) {

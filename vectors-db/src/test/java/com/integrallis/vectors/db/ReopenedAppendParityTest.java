@@ -165,7 +165,7 @@ class ReopenedAppendParityTest {
     assertThat(reopenedAnswers).isEqualTo(twinAnswers);
   }
 
-  /** Every HNSW generation a commit publishes carries the tree file. */
+  /** Every HNSW generation a commit, deletion or compaction publishes carries the tree file. */
   @Test
   void everyCommitWritesTheTreeBesideTheGraph() throws IOException {
     Params p = new Params(8, 40, 42, 1, false);
@@ -173,6 +173,9 @@ class ReopenedAppendParityTest {
     try (VectorCollection c = p.builder(root).build()) {
       add(c, rows(1, 300), 0);
       add(c, rows(2, 10), 300);
+      c.delete("d1");
+      c.commit();
+      c.compact();
     }
     try (Stream<Path> gens = Files.list(root)) {
       List<Path> dirs =
@@ -222,6 +225,7 @@ class ReopenedAppendParityTest {
         "bad-version",
         "other-graph",
         "self-consistent-wrong-parent",
+        "resealed-other-graph-crc",
         "empty"
       })
   void anUntrustworthyTreeFileIsIgnoredAndTheTreeDerived(String damage) throws IOException {
@@ -275,6 +279,16 @@ class ReopenedAppendParityTest {
           int root = buf.getInt(20);
           int victim = root == n - 1 ? n - 2 : n - 1;
           buf.putInt(headerLength + 4 * victim, victim);
+          java.util.zip.CRC32 crc = new java.util.zip.CRC32();
+          crc.update(out, 0, out.length - 4);
+          buf.putInt(out.length - 4, (int) crc.getValue());
+        }
+        case "resealed-other-graph-crc" -> {
+          // A structurally valid tree for this very graph that claims another graph.bin CRC, so
+          // only the anchor can refuse it.
+          java.nio.ByteBuffer buf =
+              java.nio.ByteBuffer.wrap(out).order(java.nio.ByteOrder.LITTLE_ENDIAN);
+          buf.putLong(32, buf.getLong(32) ^ 0x1L);
           java.util.zip.CRC32 crc = new java.util.zip.CRC32();
           crc.update(out, 0, out.length - 4);
           buf.putInt(out.length - 4, (int) crc.getValue());
