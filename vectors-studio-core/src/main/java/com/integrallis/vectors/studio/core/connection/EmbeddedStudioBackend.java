@@ -15,6 +15,8 @@
  */
 package com.integrallis.vectors.studio.core.connection;
 
+import com.integrallis.vectors.collection.config.CreateCollectionRequest;
+import com.integrallis.vectors.collection.config.CreateRequestFile;
 import com.integrallis.vectors.core.Document;
 import com.integrallis.vectors.core.SimilarityFunction;
 import com.integrallis.vectors.core.filter.Filter;
@@ -55,7 +57,8 @@ import org.slf4j.LoggerFactory;
 /**
  * Backend that adapts a set of in-process {@link VectorCollection} instances to the {@link
  * StudioBackend} SPI. Mirrors the discovery loop in {@code
- * com.integrallis.vectors.server.CollectionDiscovery}.
+ * com.integrallis.vectors.server.CollectionDiscovery}, including its use of the recorded create
+ * request ({@link CreateRequestFile}).
  */
 public final class EmbeddedStudioBackend implements StudioBackend {
 
@@ -131,14 +134,24 @@ public final class EmbeddedStudioBackend implements StudioBackend {
             continue;
           }
           Manifest m = Manifest.readFrom(manifest);
-          VectorCollection c =
-              VectorCollection.builder()
-                  .dimension(m.dimension())
-                  .metric(m.metric())
-                  .indexType(m.indexType())
-                  .quantizer(m.quantizerKind())
-                  .storagePath(candidate)
-                  .build();
+          // A collection a server created records its request (#292): open with it, as the server
+          // does, so every tuning setting survives. One that cannot be trusted keeps the
+          // collection closed; one created before the file existed opens from the manifest.
+          Optional<CreateCollectionRequest> recorded = CreateRequestFile.read(candidate);
+          VectorCollection c;
+          if (recorded.isPresent()) {
+            CreateRequestFile.checkMatches(recorded.get(), name, m);
+            c = recorded.get().toCollection(candidate);
+          } else {
+            c =
+                VectorCollection.builder()
+                    .dimension(m.dimension())
+                    .metric(m.metric())
+                    .indexType(m.indexType())
+                    .quantizer(m.quantizerKind())
+                    .storagePath(candidate)
+                    .build();
+          }
           open.put(name, c);
           ts.put(name, readCreationInstant(candidate, m));
           // Reopened-from-disk means originally persistent — tracked so applyTrialParameters can
@@ -463,6 +476,11 @@ public final class EmbeddedStudioBackend implements StudioBackend {
   }
 
   // ---------- helpers ----------
+
+  /** The open collection {@code name}, for callers in this package. */
+  VectorCollection collection(String name) {
+    return require(name);
+  }
 
   private VectorCollection require(String name) {
     VectorCollection c = open.get(name);

@@ -6,6 +6,15 @@ All notable changes to java-vectors are documented here.
 
 ### Fixed
 
+- **Vectors Studio opens a server's collection with the request it was created with (#292).**
+  `EmbeddedStudioBackend` reopened every collection from its manifest alone, so a collection
+  created with non-default HNSW, Vamana or IVF settings came back with builder defaults in Studio,
+  as it used to in the server. Studio now reads the recorded `create-request.json` the same way the
+  server does: a request that disagrees with the manifest keeps the collection closed, and a
+  collection without one opens from the manifest as before. `CreateCollectionRequest`, its strict
+  JSON readers and `CreateRequestFile` moved from `vectors-server` (FSL) to the new unpublished,
+  Apache-2.0 module `vectors-collection-config`, package `com.integrallis.vectors.collection.config`,
+  which both the server and Studio use.
 - **Rescoring a graph read from storage keeps the order of tied neighbours (#301).** `graph.bin`
   stores no scores, so the first append after a reopen rescores every carried list. It used to
   re-insert each entry, and an insertion lands before the entries it ties with, so every run of
@@ -192,6 +201,18 @@ All notable changes to java-vectors are documented here.
   (#224, under Fixed).
 
 ### Changed
+
+- **`POST /v1/collections` refuses coerced numbers and misplaced index fields (breaking for
+  lenient clients).** Every integer field (`dimension`, `autoCommitThreshold`, `hnsw*`, `vamana*`,
+  `ivf*`) now takes only a JSON integer, and `vamanaAlpha` only a JSON number. `1.5`, `4.0`,
+  `4e0` and `"16"` used to be converted (`1.5` stored as `1`) and now return `400`. An
+  index-family field is now accepted only for the index types that use it: `hnsw*` for `HNSW`,
+  `vamana*` for `VAMANA`, `ivfK`/`ivfNprobe`/`ivfMaxIter` for `IVF_FLAT` and `IVF_PQ`, and
+  `ivfPqSubspaces`/`ivfPqClusters`/`ivfRescoreFactor` for `IVF_PQ`. Before, the builder silently
+  ignored such a field (for example `hnswM` on `FLAT`); now it returns `400` naming the field and
+  its index types. A client that sends one request shape for every index type, or numbers as
+  strings, has to change. `null` still means unset. Collections that already exist, including
+  ones whose recorded create request holds a field their index type ignores, reopen unchanged.
 
 - No graph build is seeded from `System.nanoTime()` by default any more. `HnswIndex.Builder` and
   `HnswGraphBuilder.create` without a seed use `HnswIndex.DEFAULT_SEED`, and a collection without an

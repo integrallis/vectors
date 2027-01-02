@@ -16,12 +16,13 @@
  */
 package com.integrallis.vectors.server;
 
+import com.integrallis.vectors.collection.config.CreateCollectionRequest;
+import com.integrallis.vectors.collection.config.CreateRequestFile;
 import com.integrallis.vectors.db.VectorCollection;
 import com.integrallis.vectors.db.VectorCollectionBuilder;
 import com.integrallis.vectors.db.storage.FileFormat;
 import com.integrallis.vectors.db.storage.GenerationDirectory;
 import com.integrallis.vectors.db.storage.Manifest;
-import com.integrallis.vectors.server.dto.CreateCollectionRequest;
 import com.integrallis.vectors.storage.backend.StorageBackend;
 import java.io.IOException;
 import java.nio.file.Files;

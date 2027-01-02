@@ -9,6 +9,7 @@ val jacksonVersion = rootProject.extra["jacksonVersion"] as String
 
 dependencies {
     api(project(":vectors-db"))
+    api(project(":vectors-collection-config"))
     api(project(":vectors-core"))
     api(project(":vectors-hybrid"))
     implementation(project(":vectors-storage-s3"))

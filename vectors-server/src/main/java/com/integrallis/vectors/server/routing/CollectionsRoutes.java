@@ -16,13 +16,13 @@
  */
 package com.integrallis.vectors.server.routing;
 
+import com.integrallis.vectors.collection.config.CreateCollectionRequest;
+import com.integrallis.vectors.collection.config.CreateRequestFile;
 import com.integrallis.vectors.db.VectorCollection;
 import com.integrallis.vectors.server.CollectionRegistry;
-import com.integrallis.vectors.server.CreateRequestFile;
 import com.integrallis.vectors.server.ObjectStoreSupport;
 import com.integrallis.vectors.server.ServerConfig;
 import com.integrallis.vectors.server.dto.CollectionInfo;
-import com.integrallis.vectors.server.dto.CreateCollectionRequest;
 import com.integrallis.vectors.server.dto.ListCollectionsResponse;
 import io.helidon.http.Status;
 import io.helidon.webserver.http.HttpRules;
@@ -91,7 +91,7 @@ public final class CollectionsRoutes implements HttpService {
           res, Status.BAD_REQUEST_400, "malformed request body", e.getMessage(), req);
       return;
     }
-    String validationError = body.validate();
+    String validationError = body.validateForCreate();
     if (validationError != null) {
       RouteSupport.sendProblem(
           res, Status.BAD_REQUEST_400, "invalid create request", validationError, req);
