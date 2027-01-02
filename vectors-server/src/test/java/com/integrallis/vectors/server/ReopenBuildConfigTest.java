@@ -22,6 +22,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.integrallis.vectors.collection.config.CreateRequestFile;
 import com.integrallis.vectors.db.VectorCollectionBuilder;
 import com.integrallis.vectors.db.VectorCollectionConfig;
 import java.net.URI;
@@ -231,7 +232,7 @@ class ReopenBuildConfigTest {
     var other =
         JSON.readValue(
             "{\"name\":\"c\",\"dimension\":8,\"metric\":\"EUCLIDEAN\",\"indexType\":\"FLAT\"}",
-            com.integrallis.vectors.server.dto.CreateCollectionRequest.class);
+            com.integrallis.vectors.collection.config.CreateCollectionRequest.class);
     org.assertj.core.api.Assertions.assertThatThrownBy(() -> CreateRequestFile.write(root, other))
         .isInstanceOf(java.io.IOException.class);
     assertThat(Files.readString(root.resolve(CreateRequestFile.FILE_NAME))).isEqualTo(before);

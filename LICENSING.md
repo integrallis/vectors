@@ -33,6 +33,7 @@ and documentation are **Apache 2.0**:
 | `vectors-vamana` | Vamana / DiskANN graph index |
 | `vectors-ivf` | IVF family indexes |
 | `vectors-db` | Embedded vector database |
+| `vectors-collection-config` | The create request a persistent collection records, shared by `vectors-server` and Vectors Studio (not published) |
 | `vectors-spring-ai` | Spring AI VectorStore adapter |
 | `vectors-spring-boot-starter` | Spring Boot auto-configuration |
 | `vectors-langchain4j` | LangChain4j EmbeddingStore adapter |

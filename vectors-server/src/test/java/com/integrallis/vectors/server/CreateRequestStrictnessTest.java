@@ -18,6 +18,7 @@ package com.integrallis.vectors.server;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.integrallis.vectors.collection.config.CreateRequestFile;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;

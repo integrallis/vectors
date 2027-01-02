@@ -48,6 +48,7 @@ include("vectors-vcr-spring-ai")
 include("vectors-vcr-langchain4j")
 
 // --- HTTP server (Helidon SE 4 / Níma) ---
+include("vectors-collection-config")
 include("vectors-server")
 include("vectors-server-client")
 

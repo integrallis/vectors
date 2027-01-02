@@ -6,6 +6,15 @@ All notable changes to java-vectors are documented here.
 
 ### Fixed
 
+- **Vectors Studio opens a server's collection with the request it was created with (#292).**
+  `EmbeddedStudioBackend` reopened every collection from its manifest alone, so a collection
+  created with non-default HNSW, Vamana or IVF settings came back with builder defaults in Studio,
+  as it used to in the server. Studio now reads the recorded `create-request.json` the same way the
+  server does: a request that disagrees with the manifest keeps the collection closed, and a
+  collection without one opens from the manifest as before. `CreateCollectionRequest`, its strict
+  JSON readers and `CreateRequestFile` moved from `vectors-server` (FSL) to the new unpublished,
+  Apache-2.0 module `vectors-collection-config`, package `com.integrallis.vectors.collection.config`,
+  which both the server and Studio use.
 - **Rescoring a graph read from storage keeps the order of tied neighbours (#301).** `graph.bin`
   stores no scores, so the first append after a reopen rescores every carried list. It used to
   re-insert each entry, and an insertion lands before the entries it ties with, so every run of
