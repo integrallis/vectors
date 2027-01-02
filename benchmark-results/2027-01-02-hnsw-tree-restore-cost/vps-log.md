@@ -14,3 +14,9 @@
   firewall is deleted and the inventory re-audited.
 
 ## Log
+- 2027-01-02T12:50:31Z inventory: 0 servers, 0 firewalls, 0 volumes, 0 floating IPs, 0 primary IPs, 0 snapshots. Dedicated slot claimed.
+- 2027-01-02T12:50:41Z server vectors-294r created: id 184388533, ccx33, fsn1, IPv4 138.199.149.116, firewall 12566874 (TCP/22 from the operator /32), delete-by=2027-01-02-1650Z. Identity guard: delete only 184388533 and 12566874.
+- 2027-01-02T12:51:44Z OpenJDK 25 installed, public clone checked out at 3e2bfa1f (runner), GloVe-100 downloaded and SHA-256 (544af1d5…) verified on the box; run-arms.sh started: A=e89cecc8, B=3e2bfa1f, 5 forks per arm.
+- 2027-01-02T12:59:34Z artifacts (out/, run.console) pulled with tar into raw/host/; server 184388533 deleted in the same command.
+- 2027-01-02T13:00:40Z the firewall delete did not succeed in 6 tries (its error output was suppressed, so the cause is not recorded), and the re-audit showed firewall 12566874 still present with 0 servers. The slot lock had already been removed at this point, before the firewall was gone.
+- 2027-01-02T13:00:57Z firewall 12566874 deleted. Re-audit: servers [ ], firewalls [ ]. Dedicated slot released.
