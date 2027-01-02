@@ -111,6 +111,7 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: |
           python3 -m unittest discover -s scripts -p 'test_check_tracked_ignored.py'
+          python3 -m unittest discover -s scripts -p 'test_check_home_paths.py'
           # A base that is given but missing fails; only an absent base falls back to the tree.
           python3 scripts/check_tracked_ignored.py --base "$BASE_SHA"
 

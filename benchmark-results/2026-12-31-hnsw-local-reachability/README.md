@@ -199,3 +199,10 @@ Add a third fork if any cell's A range overlaps B's and the medians differ by mo
 
 Commit the raw directory, `host.txt` and `vps-log.md`, then regenerate with
 `python3 summarize.py v2`, which reads `raw/v2/append-host/` when it exists.
+
+### Home-path redaction (2027-01-01)
+
+On 2027-01-01 the operator's home directory in `raw/v1/qualification-host.txt` was replaced with
+`~` (`scripts/check_home_paths.py scrub`); nothing else in the file changed. Its bytes therefore
+differ from what the run wrote, and its SHA-256 in `summary-v1.json` is the redacted file's, as
+`python3 summarize.py v1` regenerates it.

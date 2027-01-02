@@ -6,6 +6,22 @@ All notable changes to java-vectors are documented here.
 
 ### Fixed
 
+- No tracked file names a local account any more. The operator's home directory in 144 committed
+  raw logs, JMH JSON and recorded commands (five of them gzip-compressed) is replaced with `~`, and
+  the three manifests whose hashes cover those files are updated, with a redaction note in each
+  record's README. `scripts/check_home_paths.py`, run by `complianceCheck` through the new
+  `verifyHomePaths` task, now fails on any tracked text or gzip-compressed text that holds a home
+  directory (`/Users/<name>`, `/home/<name>`), its flattened form, Spring's `started by <name>`,
+  a known account name, or the coding tool's worktree and scratch directories, and on a tar
+  archive member that holds one of those or is owned by a person's account. GitHub's `runner`
+  and `runneradmin`, `ubuntu`, `root`, Jupyter's `jovyan`, the placeholder `user` and macOS's
+  `Shared` are allowed. The guard reads every tracked file: UTF-8 and UTF-16 text, gzip, tar, zip
+  and jar members at any depth, and other binaries as Latin-1. It matches upper-case, `\`-separated,
+  `C:\Users\`, JSON-escaped, URL-encoded and line-split home paths, and flags a `~/` literal that
+  Python, Node, Gradle or a quoted shell assignment would not expand. A link annotation in
+  `competitive-analysis.pdf` that pointed into the home directory now names the relative
+  `performance-optimization-report.md`, rewritten in place at the same length. Ported from the
+  memory repository's guard; git history is not rewritten.
 - **Rescoring a graph read from storage keeps the order of tied neighbours (#301).** `graph.bin`
   stores no scores, so the first append after a reopen rescores every carried list. It used to
   re-insert each entry, and an insertion lands before the entries it ties with, so every run of

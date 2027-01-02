@@ -1248,10 +1248,20 @@ tasks.register<Sync>("prepareNotebookClasspath") {
     }
 }
 
+// The repository is public: no tracked file may carry the operator's home directory or account
+// name. Raw logs, JMH JSON and recorded commands captured on a workstation carried it in 144 files
+// before this guard. The script's fixtures run in CI beside check_tracked_ignored.py.
+tasks.register<Exec>("verifyHomePaths") {
+    group = "verification"
+    description = "Fail when a tracked file names a local home directory or account"
+    commandLine("python3", "scripts/check_home_paths.py")
+}
+
 tasks.register("complianceCheck") {
     group = "verification"
     description = "Run all compliance verification tasks"
     dependsOn(
+        "verifyHomePaths",
         "verifySbom",
         "verifyGovernanceFiles",
         "verifyLockfiles",
