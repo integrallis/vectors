@@ -6,6 +6,11 @@ All notable changes to java-vectors are documented here.
 
 ### Fixed
 
+- `vectors-hnsw`: the HNSW reachability repair no longer rescans every unresolved orphan on every pass
+  of its fixed-point loop (#282). An orphan that finds no parent now waits on the orphans blocking
+  its candidates and is checked again only once one of them is settled, in the same pass order as
+  before, so every graph is bit-identical to the previous release's. A one-thread lock-based build
+  of 4096 identical vectors made 4,062 parent checks for 4,062 orphans, against 8,251,953 before.
 - The float-reduction guard for `-Dvectors.deterministicScores=true`
   (`FloatReductionOrderStructureTest`) now also follows method references and lambdas captured in a
   constructor or static initializer and invoked later through a JDK functional interface. Before,

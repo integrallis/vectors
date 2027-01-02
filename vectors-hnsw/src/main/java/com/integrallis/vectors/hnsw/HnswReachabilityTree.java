@@ -75,6 +75,10 @@ final class HnswReachabilityTree {
       new java.util.concurrent.ConcurrentLinkedQueue<>();
   // Edges this tree added to the graph (single-threaded phases only). Diagnostic.
   private long edgesAdded;
+  // Repair work (single-threaded phases only). Diagnostic, for the cost bound in #282: orphans that
+  // needed a new parent, and parent checks (intactInNeighbour calls) spent on them.
+  private long repairOrphans;
+  private long repairChecks;
 
   private HnswReachabilityTree(int capacity, int root) {
     this.parent = new int[capacity];
@@ -120,6 +124,16 @@ final class HnswReachabilityTree {
 
   int root() {
     return root;
+  }
+
+  /** Orphans whose parent edge was gone when a repair started, summed over repairs. */
+  long repairOrphans() {
+    return repairOrphans;
+  }
+
+  /** Parent checks the repairs made, summed over repairs. */
+  long repairChecks() {
+    return repairChecks;
   }
 
   /** Edges added so far to keep records reachable, beyond those insertion itself made. */
@@ -171,6 +185,14 @@ final class HnswReachabilityTree {
    * neighbour exists once the other orphans are settled, an edge is re-added at the old parent or
    * the first node below it with room.
    *
+   * <p>The result is that of passes over the unresolved records in ordinal order until one makes no
+   * progress, then restoring the first record's edge and passing again. A pass re-checks only the
+   * records whose check can have changed (#282): a record that found no parent waits on the first
+   * unresolved record of each blocked candidate chain, and is checked again, in the same pass if it
+   * comes later or the next one if not, only once one of those is settled. Nothing else can turn
+   * its answer: a chain changes only where a record is settled, and the one edge a restore adds
+   * gives a record no new candidate whose chain avoids that record itself.
+   *
    * @return how many edges were added
    */
   int repair(HnswGraph graph, RandomAccessVectors vectors, SimilarityFunction metric) {
@@ -184,31 +206,36 @@ final class HnswReachabilityTree {
       pending[count++] = node;
     }
     Arrays.sort(pending, 0, count);
-    var unresolved = new java.util.LinkedHashSet<Integer>();
+    var work = new RepairWork(count);
     for (int i = 0; i < count; i++) {
       int node = pending[i];
+      if (i > 0 && node == pending[i - 1]) continue;
       int owner = parent[node];
       if (owner != node && !graph.getNeighbors(owner, 0).contains(node)) {
-        unresolved.add(node);
+        work.ids[work.size++] = node;
       }
     }
+    repairOrphans += work.size;
+    work.start();
     int added = 0;
-    while (!unresolved.isEmpty()) {
+    while (work.remaining > 0) {
       boolean progress = false;
-      for (var it = unresolved.iterator(); it.hasNext(); ) {
-        int node = it.next();
-        int replacement = intactInNeighbour(graph, node, unresolved);
+      for (int i = work.current.nextSetBit(0); i >= 0; i = work.current.nextSetBit(i + 1)) {
+        if (!work.open[i]) continue;
+        int replacement = intactInNeighbour(graph, i, work);
         if (replacement >= 0) {
-          PARENT.setRelease(parent, node, replacement);
-          it.remove();
+          PARENT.setRelease(parent, work.ids[i], replacement);
+          work.settle(i, i);
           progress = true;
         }
       }
+      work.nextPass();
       if (!progress) {
         // No orphan left can be re-parented: restore the first one's edge from its parent's
         // subtree. Its own subtree is unreachable from there, so the new edge cannot close a cycle.
-        int node = unresolved.iterator().next();
-        unresolved.remove(node);
+        int first = work.firstOpen();
+        int node = work.ids[first];
+        work.settle(first, -1);
         link(graph, withRoom(graph, parent[node]), node, vectors, metric);
         added++;
       }
@@ -216,11 +243,90 @@ final class HnswReachabilityTree {
     return added;
   }
 
+  /** The unresolved records of one repair, by index in ascending ordinal order, and their waits. */
+  private static final class RepairWork {
+    final int[] ids;
+    int size;
+    boolean[] open;
+    int remaining;
+    private int firstOpen;
+    // Records to check in this pass and in the next one.
+    java.util.BitSet current;
+    private java.util.BitSet next;
+    // Waiters on each record, as singly linked lists in waitNode/waitNext.
+    private int[] waitHead;
+    private int[] waitNode = new int[16];
+    private int[] waitNext = new int[16];
+    private int waits;
+
+    RepairWork(int capacity) {
+      ids = new int[capacity];
+    }
+
+    void start() {
+      open = new boolean[size];
+      Arrays.fill(open, true);
+      remaining = size;
+      current = new java.util.BitSet(size);
+      current.set(0, size);
+      next = new java.util.BitSet(size);
+      waitHead = new int[size];
+      Arrays.fill(waitHead, -1);
+    }
+
+    /** Index of {@code node} if it is still unresolved, else -1. */
+    int unresolved(int node) {
+      int i = Arrays.binarySearch(ids, 0, size, node);
+      return i >= 0 && open[i] ? i : -1;
+    }
+
+    void await(int blocker, int waiter) {
+      if (waits == waitNode.length) {
+        waitNode = Arrays.copyOf(waitNode, waits * 2);
+        waitNext = Arrays.copyOf(waitNext, waits * 2);
+      }
+      waitNode[waits] = waiter;
+      waitNext[waits] = waitHead[blocker];
+      waitHead[blocker] = waits++;
+    }
+
+    /**
+     * Marks record {@code i} settled and schedules its waiters: later in the pass at {@code cursor}
+     * if they come after it, else in the next pass ({@code cursor} -1: between passes).
+     */
+    void settle(int i, int cursor) {
+      open[i] = false;
+      remaining--;
+      for (int w = waitHead[i]; w >= 0; w = waitNext[w]) {
+        int waiter = waitNode[w];
+        if (!open[waiter]) continue;
+        if (cursor >= 0 && waiter < cursor) next.set(waiter);
+        else current.set(waiter);
+      }
+      waitHead[i] = -1;
+    }
+
+    void nextPass() {
+      var done = current;
+      done.clear();
+      current = next;
+      next = done;
+    }
+
+    int firstOpen() {
+      while (!open[firstOpen]) firstOpen++;
+      return firstOpen;
+    }
+  }
+
   /**
-   * An out-neighbour of {@code node} that already holds an edge to it and whose parent chain
-   * reaches the root without meeting {@code node} or an unresolved orphan, or -1.
+   * An out-neighbour of record {@code index} of {@code work} that already holds an edge to it and
+   * whose parent chain reaches the root without meeting the record or an unresolved orphan, or -1.
+   * On -1 the record waits on the first unresolved orphan of every blocked chain.
    */
-  private int intactInNeighbour(HnswGraph graph, int node, java.util.Set<Integer> unresolved) {
+  private int intactInNeighbour(HnswGraph graph, int index, RepairWork work) {
+    repairChecks++;
+    int node = work.ids[index];
     NeighborArray out = graph.getNeighbors(node, 0);
     for (int i = 0; i < out.size(); i++) {
       int candidate = out.node(i);
@@ -230,23 +336,38 @@ final class HnswReachabilityTree {
           || !graph.getNeighbors(candidate, 0).contains(node)) {
         continue;
       }
-      if (chainIsIntact(candidate, unresolved, graph.size())) {
+      int blocker = firstUnresolvedOnChain(candidate, work, graph.size());
+      if (blocker == INTACT) {
         return candidate;
+      }
+      // A chain through the record itself, or a loop, stays blocked while the record is unresolved.
+      if (blocker >= 0 && blocker != index) {
+        work.await(blocker, index);
       }
     }
     return -1;
   }
 
-  /** Walks {@code from}'s parent chain; false if it meets an unresolved orphan (or loops). */
-  private boolean chainIsIntact(int from, java.util.Set<Integer> unresolved, int limit) {
+  private static final int INTACT = -1;
+  private static final int LOOPS = -2;
+
+  /**
+   * Walks {@code from}'s parent chain: {@link #INTACT} if it reaches the root, the index of the
+   * first unresolved orphan on it, or {@link #LOOPS}.
+   */
+  private int firstUnresolvedOnChain(int from, RepairWork work, int limit) {
     int current = from;
     for (int steps = 0; current != root; steps++) {
-      if (steps > limit || unresolved.contains(current)) {
-        return false;
+      if (steps > limit) {
+        return LOOPS;
+      }
+      int blocker = work.unresolved(current);
+      if (blocker >= 0) {
+        return blocker;
       }
       current = parent[current];
     }
-    return true;
+    return INTACT;
   }
 
   /** As {@link #prune}, but never removes a parent edge; for the single-threaded repair phases. */
