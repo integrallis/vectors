@@ -192,6 +192,47 @@ class ReachabilityRepairCostTest {
     }
   }
 
+  /**
+   * Small, orphan-heavy deterministic builds (M=2, 400 rows in tight 4-d clusters) with every
+   * repair on the parallel path. In seeds 8 and 14 an answer checked ahead succeeds only after a
+   * candidate before it was blocked; if that blocker is not kept with the answer, a settle earlier
+   * in the pass goes unnoticed and the graph differs (review mutant M8 on #300). Digest recorded
+   * from the serial repair of origin/main 0e20822d.
+   */
+  @Tag("scalar-determinism")
+  @Test
+  void answersCheckedAheadKeepTheBlockersBeforeTheirReplacement() throws Exception {
+    int saved = HnswReachabilityTree.parallelFirstPassMin;
+    HnswReachabilityTree.parallelFirstPassMin = 1;
+    try {
+      StringBuilder all = new StringBuilder();
+      for (long seed = 0; seed < 16; seed++) {
+        Random random = new Random(seed);
+        int clusters = 3 + (int) (seed % 4) * 3;
+        float[][] centres = new float[clusters][4];
+        for (float[] x : centres) for (int d = 0; d < 4; d++) x[d] = random.nextFloat();
+        float[][] rows = new float[400][4];
+        for (float[] row : rows) {
+          float[] centre = centres[random.nextInt(clusters)];
+          for (int d = 0; d < 4; d++) row[d] = centre[d] + 0.001f * (float) random.nextGaussian();
+        }
+        HnswGraph graph =
+            ConcurrentHnswGraphBuilder.create(
+                    2, 16, new InMemoryVectors(rows), SimilarityFunction.EUCLIDEAN, seed)
+                .deterministic(true)
+                .build(3);
+        HnswReachabilityTest.assertReachable(graph);
+        all.append(digest(graph));
+      }
+      assertThat(sha(all.toString())).isEqualTo(BLOCKERS_BEFORE_REPLACEMENT_DIGEST);
+    } finally {
+      HnswReachabilityTree.parallelFirstPassMin = saved;
+    }
+  }
+
+  private static final String BLOCKERS_BEFORE_REPLACEMENT_DIGEST =
+      "ab6ecfb02de6752c51d4fea346fafb100ac55cfd045f6fb57ce1ed923746adab";
+
   private static final long[][] PASS_ORDER_CASES = {{36, 12}, {43, 3}, {44, 3}};
 
   private static float[][] passOrderRows(long seed, int clusters) {
