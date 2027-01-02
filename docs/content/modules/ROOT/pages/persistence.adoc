@@ -34,6 +34,7 @@ my-collection/
 │   ├── manifest.bin
 │   ├── vectors.bin
 │   ├── graph.bin
+│   ├── graph-tree.bin (HNSW; the graph's reachability tree)
 │   ├── metadata.bin
 │   ├── ids.bin
 │   ├── quantized.bin (if quantizer enabled)
@@ -78,6 +79,13 @@ On startup, the library performs walk-back recovery:
 5. If no valid generation is found, start fresh.
 
 This ensures that a crash during `commit()` never leaves the collection in an inconsistent state.
+
+`graph-tree.bin` is not a recovery input. It records, for an HNSW graph, the reachability tree its
+build maintained, so that an append after a reopen builds the same graph as the same append on a
+collection that never closed. It is checked against the `graph.bin` beside it (length, CRC32 and
+structure) when the generation opens. A generation without it, written by an earlier version, or
+with one that fails a check, opens normally: the check failure is logged, the first append derives
+the tree from the graph, and the generation that append writes carries a new file.
 
 == Content Hashes
 

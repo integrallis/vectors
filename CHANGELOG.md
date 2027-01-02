@@ -6,6 +6,21 @@ All notable changes to java-vectors are documented here.
 
 ### Fixed
 
+- **An append to a reopened HNSW collection builds the same graph as the same append to one that
+  never closed (#294).** Each record's parent in the reachability tree (#224) decides which prunes
+  orphan it and so which repairs add an edge. An in-memory graph kept the tree its build grew; a
+  graph read from storage derived a different one by traversal, so the first append after a reopen
+  repaired different records. Under the forced scalar provider, 7 of 8 configurations in
+  `ReopenedAppendParityTest` wrote a different `graph.bin`. Every HNSW generation now also holds
+  `graph-tree.bin` (the parent of every record, anchored to the `graph.bin` beside it by length and
+  CRC32, with its own CRC32), written and published with the graph, and reused by a deletion-only
+  commit. Opening a generation checks it against the decoded graph and installs it. A generation
+  without it, or with one that fails a check, opens as before with a logged warning, derives the
+  tree on its first append, and that append's generation writes the file. `HnswGraph` gains
+  `reachabilityParents()` and `restoreReachabilityParents(int[])`. The file adds 4 bytes per record
+  plus 44 per generation. Generation shipping uploads it with the other files, but a generation
+  pulled from object storage or a peer does not restore it yet, so that replica derives the tree
+  as before.
 - `vectors-hnsw`: the HNSW reachability repair no longer rescans every unresolved orphan on every pass
   of its fixed-point loop (#282). An orphan that finds no parent now waits on the orphans blocking
   its candidates and is checked again only once one of them is settled, in the same pass order as
